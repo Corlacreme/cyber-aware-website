@@ -1,0 +1,12 @@
+import { NextResponse } from "next/server";
+import { forwardToGoogleSheet } from "@/lib/google-sheet";
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    return await forwardToGoogleSheet("contact", body);
+  } catch (error) {
+    console.error("API Route Error:", error);
+    return NextResponse.json({ message: "An internal server error occurred." }, { status: 500 });
+  }
+}

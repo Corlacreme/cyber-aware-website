@@ -1,203 +1,358 @@
-"use client"
+"use client";
 
-import type React from "react"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, } from "@/components/ui/form";
+import { Mail, Phone, MapPin, CheckCircle } from "lucide-react";
+import { toast } from "sonner";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Mail, Phone, MapPin, CheckCircle } from "lucide-react"
+// Data for the country code selector
+const countryCodes = {
+  "+44": "UK (+44)",
+  "+1": "USA (+1)",
+  "+91": "India (+91)",
+  "+61": "Australia (+61)",
+  "+49": "Germany (+49)",
+  "+33": "France (+33)",
+};
+
+const formSchema = z.object({
+  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+  email: z.string().email({ message: "Please enter a valid email address." }),
+  phoneCountryCode: z.string().optional().or(z.literal("")),
+  phoneNumber: z.string().optional().or(z.literal("")),
+  organization: z.string().optional(),
+  inquiryType: z.string({ required_error: "Please select an inquiry type." }),
+  message: z
+    .string()
+    .min(10, { message: "Message must be at least 10 characters." }),
+  newsletter: z.boolean().optional(),
+  submissionDate: z.string(),
+});
 
 export default function ContactForm() {
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    organization: "",
-    inquiryType: "",
-    message: "",
-    newsletter: false,
-  })
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    // Simulate form submission
-    setTimeout(() => {
-      setIsSubmitted(true)
-    }, 1000)
-  }
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phoneCountryCode: "+44",
+      phoneNumber: "",
+      organization: "",
+      inquiryType: "",
+      message: "",
+      newsletter: false,
+      submissionDate: "",
+    },
+  });
 
-  const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
-  }
+  const { isSubmitting } = form.formState;
 
-  if (isSubmitted) {
-    return (
-      <Card className="max-w-2xl mx-auto border-0 bg-gradient-to-br from-green-50 to-emerald-50">
-        <CardContent className="text-center py-12">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <CheckCircle className="h-8 w-8 text-green-600" />
-          </div>
-          <h3 className="text-2xl font-bold text-gray-900 mb-4">Thank You!</h3>
-          <p className="text-gray-600 mb-6">We've received your message and will get back to you within 24 hours.</p>
-          <Button
-            onClick={() => setIsSubmitted(false)}
-            variant="outline"
-            className="border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
-          >
-            Send Another Message
-          </Button>
-        </CardContent>
-      </Card>
-    )
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    const submissionData = {
+      ...values,
+      submissionDate: new Date().toUTCString(),
+    };
+
+    try {
+      const response = await fetch("/api/register/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(submissionData),
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.result === "success") {
+        setIsSubmitted(true);
+        form.reset();
+      } else {
+        toast.error(
+          "Submission failed: " +
+            (result.message || "An unknown error occurred.")
+        );
+      }
+    } catch (error) {
+      toast.error("An error occurred while submitting the form.");
+    }
   }
 
   return (
-    <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12">
-      {/* Contact Information */}
-      <div>
-        <h2 className="text-3xl font-bold text-gray-900 mb-6">Get in Touch</h2>
-        <p className="text-lg text-gray-600 mb-8">
-          Ready to protect your community? Contact us to learn more about our cybersecurity programs and services.
-        </p>
-
-        <div className="space-y-6">
-          <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-              <Mail className="h-6 w-6 text-purple-600" />
+    <>
+      {isSubmitted ? (
+        <Card className="max-w-2xl mx-auto border-0 bg-gradient-to-br from-green-50 to-emerald-50">
+          <CardContent className="text-center py-12">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+              <CheckCircle className="h-8 w-8 text-green-600" />
             </div>
-            <div>
-              <h3 className="font-semibold text-gray-900">Email Us</h3>
-              <p className="text-gray-600">info@cyberawaregroup.org</p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-              <Phone className="h-6 w-6 text-purple-600" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-900">Call Us</h3>
-              <p className="text-gray-600">Support line available</p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-              <MapPin className="h-6 w-6 text-purple-600" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-900">Visit Us</h3>
-              <p className="text-gray-600">Manchester, United Kingdom</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Contact Form */}
-      <Card className="border-0 bg-white shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-2xl text-purple-600">Send us a Message</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="name">Full Name *</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => handleInputChange("name", e.target.value)}
-                  className="mt-1"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="email">Email Address *</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange("email", e.target.value)}
-                  className="mt-1"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange("phone", e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="organization">Organization</Label>
-                <Input
-                  id="organization"
-                  value={formData.organization}
-                  onChange={(e) => handleInputChange("organization", e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label htmlFor="inquiryType">Inquiry Type *</Label>
-              <Select onValueChange={(value) => handleInputChange("inquiryType", value)} required>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select inquiry type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="general">General Inquiry</SelectItem>
-                  <SelectItem value="programs">Community Programs</SelectItem>
-                  <SelectItem value="ai-shield">AI Shield Sentinel</SelectItem>
-                  <SelectItem value="training">Training & Consulting</SelectItem>
-                  <SelectItem value="partnerships">Partnerships</SelectItem>
-                  <SelectItem value="support">Victim Support</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="message">Message *</Label>
-              <Textarea
-                id="message"
-                value={formData.message}
-                onChange={(e) => handleInputChange("message", e.target.value)}
-                className="mt-1 min-h-[120px]"
-                placeholder="Tell us about your cybersecurity needs..."
-                required
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="newsletter"
-                checked={formData.newsletter}
-                onCheckedChange={(checked) => handleInputChange("newsletter", checked as boolean)}
-              />
-              <Label htmlFor="newsletter" className="text-sm text-gray-600">
-                Subscribe to our newsletter for cybersecurity updates
-              </Label>
-            </div>
-
-            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3">
-              Send Message
+            <h3 className="text-2xl font-bold text-gray-900 mb-4">
+              Thank You!
+            </h3>
+            <p className="text-gray-600 mb-6">
+              We've received your message and will get back to you within 24
+              hours.
+            </p>
+            <Button
+              onClick={() => {
+                setIsSubmitted(false);
+                form.reset();
+              }}
+              variant="outline"
+              className="border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
+            >
+              Send Another Message
             </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
-  )
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12">
+          {/* Contact Information */}
+          <div>
+            <h2 className="text-3xl font-bold text-gray-900 mb-6">
+              Get in Touch
+            </h2>
+            <p className="text-lg text-gray-600 mb-8">
+              Ready to protect your community? Contact us to learn more about
+              our cybersecurity programs and services.
+            </p>
+
+            <div className="space-y-6">
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                  <Mail className="h-6 w-6 text-purple-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900">Email Us</h3>
+                  <p className="text-gray-600">info@cyberawaregroup.org</p>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                  <Phone className="h-6 w-6 text-purple-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900">Call Us</h3>
+                  <p className="text-gray-600">Support line available</p>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-4">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                  <MapPin className="h-6 w-6 text-purple-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900">Visit Us</h3>
+                  <p className="text-gray-600">Manchester, United Kingdom</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Contact Form */}
+          <Card className="border-0 bg-white shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-2xl text-purple-600">
+                Send us a Message
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  className="space-y-6"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name *</FormLabel>
+                          <FormControl>
+                            <Input className="mt-1" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email Address *</FormLabel>
+                          <FormControl>
+                            <Input type="email" className="mt-1" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="organization"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Organization</FormLabel>
+                        <FormControl>
+                          <Input className="mt-1" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <FormField
+                      control={form.control}
+                      name="phoneCountryCode"
+                      render={({ field }) => (
+                        <FormItem className="col-span-1">
+                          <FormLabel>Country</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {Object.entries(countryCodes).map(
+                                ([value, label]) => (
+                                  <SelectItem key={value} value={value}>
+                                    {label}
+                                  </SelectItem>
+                                )
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phoneNumber"
+                      render={({ field }) => (
+                        <FormItem className="col-span-2">
+                          <FormLabel>Phone Number</FormLabel>
+                          <FormControl>
+                            <Input type="tel" className="mt-1" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="inquiryType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Inquiry Type *</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select inquiry type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="general">
+                              General Inquiry
+                            </SelectItem>
+                            <SelectItem value="programs">
+                              Community Programs
+                            </SelectItem>
+                            <SelectItem value="ai-shield">
+                              AI Shield Sentinel
+                            </SelectItem>
+                            <SelectItem value="training">
+                              Training & Consulting
+                            </SelectItem>
+                            <SelectItem value="partnerships">
+                              Partnerships
+                            </SelectItem>
+                            <SelectItem value="support">
+                              Victim Support
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="message"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Message *</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Tell us about your cybersecurity needs..."
+                            className="mt-1 min-h-[120px]"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="newsletter"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>
+                            Subscribe to our newsletter for cybersecurity
+                            updates
+                          </FormLabel>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+
+                  <Button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3"
+                  >
+                    Send Message
+                  </Button>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </>
+  );
 }

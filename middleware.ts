@@ -20,7 +20,7 @@ export function middleware(request: NextRequest) {
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data: https:;
     font-src 'self' data:;
-    connect-src 'self' https://vercel.live;
+    connect-src 'self' https://vercel.live https://script.google.com;
     frame-ancestors 'self';
     base-uri 'self';
     form-action 'self';
