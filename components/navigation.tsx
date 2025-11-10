@@ -12,6 +12,7 @@ export default function Navigation() {
   const navigationLinks = [
     { href: "/programs", label: "Programs" },
     { href: "/ai-shield", label: "AI Shield" },
+    { href: "/learn/bot", label: "Learn" },
     { href: "/projects", label: "Projects" },
     { href: "/innovation", label: "Innovation" },
   ]
@@ -50,7 +51,7 @@ export default function Navigation() {
 
           {/* Mobile menu button */}
           <div className="md:hidden">
-            <button
+            <Button
               onClick={() => setIsOpen(!isOpen)}
               className="text-gray-600 hover:text-purple-600 transition-colors"
               aria-expanded={isOpen}
@@ -58,7 +59,7 @@ export default function Navigation() {
               aria-label={isOpen ? "Close menu" : "Open menu"}
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
+            </Button>
           </div>
         </div>
 

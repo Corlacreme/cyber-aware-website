@@ -1,38 +1,26 @@
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
+import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  const response = NextResponse.next()
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
 
-  // Security Headers
-  response.headers.set("X-DNS-Prefetch-Control", "on")
-  response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-  response.headers.set("X-Frame-Options", "SAMEORIGIN")
-  response.headers.set("X-Content-Type-Options", "nosniff")
-  response.headers.set("X-XSS-Protection", "1; mode=block")
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), interest-cohort=()")
-
-  // Content Security Policy
+  // This is a more permissive policy for development to ensure everything works.
+  // You should tighten this for production.
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://vercel.live;
+    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://va.vercel-scripts.com https://vercel.live;
     style-src 'self' 'unsafe-inline';
-    img-src 'self' blob: data: https:;
-    font-src 'self' data:;
-    connect-src 'self' https://vercel.live https://script.google.com;
-    frame-ancestors 'self';
+    img-src 'self' blob: data:;
+    font-src 'self';
+    frame-src 'self' https://landbot.online;
+    object-src 'none';
     base-uri 'self';
     form-action 'self';
-  `
-    .replace(/\s{2,}/g, " ")
-    .trim()
+    frame-ancestors 'none';
+  `.replace(/\s{2,}/g, ' ').trim();
 
-  response.headers.set("Content-Security-Policy", cspHeader)
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
 
-  return response
-}
-
-export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
