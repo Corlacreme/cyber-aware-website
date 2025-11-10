@@ -4,24 +4,7 @@ import Footer from "@/components/footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Shield,
-  Users,
-  Brain,
-  Heart,
-  GamepadIcon,
-  Palette,
-  Mic,
-  Search,
-  AlertTriangle,
-  Lock,
-  CreditCard,
-  Phone,
-  Key,
-  Share2,
-  Flag,
-  Bitcoin,
-} from "lucide-react";
+import { Shield, Users, Brain, Heart, GamepadIcon, Palette, Mic, Search, AlertTriangle, Lock, CreditCard, Phone, Key, Share2, Flag, Bitcoin, } from "lucide-react";
 
 export default function VulnerableGroupsPage() {
   return (
