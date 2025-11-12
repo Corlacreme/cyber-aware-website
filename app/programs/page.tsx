@@ -1,9 +1,9 @@
 import Navigation from "@/components/navigation";
-import Footer from "@/components/footer";
 import CTA from "@/components/cta";
+import Footer from "@/components/footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Heart, GamepadIcon, Palette, Mic, } from "lucide-react";
+import { Shield, Users, Heart, GamepadIcon, Palette, Mic, BookOpen, Star, LifeBuoy } from "lucide-react";
 
 export default function ProgramsPage() {
   return (
@@ -31,8 +31,51 @@ export default function ProgramsPage() {
         </div>
       </section>
 
-      {/* Creative Program Formats */}
+      {/* Our Approach Section */}
       <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+              Our Approach
+            </h2>
+            <p className="text-xl text-gray-600">
+              Our philosophy for building cyber resilience.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto text-center">
+            <Card className="hover:shadow-lg transition-shadow bg-white">
+              <CardHeader>
+                <BookOpen className="h-12 w-12 text-purple-600 mx-auto mb-4" />
+                <CardTitle>1. Education</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600">We believe knowledge is the first line of defense. Our programs are built on a foundation of clear, accessible, and actionable information.</p>
+              </CardContent>
+            </Card>
+            <Card className="hover:shadow-lg transition-shadow bg-white">
+              <CardHeader>
+                <Star className="h-12 w-12 text-purple-600 mx-auto mb-4" />
+                <CardTitle>2. Empowerment</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600">We empower individuals and organizations with the skills and confidence to make smart decisions online and protect their digital lives.</p>
+              </CardContent>
+            </Card>
+            <Card className="hover:shadow-lg transition-shadow bg-white">
+              <CardHeader>
+                <LifeBuoy className="h-12 w-12 text-purple-600 mx-auto mb-4" />
+                <CardTitle>3. Support</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600">Beyond education, we provide ongoing support and resources to help our communities stay resilient against evolving cyber threats.</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Creative Program Formats */}
+      <section className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 mb-4">
@@ -100,7 +143,7 @@ export default function ProgramsPage() {
       </section>
 
       {/* Target Groups */}
-      <section className="py-20 bg-gray-50">
+      <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 mb-4">

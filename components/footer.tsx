@@ -55,12 +55,12 @@ export default function Footer() {
             <h3 className="text-lg font-semibold mb-4">Programs</h3>
             <ul className="space-y-2 text-gray-400">
               <li>
-                <Link href="/programs" className="hover:text-white transition-colors">
+                <Link href="/community" className="hover:text-white transition-colors">
                   Community Awareness
                 </Link>
               </li>
               <li>
-                <Link href="/programs" className="hover:text-white transition-colors">
+                <Link href="/safety" className="hover:text-white transition-colors">
                   Parent & Teen Safety
                 </Link>
               </li>

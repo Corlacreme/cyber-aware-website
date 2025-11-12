@@ -1,14 +1,14 @@
 'use client'
 
+import AIShieldPageContent from "./chat"
 import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
+import Link from "next/link"
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
-import AIShieldPageContent from "./chat"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { AlertTriangle, Mic, BarChart3, Target, Calculator, TrendingUp, Database, Globe, Brain, Shield } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import Link from "next/link"
 
 export default function AIShieldPage() {
   const [userEmail, setUserEmail] = useState("")
@@ -44,7 +44,7 @@ export default function AIShieldPage() {
                   <CardTitle className="text-white text-lg">🛡️ Security Features</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Link href="/phishing-test">
+                  <Link href="/ai-shield/phishing-test">
                   <Button
                     className="w-full justify-start bg-orange-600 hover:bg-orange-700"
                   >
@@ -54,7 +54,7 @@ export default function AIShieldPage() {
                   </Link>
                   <p className="text-white-300 text-xs">Test against AI-powered and emerging threats</p>
 
-                  <Link href="/voice-assistant">
+                  <Link href="/ai-shield/voice-assistant">
                   <Button
                     className="w-full justify-start bg-green-600 hover:bg-green-700"
                   >
@@ -64,9 +64,8 @@ export default function AIShieldPage() {
                   </Link>
                   <p className="text-white-300 text-xs">Speak your security concerns naturally</p>
 
-                  <Link href="/dashboard">
+                  <Link href="/ai-shield/dashboard">
                   <Button
-                    onClick={() => (window.location.href = "/dashboard")}
                     className="w-full justify-start bg-blue-600 hover:bg-blue-700"
                   >
                     <BarChart3 className="h-4 w-4 mr-2" />
@@ -75,9 +74,8 @@ export default function AIShieldPage() {
                   </Link>
                   <p className="text-white-300 text-xs">Real-time security posture monitoring</p>
 
-                  <Link href="/trends">
+                  <Link href="/ai-shield/trends">
                   <Button
-                    onClick={() => (window.location.href = "/trends")}
                     className="w-full justify-start bg-red-600 hover:bg-red-700"
                   >
                     <Target className="h-4 w-4 mr-2" />

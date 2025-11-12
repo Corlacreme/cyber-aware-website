@@ -3,18 +3,8 @@ import CTA from "@/components/cta"
 import Footer from "@/components/footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import {
-  Shield,
-  Award,
-  GraduationCap,
-  Building2,
-  Users,
-  CheckCircle,
-  ArrowRight,
-  Star,
-  Rocket,
-  Brain,
-} from "lucide-react"
+import { Shield, Award, GraduationCap, Building2, Users, CheckCircle, Star, Rocket, Brain, } from "lucide-react"
+import Link from "next/link"
 
 export default function PartnershipsPage() {
   return (
@@ -441,47 +431,52 @@ export default function PartnershipsPage() {
             <p className="text-xl text-gray-600">Building a comprehensive network of support and collaboration</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <Link
+                    href="https://www.linkedin.com/company/barclays-bank/" target="_blank" rel="noopener noreferrer"
+                  >
             <Card className="text-center hover:shadow-lg transition-shadow">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Users className="h-6 w-6 text-gray-600" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Barclays</h3>
+              <img
+                src="/images/company/barclaysbank-logo.png"
+                alt="Barclays Bank Logo"
+                className="h-12 mx-auto object-contain"
+              />
+              <CardContent>
                 <p className="text-sm text-gray-600">Financial Services Partner</p>
               </CardContent>
             </Card>
+            </Link>
 
+            <Link
+                    href="https://www.linkedin.com/company/cyblack/" target="_blank" rel="noopener noreferrer"
+                  >
             <Card className="text-center hover:shadow-lg transition-shadow">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Building2 className="h-6 w-6 text-gray-600" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">CyBlack</h3>
+              <img
+                src="/images/company/cyblack-logo.png"
+                alt="Cyblack Logo"
+                className="h-12 mx-auto object-contain"
+              />
+              <CardContent>
                 <p className="text-sm text-gray-600">Diversity & Inclusion</p>
               </CardContent>
             </Card>
+            </Link>
 
+            <Link
+                    href="https://www.linkedin.com/company/plexal/" target="_blank" rel="noopener noreferrer"
+                  >
             <Card className="text-center hover:shadow-lg transition-shadow">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Building2 className="h-6 w-6 text-gray-600" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">Plexal</h3>
+              <img
+                src="/images/company/plexal-logo.png"
+                alt="Plexal Logo"
+                className="h-12 mx-auto object-contain"
+              />
+              <CardContent>
                 <p className="text-sm text-gray-600">Innovation Hub & Cyber Runway</p>
                 <Badge className="bg-blue-100 text-blue-600 text-xs mt-2">Accelerator Graduate</Badge>
               </CardContent>
             </Card>
-
-            <Card className="text-center hover:shadow-lg transition-shadow">
-              <CardContent className="pt-6">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <GraduationCap className="h-6 w-6 text-gray-600" />
-                </div>
-                <h3 className="font-semibold text-gray-900 mb-2">University of Salford</h3>
-                <p className="text-sm text-gray-600">Academic Collaboration</p>
-              </CardContent>
-            </Card>
+            </Link>
           </div>
         </div>
       </section>

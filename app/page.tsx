@@ -1,18 +1,11 @@
 import Navigation from "@/components/navigation";
 import CTA from "@/components/cta";
 import Footer from "@/components/footer";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Brain, Award, ArrowRight, CheckCircle } from "lucide-react";
-import Link from "next/link";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Cyber Aware Group",
-  description:
-    "Building cyber-conscious communities through AI-powered protection, education, and partnerships. Empowering individuals, families, SMEs, and councils to stay safe online.",
-};
+import { Shield, Users, Brain, Award, ArrowRight, CheckCircle, } from "lucide-react";
 
 export default function HomePage() {
   return (
@@ -38,18 +31,18 @@ export default function HomePage() {
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link href="/register/programs">
-                <Button className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-8 py-3 text-lg">
-                  Join Our Programs
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
+                  <Button className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-8 py-3 text-lg">
+                    Join Our Programs
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                  </Button>
                 </Link>
                 <Link href="/ai-shield">
-                <Button
-                  variant="outline"
-                  className="border-purple-600 text-purple-600 hover:bg-purple-50 rounded-full px-8 py-3 text-lg bg-transparent"
-                >
-                  Discover AI Shield
-                </Button>
+                  <Button
+                    variant="outline"
+                    className="border-purple-600 text-purple-600 hover:bg-purple-50 rounded-full px-8 py-3 text-lg bg-transparent"
+                  >
+                    Discover AI Shield
+                  </Button>
                 </Link>
               </div>
             </div>
@@ -241,10 +234,10 @@ export default function HomePage() {
                 </div>
               </div>
               <Link href="/register/ai-shield">
-              <Button className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-8 py-3">
-                Try AI Shield Sentinel
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
+                <Button className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-8 py-3">
+                  Try AI Shield Sentinel
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
               </Link>
             </div>
             <div className="relative">
@@ -271,27 +264,71 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-8 items-center opacity-60">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 items-center opacity-60">
+            <Link
+                    href="https://www.linkedin.com/company/cisco/" target="_blank" rel="noopener noreferrer"
+                  >
             <div className="text-center">
+              <img
+                src="/images/company/cisco-logo2.png"
+                alt="Cisco Logo"
+                className="h-12 mx-auto object-contain"
+              />
               <div className="text-2xl font-bold text-gray-700">Cisco</div>
             </div>
+            </Link>
+
+            <Link
+                    href="https://www.linkedin.com/company/microsoft/" target="_blank" rel="noopener noreferrer"
+                  >
             <div className="text-center">
+              <img
+                src="/images/company/microsoft-logo.png"
+                alt="Microsoft Logo"
+                className="h-12 mx-auto object-contain"
+              />
               <div className="text-2xl font-bold text-gray-700">Microsoft</div>
             </div>
+            </Link>
+
+            <Link
+                    href="https://www.linkedin.com/company/barclays-bank/" target="_blank" rel="noopener noreferrer"
+                  >
             <div className="text-center">
+              <img
+                src="/images/company/barclaysbank-logo.png"
+                alt="Barclays Logo"
+                className="h-12 mx-auto object-contain"
+              />
               <div className="text-2xl font-bold text-gray-700">Barclays</div>
             </div>
+            </Link>
+
+            <Link
+                    href="https://www.linkedin.com/company/cyblack/" target="_blank" rel="noopener noreferrer"
+                  >
             <div className="text-center">
+              <img
+                src="/images/company/cyblack-logo.png"
+                alt="CyBlack Logo"
+                className="h-12 mx-auto object-contain"
+              />
               <div className="text-2xl font-bold text-gray-700">CyBlack</div>
             </div>
+            </Link>
+
+            <Link
+                    href="https://www.linkedin.com/company/plexal/" target="_blank" rel="noopener noreferrer"
+                  >
             <div className="text-center">
+              <img
+                src="/images/company/plexal-logo.png"
+                alt="Plexal Logo"
+                className="h-12 mx-auto object-contain"
+              />
               <div className="text-2xl font-bold text-gray-700">Plexal</div>
             </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-700">
-                Salford Uni
-              </div>
-            </div>
+            </Link>
           </div>
         </div>
       </section>

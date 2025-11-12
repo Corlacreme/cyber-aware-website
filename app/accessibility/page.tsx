@@ -2,12 +2,6 @@ import Navigation from "@/components/navigation"
 import Footer from "@/components/footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { CheckCircle } from "lucide-react"
-import type { Metadata } from "next"
-
-export const metadata: Metadata = {
-  title: "Accessibility Statement",
-  description: "Our commitment to making cyberawaregroup.org accessible to everyone.",
-}
 
 export default function AccessibilityPage() {
   return (

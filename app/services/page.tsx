@@ -1,4 +1,5 @@
 import Navigation from "@/components/navigation"
+import CTA from "@/components/cta"
 import Footer from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -87,31 +88,13 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-purple-600 to-pink-600">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-4xl font-bold text-white mb-6">Ready to Enhance Your Security?</h2>
-          <p className="text-xl text-purple-100 mb-8">
-            Contact us today to learn more about how we can help you stay safe online.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/contact">
-              <Button className="bg-white text-purple-600 hover:bg-gray-100 rounded-full px-8 py-3 text-lg">
-                Contact Us
-              </Button>
-            </Link>
-            <Link href="/programs">
-              <Button
-                variant="outline"
-                className="border-white text-white hover:bg-white hover:text-purple-600 rounded-full px-8 py-3 text-lg bg-transparent"
-              >
-                View Our Programs
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
-
+      <CTA
+        title="Ready to Enhance Your Security?"
+        body="Contact us today to learn more about how we can help you stay safe online."
+        buttonText1="Contact Us"
+        buttonText2="View Our Programs"
+        buttonLink2="/programs"
+      />
       <Footer />
     </div>
   )
