@@ -21,6 +21,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# node
+package-lock.json
+
 # google appscript
 *.gs
 
@@ -29,6 +32,3 @@ yarn-error.log*
 next-env.d.ts
 .vscode/
 app/api/test-appscript/
-
-# node
-package-lock.json
