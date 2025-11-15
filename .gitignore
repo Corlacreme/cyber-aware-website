@@ -3,12 +3,6 @@
 # dependencies
 /node_modules
 
-# next.js
-/out/
-
-# production
-/build
-
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -17,6 +11,7 @@ yarn-error.log*
 
 # env files
 .env*
+next-env.d.ts
 
 # vercel
 .vercel
@@ -24,10 +19,13 @@ yarn-error.log*
 # google appscript
 *.gs
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# vscode
 .vscode/
+
+# build
+*.tsbuildinfo
+
+# tests
 app/api/test-appscript/
 
 # node
