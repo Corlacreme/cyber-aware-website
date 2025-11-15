@@ -10,6 +10,7 @@ export default function Navigation() {
   const [isOpen, setIsOpen] = useState(false)
 
   const navigationLinks = [
+    { href: "/", label: "Home" },
     { href: "/programs", label: "Programs" },
     { href: "/ai-shield", label: "AI Shield" },
     { href: "/learn/bot", label: "Learn" },

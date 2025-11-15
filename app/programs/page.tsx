@@ -214,7 +214,7 @@ export default function ProgramsPage() {
         buttonText1="Join Our Programs"
         buttonLink1="/register/programs"
         buttonText2="Partner With Us"
-        buttonLink2="/register/partner"
+        buttonLink2="/contact"
       />
 
       <Footer />

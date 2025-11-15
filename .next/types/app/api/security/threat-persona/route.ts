@@ -1,4 +1,4 @@
-// File: C:\Users\vatol\Secondary\Downloads\cyberaware website frontend\cyber-aware-website\app\api\security\threat-persona\route.ts
+// File: /workspaces/cyber-aware-website/app/api/security/threat-persona/route.ts
 import * as entry from '../../../../../../app/api/security/threat-persona/route.js'
 import type { NextRequest } from 'next/server.js'
 
