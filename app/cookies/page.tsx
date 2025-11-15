@@ -18,8 +18,7 @@ export default function CookiesPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
-                This is the Cookie Policy for Cyber Aware Group, accessible from
-                cyberawaregroup.org.
+                This is the Cookie Policy for Cyber Aware Group, accessible from <a href="https://cyberawaregroup.org" className="text-purple-600 hover:text-purple-700">cyberawaregroup.org</a>
               </p>
               <p>
                 As is common practice with almost all professional websites this

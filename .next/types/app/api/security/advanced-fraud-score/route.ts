@@ -1,4 +1,4 @@
-// File: C:\Users\vatol\Secondary\Downloads\cyberaware website frontend\cyber-aware-website\app\api\security\advanced-fraud-score\route.ts
+// File: /workspaces/cyber-aware-website/app/api/security/advanced-fraud-score/route.ts
 import * as entry from '../../../../../../app/api/security/advanced-fraud-score/route.js'
 import type { NextRequest } from 'next/server.js'
 

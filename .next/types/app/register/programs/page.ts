@@ -1,4 +1,4 @@
-// File: C:\Users\vatol\Secondary\Downloads\cyberaware website frontend\cyber-aware-website\app\register\programs\page.tsx
+// File: /workspaces/cyber-aware-website/app/register/programs/page.tsx
 import * as entry from '../../../../../app/register/programs/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

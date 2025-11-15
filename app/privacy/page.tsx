@@ -75,7 +75,7 @@ export default function PrivacyPage() {
                 Your continued use of our website will be regarded as
                 acceptance of our practices around privacy and personal
                 information. If you have any questions about how we handle user
-                data and personal information, feel free to contact us.
+                data and personal information, <a href="/contact" className="hover:text-blue-700">feel free to contact us</a>.
               </p>
             </CardContent>
           </Card>

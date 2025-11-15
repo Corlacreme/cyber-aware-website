@@ -1,4 +1,4 @@
-// File: C:\Users\vatol\Secondary\Downloads\cyberaware website frontend\cyber-aware-website\app\ai-shield\trends\page.tsx
+// File: /workspaces/cyber-aware-website/app/ai-shield/trends/page.tsx
 import * as entry from '../../../../../app/ai-shield/trends/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
