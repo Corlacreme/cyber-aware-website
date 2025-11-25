@@ -39,19 +39,22 @@ jobs:
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           
       # 2. Deployment Phase (Transferring files with a different action)
-      - name: 🚀 Deploy Files to cPanel (Fixed Action)
-        uses: webfactory/ssh-agent@v0.9.0 # We'll need this to use the same connection for file transfer
+      - name: 🚀 Deploy Files via SSH/rsync
+        uses: appleboy/ssh-action@v1.0.1
         with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
-          
-      - name: 📁 Transfer Files via rsync
-        uses: easingthemes/ssh-sync@v2.0.2
-        env:
-          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
-          KEY: ${{ secrets.SSH_KEY }}
-          ARGS: "-avzr --delete --exclude 'node_modules' --exclude '.git' --exclude '.github' --exclude '.vscode' --exclude '.env'"
-          SOURCE: "."
-          DESTINATION: ${{ secrets.DEPLOY_PATH }}
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          # The source files are in the runner's workspace directory
+          # The destination is the server path defined in DEPLOY_PATH
+          script: |
+            rsync -avzr --delete \
+            --exclude 'node_modules' \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.vscode' \
+            --exclude '.env' \
+            ./ ${{ secrets.DEPLOY_PATH }}
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
       - name: 🔄 Restart Node.js Application on cPanel
