@@ -37,6 +37,25 @@ jobs:
           # If your Next.js app uses environment variables during build, define them here
           # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+
+      - name: 🗑️ Clean Up Excluded Files (The Workaround)
+        run: |
+          # The 'node_modules' folder is large and should not be deployed
+          echo "Removing non-essential directories before deployment..."
+          
+          # 1. Remove large dependency folder
+          rm -rf node_modules
+          
+          # 2. Remove version control and CI folders
+          rm -rf .git
+          rm -rf .github
+          
+          # 3. Remove local config and environment files
+          rm -rf .vscode
+          rm -rf .env
+          
+          # 4. Remove development cache files (if present)
+          rm -rf .next/cache
           
       # 2. Deployment Phase (Using FTP-Deploy-Action)
       - name: 🚀 Deploy Files to cPanel via FTP
