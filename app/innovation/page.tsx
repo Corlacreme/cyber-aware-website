@@ -1,13 +1,16 @@
+"use client";
+
 import Navigation from "@/components/navigation"
 import CTA from "@/components/cta"
 import Footer from "@/components/footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { AnimatedStat } from "@/components/animated-stat";
 import { Lightbulb, Target, Users, TrendingUp, CheckCircle, ArrowRight, Award, Rocket, Brain } from "lucide-react"
 
 export default function InnovationPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       {/* Hero Section */}
@@ -417,28 +420,28 @@ export default function InnovationPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
             <Card className="text-center">
               <CardContent className="pt-6">
-                <div className="text-4xl font-bold text-purple-600 mb-2">2,441</div>
+                <div className="text-4xl font-bold text-purple-600 mb-2"><AnimatedStat value={2441} /></div>
                 <p className="text-gray-600">Businesses Supported</p>
               </CardContent>
             </Card>
 
             <Card className="text-center">
               <CardContent className="pt-6">
-                <div className="text-4xl font-bold text-purple-600 mb-2">1,055</div>
+                <div className="text-4xl font-bold text-purple-600 mb-2"><AnimatedStat value={1055} /></div>
                 <p className="text-gray-600">Startups Created</p>
               </CardContent>
             </Card>
 
             <Card className="text-center">
               <CardContent className="pt-6">
-                <div className="text-4xl font-bold text-purple-600 mb-2">534</div>
+                <div className="text-4xl font-bold text-purple-600 mb-2"><AnimatedStat value={534} /></div>
                 <p className="text-gray-600">Jobs Created</p>
               </CardContent>
             </Card>
 
             <Card className="text-center">
               <CardContent className="pt-6">
-                <div className="text-4xl font-bold text-purple-600 mb-2">170</div>
+                <div className="text-4xl font-bold text-purple-600 mb-2"><AnimatedStat value={170} /></div>
                 <p className="text-gray-600">Technical Assists</p>
               </CardContent>
             </Card>
@@ -483,6 +486,6 @@ export default function InnovationPage() {
         buttonText1="Contact Us"
       />
       <Footer />
-    </div>
+    </main>
   )
 }

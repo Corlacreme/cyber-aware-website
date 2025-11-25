@@ -7,7 +7,7 @@ import { Shield, Users, Heart, GamepadIcon, Palette, Mic, BookOpen, Star, LifeBu
 
 export default function ProgramsPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       {/* Hero Section */}
@@ -218,6 +218,6 @@ export default function ProgramsPage() {
       />
 
       <Footer />
-    </div>
+    </main>
   );
 }

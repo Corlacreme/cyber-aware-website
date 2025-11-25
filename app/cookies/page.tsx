@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function CookiesPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       <section className="pt-24 pb-20">
@@ -114,6 +114,6 @@ export default function CookiesPage() {
       </section>
 
       <Footer />
-    </div>
+    </main>
   );
 }

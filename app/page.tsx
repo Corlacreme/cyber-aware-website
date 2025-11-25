@@ -1,3 +1,5 @@
+"use client";
+
 import Navigation from "@/components/navigation";
 import CTA from "@/components/cta";
 import Footer from "@/components/footer";
@@ -5,11 +7,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Users, Brain, Award, ArrowRight, CheckCircle, } from "lucide-react";
+import { AnimatedStat } from "@/components/animated-stat";
+import { Shield, Users, Brain, Award, ArrowRight, CheckCircle, Briefcase, } from "lucide-react";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       {/* Hero Section */}
@@ -17,12 +20,12 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <Badge className="bg-purple-100 text-purple-600 mb-6">
+              <Badge className="bg-purple-100 text-purple-700 mb-6">
                 Building Cyber-Conscious Communities
               </Badge>
               <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
                 Protecting Communities from{" "}
-                <span className="text-purple-600">Cybercrime & Fraud</span>
+                <span className="text-purple-700">Cybercrime & Fraud</span>
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
                 Powered by innovation & partnerships. We empower individuals,
@@ -39,7 +42,7 @@ export default function HomePage() {
                 <Link href="/ai-shield">
                   <Button
                     variant="outline"
-                    className="border-purple-600 text-purple-600 hover:bg-purple-50 rounded-full px-8 py-3 text-lg bg-transparent"
+                    className="border-purple-700 text-purple-700 hover:bg-purple-50 rounded-full px-8 py-3 text-lg bg-transparent"
                   >
                     Discover AI Shield
                   </Button>
@@ -51,6 +54,7 @@ export default function HomePage() {
                 src="/images/hero-community.png"
                 alt="Cyber security awareness professional"
                 className="w-full h-auto rounded-2xl shadow-2xl"
+                loading="lazy"
               />
             </div>
           </div>
@@ -62,21 +66,33 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div className="text-center">
-              <div className="text-4xl font-bold text-purple-600 mb-2">
-                15,000+
+              <div className="flex justify-center items-center mb-2">
+                <Users className="h-8 w-8 text-purple-700" />
+              </div>
+              <div className="text-4xl font-bold text-purple-700 mb-2">
+                <AnimatedStat value={15000} plus />
               </div>
               <div className="text-gray-600">People Protected</div>
             </div>
             <div className="text-center">
-              <div className="text-4xl font-bold text-purple-600 mb-2">75+</div>
+              <div className="flex justify-center items-center mb-2">
+                <Shield className="h-8 w-8 text-purple-700" />
+              </div>
+              <div className="text-4xl font-bold text-purple-700 mb-2"><AnimatedStat value={75} plus /></div>
               <div className="text-gray-600">Community Programs</div>
             </div>
             <div className="text-center">
-              <div className="text-4xl font-bold text-purple-600 mb-2">5+</div>
+              <div className="flex justify-center items-center mb-2">
+                <Award className="h-8 w-8 text-purple-700" />
+              </div>
+              <div className="text-4xl font-bold text-purple-700 mb-2"><AnimatedStat value={5} plus /></div>
               <div className="text-gray-600">Major Programme Completions</div>
             </div>
             <div className="text-center">
-              <div className="text-4xl font-bold text-purple-600 mb-2">30+</div>
+              <div className="flex justify-center items-center mb-2">
+                <Briefcase className="h-8 w-8 text-purple-700" />
+              </div>
+              <div className="text-4xl font-bold text-purple-700 mb-2"><AnimatedStat value={30} plus /></div>
               <div className="text-gray-600">Strategic Partners</div>
             </div>
           </div>
@@ -101,7 +117,7 @@ export default function HomePage() {
             <Card className="hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader className="text-center pb-4">
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Shield className="h-8 w-8 text-purple-600" />
+                  <Shield className="h-8 w-8 text-purple-700" />
                 </div>
                 <CardTitle className="text-lg">Community Programs</CardTitle>
               </CardHeader>
@@ -113,7 +129,7 @@ export default function HomePage() {
                 <Link href="/programs">
                   <Button
                     variant="ghost"
-                    className="text-purple-600 hover:text-purple-700"
+                    className="text-purple-700 hover:text-purple-800"
                   >
                     Learn More <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
@@ -124,7 +140,7 @@ export default function HomePage() {
             <Card className="hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader className="text-center pb-4">
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Brain className="h-8 w-8 text-purple-600" />
+                  <Brain className="h-8 w-8 text-purple-700" />
                 </div>
                 <CardTitle className="text-lg">AI Shield Sentinel</CardTitle>
               </CardHeader>
@@ -136,7 +152,7 @@ export default function HomePage() {
                 <Link href="/ai-shield">
                   <Button
                     variant="ghost"
-                    className="text-purple-600 hover:text-purple-700"
+                    className="text-purple-700 hover:text-purple-800"
                   >
                     Explore AI <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
@@ -147,7 +163,7 @@ export default function HomePage() {
             <Card className="hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader className="text-center pb-4">
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Award className="h-8 w-8 text-purple-600" />
+                  <Award className="h-8 w-8 text-purple-700" />
                 </div>
                 <CardTitle className="text-lg">Training & Consulting</CardTitle>
               </CardHeader>
@@ -159,7 +175,7 @@ export default function HomePage() {
                 <Link href="/register/training">
                   <Button
                     variant="ghost"
-                    className="text-purple-600 hover:text-purple-700"
+                    className="text-purple-700 hover:text-purple-800"
                   >
                     Get Training <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
@@ -170,7 +186,7 @@ export default function HomePage() {
             <Card className="hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader className="text-center pb-4">
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Users className="h-8 w-8 text-purple-600" />
+                  <Users className="h-8 w-8 text-purple-700" />
                 </div>
                 <CardTitle className="text-lg">Victim Support</CardTitle>
               </CardHeader>
@@ -181,13 +197,26 @@ export default function HomePage() {
                 <Link href="/contact">
                   <Button
                     variant="ghost"
-                    className="text-purple-600 hover:text-purple-700"
+                    className="text-purple-700 hover:text-purple-800"
                   >
                     Get Help <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
               </CardContent>
             </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Project */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <Badge className="bg-purple-100 text-purple-700 mb-6">
+                Featured Innovation
+              </Badge>
+            </div>
           </div>
         </div>
       </section>
@@ -245,6 +274,7 @@ export default function HomePage() {
                 src="/images/cybersecurity-network.jpeg"
                 alt="AI Shield Sentinel cybersecurity network visualization"
                 className="w-full h-auto rounded-2xl shadow-2xl"
+                loading="lazy"
               />
             </div>
           </div>
@@ -267,12 +297,14 @@ export default function HomePage() {
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 items-center opacity-60">
             <Link
                     href="https://www.linkedin.com/company/cisco/" target="_blank" rel="noopener noreferrer"
+                    aria-label="Visit the Cisco website"
                   >
             <div className="text-center">
               <img
                 src="/images/company/cisco-logo2.png"
                 alt="Cisco Logo"
                 className="h-12 mx-auto object-contain"
+                loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Cisco</div>
             </div>
@@ -280,12 +312,14 @@ export default function HomePage() {
 
             <Link
                     href="https://www.linkedin.com/company/microsoft/" target="_blank" rel="noopener noreferrer"
+                    aria-label="Visit the Microsoft website"
                   >
             <div className="text-center">
               <img
                 src="/images/company/microsoft-logo.png"
                 alt="Microsoft Logo"
                 className="h-12 mx-auto object-contain"
+                loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Microsoft</div>
             </div>
@@ -293,12 +327,14 @@ export default function HomePage() {
 
             <Link
                     href="https://www.linkedin.com/company/barclays-bank/" target="_blank" rel="noopener noreferrer"
+                    aria-label="Visit the Barclays website"
                   >
             <div className="text-center">
               <img
                 src="/images/company/barclaysbank-logo.png"
                 alt="Barclays Logo"
                 className="h-12 mx-auto object-contain"
+                loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Barclays</div>
             </div>
@@ -306,12 +342,14 @@ export default function HomePage() {
 
             <Link
                     href="https://www.linkedin.com/company/cyblack/" target="_blank" rel="noopener noreferrer"
+                    aria-label="Visit the CyBlack website"
                   >
             <div className="text-center">
               <img
                 src="/images/company/cyblack-logo.png"
                 alt="CyBlack Logo"
                 className="h-12 mx-auto object-contain"
+                loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">CyBlack</div>
             </div>
@@ -319,12 +357,14 @@ export default function HomePage() {
 
             <Link
                     href="https://www.linkedin.com/company/plexal/" target="_blank" rel="noopener noreferrer"
+                    aria-label="Visit the Plexal website"
                   >
             <div className="text-center">
               <img
                 src="/images/company/plexal-logo.png"
                 alt="Plexal Logo"
                 className="h-12 mx-auto object-contain"
+                loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Plexal</div>
             </div>
@@ -342,6 +382,6 @@ export default function HomePage() {
         buttonLink2="/contact"
       />
       <Footer />
-    </div>
+    </main>
   );
 }

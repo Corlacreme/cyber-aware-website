@@ -3,7 +3,7 @@ import Footer from "@/components/footer";
 
 export default function SecurityBot() {
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <main className="min-h-screen bg-white flex flex-col">
       <Navigation />
       <main className="flex-grow pt-12">
         <iframe
@@ -13,6 +13,6 @@ export default function SecurityBot() {
         />
       </main>
       <Footer />
-    </div>
+    </main>
   );
 }

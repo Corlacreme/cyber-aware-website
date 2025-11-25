@@ -9,7 +9,7 @@ import Link from "next/link"
 
 export default function ProjectsPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       {/* Hero Section */}
@@ -235,6 +235,6 @@ export default function ProjectsPage() {
         buttonText1="Start a Conversation"
       />
       <Footer />
-    </div>
+    </main>
   )
 }

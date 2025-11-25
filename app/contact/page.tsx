@@ -4,7 +4,7 @@ import ContactForm from "@/components/forms/contact-form"
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
@@ -23,6 +23,6 @@ export default function ContactPage() {
       </section>
       
       <Footer />
-    </div>
+    </main>
   )
 }

@@ -5,7 +5,7 @@ import { CheckCircle } from "lucide-react"
 
 export default function AccessibilityPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       <section className="pt-24 pb-20">
@@ -72,7 +72,7 @@ export default function AccessibilityPage() {
               <ul className="space-y-2 text-gray-700">
                 <li>
                   Email:{" "}
-                  <a href="mailto:info@cyberawaregroup.org" className="text-purple-600 hover:text-purple-700">
+                  <a href="mailto:info@cyberawaregroup.org" className="text-purple-700 hover:text-purple-800">
                     info@cyberawaregroup.org
                   </a>
                 </li>
@@ -83,6 +83,6 @@ export default function AccessibilityPage() {
       </section>
 
       <Footer />
-    </div>
+    </main>
   )
 }

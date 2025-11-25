@@ -6,16 +6,18 @@ import Footer from "@/components/footer"
 import Link from "next/link"
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { AlertTriangle, Mic, BarChart3, Target, Calculator, TrendingUp, Database, Globe, Brain, Shield } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { AnimatedStat } from "@/components/animated-stat"
+import { DemoModal } from "@/components/demo-modal"
 
 export default function AIShieldPage() {
   const [userEmail, setUserEmail] = useState("")
   const [userName, setUserName] = useState("")
 
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
@@ -163,14 +165,14 @@ export default function AIShieldPage() {
                         <Database className="h-4 w-4 text-blue-400 mr-2" />
                         <span className="text-white-300 text-sm">Breach Records</span>
                       </div>
-                      <span className="text-white font-semibold">15B+</span>
+                      <span className="text-white font-semibold flex items-center"><AnimatedStat value={15} />B+</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
                         <Globe className="h-4 w-4 text-green-400 mr-2" />
                         <span className="text-white-300 text-sm">Social Platforms</span>
                       </div>
-                      <span className="text-white font-semibold">50+</span>
+                      <span className="text-white font-semibold"><AnimatedStat value={50} plus /></span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
@@ -223,9 +225,10 @@ export default function AIShieldPage() {
                 </CardContent>
               </Card>
             </div>
+            <DemoModal />
           </section>
 
       <Footer />
-    </div>
+    </main>
   )
 }

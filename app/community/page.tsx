@@ -8,7 +8,7 @@ import { Shield, Users, Brain, Heart, GamepadIcon, Palette, Mic, Search, AlertTr
 
 export default function CommunityPage() {
   return (
-    <div>
+    <main className="min-h-screen bg-white">
       <Navigation />
       <section className="py-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="container mx-auto px-4">
@@ -446,11 +446,11 @@ export default function CommunityPage() {
         buttonText1="Join Our Programs"
         buttonLink1="/register/programs"
         buttonText2="Partner With Us"
-        buttonLink2="/register/partnerships"
+        buttonLink2="/contact"
         buttonText3="Request a Workshop"
         buttonLink3="/register/training"
       />
       <Footer />
-    </div>
+    </main>
   );
 }

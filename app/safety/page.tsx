@@ -8,7 +8,7 @@ import { Shield, Users, Brain, Search, Lock, Key, Share2, Settings, ThumbsUp, Sc
 
 export default function SafetyPage() {
   return (
-    <div>
+    <main className="min-h-screen bg-white">
       <Navigation />
       <section className="py-20 bg-gradient-to-br from-blue-50 to-green-50">
         <div className="container mx-auto px-4">
@@ -399,6 +399,6 @@ export default function SafetyPage() {
         buttonLink2="/learn/bot"
       />
       <Footer />
-    </div>
+    </main>
   );
 }

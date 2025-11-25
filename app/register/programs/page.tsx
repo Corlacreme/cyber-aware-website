@@ -4,7 +4,7 @@ import ProgramRegistration from "@/components/forms/program-registration"
 
 export default function ProgramRegistrationPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
@@ -14,6 +14,6 @@ export default function ProgramRegistrationPage() {
       </section>
 
       <Footer />
-    </div>
+    </main>
   )
 }

@@ -5,12 +5,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Shield, BookOpen, BarChart, AlertTriangle, Users, ArrowRight } from "lucide-react"
 import Link from "next/link"
-import type { Metadata } from "next"
-
-export const metadata: Metadata = {
-  title: "Our Services",
-  description: "Explore our comprehensive cybersecurity services, including AI-powered threat detection, training, vulnerability assessments, and community protection programs.",
-}
 
 export default function ServicesPage() {
   const services = [
@@ -47,7 +41,7 @@ export default function ServicesPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       {/* Hero Section */}
@@ -96,6 +90,6 @@ export default function ServicesPage() {
         buttonLink2="/programs"
       />
       <Footer />
-    </div>
+    </main>
   )
 }

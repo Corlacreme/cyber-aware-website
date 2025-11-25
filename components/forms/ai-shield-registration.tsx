@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, } from "@/components/ui/form";
-import { CheckCircle, Brain, Shield } from "lucide-react";
+import { CheckCircle, Brain, Shield, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 // Data for the country code selector
@@ -127,34 +127,36 @@ export default function AIShieldRegistration() {
   return (
     <>
       {isSubmitted ? (
-        <Card className="max-w-2xl mx-auto border-0 bg-gradient-to-br from-green-50 to-emerald-50">
-          <CardContent className="text-center py-12">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="h-8 w-8 text-green-600" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-4">
-              Welcome to AI Shield Sentinel Beta!
-            </h3>
-            <p className="text-gray-600 mb-6">
-              Your registration has been received. Our team will review your
-              application and contact you within 3-5 business days with next
-              steps and beta access details.
-            </p>
-            <div className="bg-purple-50 p-4 rounded-lg mb-6">
-              <p className="text-sm text-purple-700">
-                <strong>What's Next:</strong> You'll receive an email with your
-                beta access credentials and a personalized onboarding session.
+        <div aria-live="polite">
+          <Card className="max-w-2xl mx-auto border-0 bg-gradient-to-br from-green-50 to-emerald-50">
+            <CardContent className="text-center py-12">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <CheckCircle className="h-8 w-8 text-green-600" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">
+                Welcome to AI Shield Sentinel Beta!
+              </h3>
+              <p className="text-gray-600 mb-6">
+                Your registration has been received. Our team will review your
+                application and contact you within 3-5 business days with next
+                steps and beta access details.
               </p>
-            </div>
-            <Button
-              onClick={() => setIsSubmitted(false)}
-              variant="outline"
-              className="border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
-            >
-              Register Another Organization
-            </Button>
-          </CardContent>
-        </Card>
+              <div className="bg-purple-50 p-4 rounded-lg mb-6">
+                <p className="text-sm text-purple-700">
+                  <strong>What's Next:</strong> You'll receive an email with your
+                  beta access credentials and a personalized onboarding session.
+                </p>
+              </div>
+              <Button
+                onClick={() => setIsSubmitted(false)}
+                variant="outline"
+                className="border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
+              >
+                Register Another Organization
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         <Card className="max-w-4xl mx-auto border-0 bg-white shadow-lg">
           <CardHeader className="text-center">

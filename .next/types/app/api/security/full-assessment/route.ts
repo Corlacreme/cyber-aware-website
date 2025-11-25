@@ -1,4 +1,4 @@
-// File: /workspaces/cyber-aware-website/app/api/security/full-assessment/route.ts
+// File: C:\Users\vatol\Secondary\City Tech Dropbox\Oluwasegun Atolagbe\Repo\CyberAware\cyber-aware-website\app\api\security\full-assessment\route.ts
 import * as entry from '../../../../../../app/api/security/full-assessment/route.js'
 import type { NextRequest } from 'next/server.js'
 

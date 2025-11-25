@@ -17,7 +17,7 @@ export default function CareersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white">
       <Navigation />
 
       {/* Hero Section */}
@@ -384,6 +384,6 @@ export default function CareersPage() {
         buttonText2="Contact Us"
       />
       <Footer />
-    </div>
+    </main>
   )
 }

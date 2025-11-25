@@ -2,21 +2,57 @@
 
 import Logo from "@/components/logo"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
-import { Menu, X } from "lucide-react"
+import { Menu, X, ChevronDown } from "lucide-react"
 
 export default function Navigation() {
   const [isOpen, setIsOpen] = useState(false)
+  const [isSubMenuOpen, setIsSubMenuOpen] = useState(false)
+  const subMenuRef = useRef<HTMLDivElement>(null)
 
   const navigationLinks = [
-    { href: "/", label: "Home" },
-    { href: "/programs", label: "Programs" },
-    { href: "/ai-shield", label: "AI Shield" },
+    { href: "/innovation", label: "Innovation" },
     { href: "/learn/bot", label: "Learn" },
     { href: "/projects", label: "Projects" },
-    { href: "/innovation", label: "Innovation" },
+    { href: "/programs", label: "Programs" },    
   ]
+
+  const aiShieldLinks = [
+    { href: "/ai-shield", label: "Overview" },
+    { href: "/ai-shield/dashboard", label: "Dashboard" },
+    { href: "/ai-shield/phishing-test", label: "Phishing Test" },
+    { href: "/ai-shield/trends", label: "Trends" },
+    { href: "/ai-shield/voice-assistant", label: "Voice Assistant" },
+  ]
+
+  // Close dropdown on scroll, click outside, or pressing Escape
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (subMenuRef.current && !subMenuRef.current.contains(event.target as Node)) {
+        setIsSubMenuOpen(false)
+      }
+    }
+
+    const handleEscapeKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsSubMenuOpen(false)
+      }
+    }
+
+    const handleScroll = () => {
+      setIsSubMenuOpen(false)
+    }
+
+    document.addEventListener("mousedown", handleClickOutside)
+    document.addEventListener("keydown", handleEscapeKey)
+    document.addEventListener("scroll", handleScroll)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+      document.removeEventListener("keydown", handleEscapeKey)
+      document.removeEventListener("scroll", handleScroll)
+    }
+  }, [])
 
   return (
     <nav
@@ -30,13 +66,41 @@ export default function Navigation() {
           <Logo size="md" showText={true} />
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navigationLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-gray-600 hover:text-purple-600 transition-colors font-medium"
+          <div className="hidden md:flex items-center space-x-4">
+            <Link href="/" className="text-gray-600 hover:text-purple-600 transition-colors font-medium px-4 py-2">
+              Home
+            </Link>
+
+            {/* AI Shield Dropdown */}
+            <div className="relative" ref={subMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsSubMenuOpen(!isSubMenuOpen)}
+                className="text-gray-600 hover:text-purple-600 transition-colors font-medium px-4 py-2 flex items-center gap-1"
+                aria-haspopup="true"
+                aria-expanded={isSubMenuOpen}
               >
+                AI Shield
+                <ChevronDown className={`h-4 w-4 transition-transform ${isSubMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+              {isSubMenuOpen && (
+                <div
+                  className="absolute top-full left-0 mt-2 w-[150px] bg-white rounded-md shadow-lg p-2 z-10"
+                  role="menu"
+                >
+                  {aiShieldLinks.map(link => (
+                    <Link key={link.href} href={link.href} passHref legacyBehavior>
+                      <a onClick={() => setIsSubMenuOpen(false)} role="menuitem" className="block text-gray-800 hover:text-purple-600 hover:bg-gray-100 rounded-md p-3 text-sm font-medium transition-colors">
+                        {link.label}
+                      </a>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {navigationLinks.map((link) => (
+              <Link key={link.href} href={link.href} className="text-gray-600 hover:text-purple-600 transition-colors font-medium px-4 py-2">
                 {link.label}
               </Link>
             ))}
@@ -54,9 +118,10 @@ export default function Navigation() {
           <div className="md:hidden">
             <Button
               onClick={() => setIsOpen(!isOpen)}
+              type="button"
               className="text-gray-600 hover:text-purple-600 transition-colors"
               aria-expanded={isOpen}
-              aria-controls="mobile-menu"
+              aria-controls={isOpen ? "mobile-menu" : undefined}
               aria-label={isOpen ? "Close menu" : "Open menu"}
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -68,6 +133,22 @@ export default function Navigation() {
         {isOpen && (
           <div id="mobile-menu" className="md:hidden py-4 border-t border-gray-100">
             <div className="flex flex-col space-y-4">
+              <Link
+                  key="/"
+                  href="/"
+                  className="text-gray-600 hover:text-purple-600 transition-colors font-medium"
+                  onClick={() => setIsOpen(false)}
+                >
+                  Home
+                </Link>
+              <Link
+                  key="/ai-shield"
+                  href="/ai-shield"
+                  className="text-gray-600 hover:text-purple-600 transition-colors font-medium"
+                  onClick={() => setIsOpen(false)}
+                >
+                  AI Shield
+                </Link>
               {navigationLinks.map((link) => (
                 <Link
                   key={link.href}

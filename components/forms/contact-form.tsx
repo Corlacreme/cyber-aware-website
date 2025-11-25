@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, } from "@/components/ui/form";
-import { Mail, Phone, MapPin, CheckCircle } from "lucide-react";
+import { Mail, Phone, MapPin, CheckCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 // Data for the country code selector
@@ -92,30 +92,32 @@ export default function ContactForm() {
   return (
     <>
       {isSubmitted ? (
-        <Card className="max-w-2xl mx-auto border-0 bg-gradient-to-br from-green-50 to-emerald-50">
-          <CardContent className="text-center py-12">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="h-8 w-8 text-green-600" />
-            </div>
-            <h3 className="text-2xl font-bold text-gray-900 mb-4">
-              Thank You!
-            </h3>
-            <p className="text-gray-600 mb-6">
-              We've received your message and will get back to you within 24
-              hours.
-            </p>
-            <Button
-              onClick={() => {
-                setIsSubmitted(false);
-                form.reset();
-              }}
-              variant="outline"
-              className="border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
-            >
-              Send Another Message
-            </Button>
-          </CardContent>
-        </Card>
+        <div aria-live="polite">
+          <Card className="max-w-2xl mx-auto border-0 bg-gradient-to-br from-green-50 to-emerald-50">
+            <CardContent className="text-center py-12">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <CheckCircle className="h-8 w-8 text-green-600" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">
+                Thank You!
+              </h3>
+              <p className="text-gray-600 mb-6">
+                We've received your message and will get back to you within 24
+                hours.
+              </p>
+              <Button
+                onClick={() => {
+                  setIsSubmitted(false);
+                  form.reset();
+                }}
+                variant="outline"
+                className="border-green-600 text-green-600 hover:bg-green-50 bg-transparent"
+              >
+                Send Another Message
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12">
           {/* Contact Information */}
@@ -131,7 +133,7 @@ export default function ContactForm() {
             <div className="space-y-6">
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                  <Mail className="h-6 w-6 text-purple-600" />
+                  <Mail className="h-6 w-6 text-purple-700" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Email Us</h3>
@@ -141,7 +143,7 @@ export default function ContactForm() {
 
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                  <Phone className="h-6 w-6 text-purple-600" />
+                  <Phone className="h-6 w-6 text-purple-700" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Call Us</h3>
@@ -151,7 +153,7 @@ export default function ContactForm() {
 
               <div className="flex items-center space-x-4">
                 <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                  <MapPin className="h-6 w-6 text-purple-600" />
+                  <MapPin className="h-6 w-6 text-purple-700" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900">Visit Us</h3>
@@ -164,7 +166,7 @@ export default function ContactForm() {
           {/* Contact Form */}
           <Card className="border-0 bg-white shadow-lg">
             <CardHeader>
-              <CardTitle className="text-2xl text-purple-600">
+              <CardTitle className="text-2xl text-purple-700">
                 Send us a Message
               </CardTitle>
             </CardHeader>
@@ -180,9 +182,9 @@ export default function ContactForm() {
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Full Name *</FormLabel>
+                          <FormLabel htmlFor="name">Full Name *</FormLabel>
                           <FormControl>
-                            <Input className="mt-1" {...field} />
+                            <Input id="name" className="mt-1" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -193,9 +195,9 @@ export default function ContactForm() {
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Email Address *</FormLabel>
+                          <FormLabel htmlFor="email">Email Address *</FormLabel>
                           <FormControl>
-                            <Input type="email" className="mt-1" {...field} />
+                            <Input id="email" type="email" className="mt-1" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -208,9 +210,9 @@ export default function ContactForm() {
                     name="organization"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Organization</FormLabel>
+                        <FormLabel htmlFor="organization">Organization</FormLabel>
                         <FormControl>
-                          <Input className="mt-1" {...field} />
+                          <Input id="organization" className="mt-1" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -222,13 +224,13 @@ export default function ContactForm() {
                       name="phoneCountryCode"
                       render={({ field }) => (
                         <FormItem className="col-span-1">
-                          <FormLabel>Country</FormLabel>
+                          <FormLabel htmlFor="phoneCountryCode">Country</FormLabel>
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
                           >
                             <FormControl>
-                              <SelectTrigger>
+                              <SelectTrigger id="phoneCountryCode">
                                 <SelectValue />
                               </SelectTrigger>
                             </FormControl>
@@ -250,9 +252,9 @@ export default function ContactForm() {
                       name="phoneNumber"
                       render={({ field }) => (
                         <FormItem className="col-span-2">
-                          <FormLabel>Phone Number</FormLabel>
+                          <FormLabel htmlFor="phoneNumber">Phone Number</FormLabel>
                           <FormControl>
-                            <Input type="tel" className="mt-1" {...field} />
+                            <Input id="phoneNumber" type="tel" className="mt-1" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -265,13 +267,13 @@ export default function ContactForm() {
                     name="inquiryType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Inquiry Type *</FormLabel>
+                        <FormLabel htmlFor="inquiryType">Inquiry Type *</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger id="inquiryType">
                               <SelectValue placeholder="Select inquiry type" />
                             </SelectTrigger>
                           </FormControl>
@@ -306,9 +308,10 @@ export default function ContactForm() {
                     name="message"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Message *</FormLabel>
+                        <FormLabel htmlFor="message">Message *</FormLabel>
                         <FormControl>
                           <Textarea
+                            id="message"
                             placeholder="Tell us about your cybersecurity needs..."
                             className="mt-1 min-h-[120px]"
                             {...field}
@@ -326,12 +329,13 @@ export default function ContactForm() {
                       <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                         <FormControl>
                           <Checkbox
+                            id="newsletter"
                             checked={field.value}
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
                         <div className="space-y-1 leading-none">
-                          <FormLabel>
+                          <FormLabel htmlFor="newsletter">
                             Subscribe to our newsletter for cybersecurity
                             updates
                           </FormLabel>
@@ -345,7 +349,14 @@ export default function ContactForm() {
                     disabled={isSubmitting}
                     className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3"
                   >
-                    Send Message
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      "Send Message"
+                    )}
                   </Button>
                 </form>
               </Form>
