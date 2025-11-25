@@ -38,24 +38,23 @@ jobs:
           # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           
-      # 2. Deployment Phase (Transferring files with a different action)
-      - name: 🚀 Deploy Files via SSH/rsync
-        uses: appleboy/ssh-action@v1.0.1
+      # 2. Deployment Phase (Using FTP-Deploy-Action)
+      - name: 🚀 Deploy Files to cPanel via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.0
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SSH_PORT }}
-          # The source files are in the runner's workspace directory
-          # The destination is the server path defined in DEPLOY_PATH
-          script: |
-            rsync -avzr --delete \
-            --exclude 'node_modules' \
-            --exclude '.git' \
-            --exclude '.github' \
-            --exclude '.vscode' \
-            --exclude '.env' \
-            ./ ${{ secrets.DEPLOY_PATH }}
+          server: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          password: ${{ secrets.CPANEL_PASSWORD }}
+          protocol: ftps
+          port: 21 # Use your correct FTP/FTPS port
+          local-dir: './' 
+          exclude: |
+            **/.git*
+            **/.github
+            **/node_modules
+            **/.vscode
+            **/.env
+          server-dir: ${{ secrets.DEPLOY_PATH }}
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
       - name: 🔄 Restart Node.js Application on cPanel
