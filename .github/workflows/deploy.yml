@@ -1,0 +1,67 @@
+name: Next.js Production Deployment
+
+on:
+  push:
+    branches:
+      - production # Or your main branch name
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🛠️ Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # Match your cPanel Node.js version
+          cache: 'npm'
+      
+      # 1. Build Phase
+      - name: 📦 Install Dependencies
+        run: npm install
+        
+      - name: 🏗️ Build Next.js Application
+        run: npm run build
+        env:
+          # If your Next.js app uses environment variables during build, define them here
+          # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          
+      # 2. Deployment Phase (using FTP to transfer files)
+      - name: 🚀 Deploy Files to cPanel
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.0
+        with:
+          server: ${{ secrets.CPANEL_HOST }}
+          username: ${{ secrets.CPANEL_USER }}
+          password: ${{ secrets.CPANEL_PASSWORD }}
+          protocol: ftps # Use FTPS for better security if available
+          port: 21 # Or the explicit FTPS port you noted
+          # Only deploy the necessary files/folders, excluding node_modules
+          local-dir: './' 
+          exclude: |
+            .git*
+            .github
+            node_modules
+            .vscode
+            .env
+            package-lock.json
+          server-dir: ${{ secrets.DEPLOY_PATH }} # The path set up in Node.js App Manager
+
+      # 3. Remote Command Phase (Requires SSH setup to run commands)
+      - name: 🔄 Restart Node.js Application on cPanel
+        uses: appleboy/ssh-action@v1.0.1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          # Command to stop and restart the app using the cPanel script
+          script: |
+            cd ${{ secrets.DEPLOY_PATH }}
+            echo "Installing dependencies on cPanel server..."
+            npm install # Re-install dependencies on the server to match the build env
+
+            echo "Restarting Node.js application..."
+            /nodevenv/public_html/cyber-aware-website/22/bin/npm stop # Stop the app (replace nodejs20 with your version)
+            /nodevenv/public_html/cyber-aware-website/22/bin/npm start # Start the app
