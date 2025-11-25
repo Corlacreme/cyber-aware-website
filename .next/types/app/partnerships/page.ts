@@ -1,4 +1,4 @@
-// File: C:\Users\vatol\Secondary\City Tech Dropbox\Oluwasegun Atolagbe\Repo\CyberAware\cyber-aware-website\app\partnerships\page.tsx
+// File: /workspaces/cyber-aware-website/app/partnerships/page.tsx
 import * as entry from '../../../../app/partnerships/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

@@ -1,4 +1,4 @@
-// File: C:\Users\vatol\Secondary\City Tech Dropbox\Oluwasegun Atolagbe\Repo\CyberAware\cyber-aware-website\app\api\register\ai-shield\route.ts
+// File: /workspaces/cyber-aware-website/app/api/register/ai-shield/route.ts
 import * as entry from '../../../../../../app/api/register/ai-shield/route.js'
 import type { NextRequest } from 'next/server.js'
 
