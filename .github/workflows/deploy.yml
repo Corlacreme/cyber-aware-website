@@ -50,9 +50,9 @@ jobs:
           local-dir: './' 
           exclude: |
             **/.git*
-            **/.github
-            **/node_modules
-            **/.vscode
+            **/.github/
+            **/node_modules/
+            **/.vscode/
             **/.env
           server-dir: ${{ secrets.DEPLOY_PATH }}
 
