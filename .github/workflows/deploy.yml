@@ -85,10 +85,14 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           # Command to stop and restart the app using the cPanel script
           script: |
-            cd ${{ secrets.DEPLOY_PATH }}
+            # 1. Enter the isolated Node.js environment AND navigate to the app root
+            echo "Activating Node.js environment and changing directory..."
+            source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
+
+            # 2. Re-install dependencies and restart the app
             echo "Installing dependencies on cPanel server..."
-            npm install # Re-install dependencies on the server to match the build env
+            npm install 
 
             echo "Restarting Node.js application..."
-            /nodevenv/public_html/cyber-aware-website/22/bin/npm stop # Stop the app (replace nodejs20 with your version)
-            /nodevenv/public_html/cyber-aware-website/22/bin/npm start # Start the app
+            npm stop || true
+            npm start
