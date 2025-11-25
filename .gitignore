@@ -16,9 +16,6 @@ next-env.d.ts
 # vercel
 .vercel
 
-# node
-package-lock.json
-
 # google appscript
 *.gs
 
@@ -30,6 +27,3 @@ package-lock.json
 
 # tests
 app/api/test-appscript/
-
-# node
-package-lock.json
