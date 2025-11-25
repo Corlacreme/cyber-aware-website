@@ -19,6 +19,15 @@ jobs:
           cache: 'npm'
       
       # 1. Build Phase
+      - name: 💾 Cache Next.js Build Files
+        uses: actions/cache@v4
+        with:
+          path: .next/cache 
+          # Key is based on OS and a hash of package-lock.json
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-
+            
       - name: 📦 Install Dependencies
         run: npm install
         
@@ -29,24 +38,20 @@ jobs:
           # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
           
-      # 2. Deployment Phase (using FTP to transfer files)
-      - name: 🚀 Deploy Files to cPanel
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.0
+      # 2. Deployment Phase (Transferring files with a different action)
+      - name: 🚀 Deploy Files to cPanel (Fixed Action)
+        uses: webfactory/ssh-agent@v0.9.0 # We'll need this to use the same connection for file transfer
         with:
-          server: ${{ secrets.CPANEL_HOST }}
-          username: ${{ secrets.CPANEL_USER }}
-          password: ${{ secrets.CPANEL_PASSWORD }}
-          protocol: ftps # Use FTPS for better security if available
-          port: 21 # Or the explicit FTPS port you noted
-          # Only deploy the necessary files/folders, excluding node_modules
-          local-dir: './' 
-          exclude: |
-            **/.git*
-            **/.github
-            **/node_modules
-            **/.vscode
-            **/.env
-          server-dir: ${{ secrets.DEPLOY_PATH }} # The path set up in Node.js App Manager
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+          
+      - name: 📁 Transfer Files via rsync
+        uses: easingthemes/ssh-sync@v2.0.2
+        env:
+          TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+          KEY: ${{ secrets.SSH_KEY }}
+          ARGS: "-avzr --delete --exclude 'node_modules' --exclude '.git' --exclude '.github' --exclude '.vscode' --exclude '.env'"
+          SOURCE: "."
+          DESTINATION: ${{ secrets.DEPLOY_PATH }}
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
       - name: 🔄 Restart Node.js Application on cPanel
