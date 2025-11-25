@@ -41,12 +41,11 @@ jobs:
           # Only deploy the necessary files/folders, excluding node_modules
           local-dir: './' 
           exclude: |
-            .git*
-            .github
-            node_modules
-            .vscode
-            .env
-            package-lock.json
+            **/.git*
+            **/.github
+            **/node_modules
+            **/.vscode
+            **/.env
           server-dir: ${{ secrets.DEPLOY_PATH }} # The path set up in Node.js App Manager
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
