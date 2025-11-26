@@ -38,7 +38,11 @@ jobs:
           # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
 
-      - name: 🗑️ Clean Up Excluded Files (The Workaround)
+      - name: 📁 Ensure tmp Directory Exists
+        # Creates the /tmp directory required for the Passenger restart file.
+        run: mkdir -p tmp
+
+      - name: 🗑️ Clean Up Excluded Files
         run: |
           # The 'node_modules' folder is large and should not be deployed
           echo "Removing non-essential directories before deployment..."
@@ -90,10 +94,10 @@ jobs:
             echo "Activating Node.js environment and changing directory..."
             source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
 
-            # 2. Re-install dependencies and restart the app
+            # 2. Re-install dependencies
             echo "Installing dependencies on cPanel server..."
             npm install 
 
-            echo "Restarting Node.js application..."
-            npm run stop || true 
-            npm run start
+            # 3. Trigger Passenger restart by touching restart.txt
+            echo "Touching restart.txt to trigger mod_passenger restart..."
+            touch tmp/restart.txt
