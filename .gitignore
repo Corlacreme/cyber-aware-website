@@ -24,6 +24,7 @@ next-env.d.ts
 
 # build
 *.tsbuildinfo
+.next/
 
 # tests
 app/api/test-appscript/
