@@ -74,6 +74,7 @@ jobs:
             **/.vscode/
             **/.env
           server-dir: ${{ secrets.DEPLOY_PATH }}
+          create-directories: true
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
       - name: 🔄 Restart Node.js Application on cPanel
