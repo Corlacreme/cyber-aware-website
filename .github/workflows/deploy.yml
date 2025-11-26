@@ -16,38 +16,65 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22 # Match your cPanel Node.js version
-          cache: 'npm'
-      
+          cache: "npm"
+
       # 1. Build Phase
+      - name: 💾 Cache Next.js Build Files
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          # Key is based on OS and a hash of package-lock.json
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-
+
       - name: 📦 Install Dependencies
         run: npm install
-        
+
       - name: 🏗️ Build Next.js Application
         run: npm run build
         env:
           # If your Next.js app uses environment variables during build, define them here
           # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
-          
-      # 2. Deployment Phase (using FTP to transfer files)
-      - name: 🚀 Deploy Files to cPanel
+
+      - name: 🗑️ Clean Up Excluded Files (The Workaround)
+        run: |
+          # The 'node_modules' folder is large and should not be deployed
+          echo "Removing non-essential directories before deployment..."
+
+          # 1. Remove large dependency folder
+          rm -rf node_modules
+
+          # 2. Remove version control and CI folders
+          rm -rf .git
+          rm -rf .github
+
+          # 3. Remove local config and environment files
+          rm -rf .vscode
+          rm -rf .env
+
+          # 4. Remove development cache files (if present)
+          rm -rf .next/cache
+
+      # 2. Deployment Phase (Using FTP-Deploy-Action)
+      - name: 🚀 Deploy Files to cPanel via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.0
         with:
           server: ${{ secrets.CPANEL_HOST }}
           username: ${{ secrets.CPANEL_USER }}
           password: ${{ secrets.CPANEL_PASSWORD }}
-          protocol: ftps # Use FTPS for better security if available
-          port: 21 # Or the explicit FTPS port you noted
-          # Only deploy the necessary files/folders, excluding node_modules
-          local-dir: './' 
+          protocol: ftps
+          port: 21 # Use your correct FTP/FTPS port
+          local-dir: "./"
           exclude: |
-            .git*
-            .github
-            node_modules
-            .vscode
-            .env
-            package-lock.json
-          server-dir: ${{ secrets.DEPLOY_PATH }} # The path set up in Node.js App Manager
+            **/.git*
+            **/.github/
+            **/node_modules/
+            **/.vscode/
+            **/.env
+          server-dir: ${{ secrets.DEPLOY_PATH }}
+          dangerous-clean-slate: true
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
       - name: 🔄 Restart Node.js Application on cPanel
@@ -56,12 +83,17 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT }}
           # Command to stop and restart the app using the cPanel script
           script: |
-            cd ${{ secrets.DEPLOY_PATH }}
+            # 1. Enter the isolated Node.js environment AND navigate to the app root
+            echo "Activating Node.js environment and changing directory..."
+            source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
+
+            # 2. Re-install dependencies and restart the app
             echo "Installing dependencies on cPanel server..."
-            npm install # Re-install dependencies on the server to match the build env
+            npm install 
 
             echo "Restarting Node.js application..."
-            /nodevenv/public_html/cyber-aware-website/22/bin/npm stop # Stop the app (replace nodejs20 with your version)
-            /nodevenv/public_html/cyber-aware-website/22/bin/npm start # Start the app
+            npm run stop || true 
+            npm run start

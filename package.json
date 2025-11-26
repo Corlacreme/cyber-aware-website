@@ -7,10 +7,7 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "gasp:login": "clasp login",
-    "gasp:pull": "clasp pull",
-    "gasp:push": "clasp push",
-    "gasp:deploy": "clasp deploy"
+    "stop": "echo 'Stopping Next.js app...'"
   },
   "dependencies": {
     "@ai-sdk/openai": "^0.0.37",
@@ -70,7 +67,6 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
-    "@google/clasp": "^2.4.2",
     "@types/google-apps-script": "^1.0.83",
     "@tailwindcss/postcss": "^4.1.9",
     "@types/node": "^22",
