@@ -1,8 +1,8 @@
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import Navigation from "@/src/components/Navigation"
+import CTA from "@/src/components/cta"
+import Footer from "@/src/components/Footer"
+import { Button } from "@/src/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Shield, BookOpen, BarChart, AlertTriangle, Users, ArrowRight } from "lucide-react"
 import Link from "next/link"
 

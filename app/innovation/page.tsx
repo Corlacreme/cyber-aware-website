@@ -1,11 +1,11 @@
 "use client";
 
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { AnimatedStat } from "@/components/animated-stat";
+import Navigation from "@/src/components/Navigation"
+import CTA from "@/src/components/cta"
+import Footer from "@/src/components/Footer"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Badge } from "@/src/components/ui/badge"
+import { AnimatedStat } from "@/src/components/animated-stat";
 import { Lightbulb, Target, Users, TrendingUp, CheckCircle, ArrowRight, Award, Rocket, Brain } from "lucide-react"
 
 export default function InnovationPage() {

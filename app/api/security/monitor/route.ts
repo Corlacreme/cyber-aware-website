@@ -1,6 +1,7 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmService } from "@/src/lib/llm-config"
+import { llmCache } from "@/src/lib/cache"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
 
 interface MonitoringAlert {
   id: string
@@ -13,66 +14,58 @@ interface MonitoringAlert {
   recommendations: string[]
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const { email, name, monitoringType } = await request.json()
+/**
+ * POST /api/security/monitor
+ * Generate monitoring report with AI insights
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const { email, name, monitoringType } = await request.json()
 
-    // Simulate monitoring alerts (in production, this would connect to real monitoring services)
-    const alerts: MonitoringAlert[] = [
-      {
-        id: "1",
-        type: "new_breach",
-        severity: "high",
-        title: "New Data Breach Detected",
-        description: "Your email was found in a recent breach of TechCorp database affecting 2.3M users",
-        timestamp: new Date(),
-        actionRequired: true,
-        recommendations: [
-          "Change your TechCorp account password immediately",
-          "Enable 2FA if not already active",
-          "Monitor accounts for suspicious activity",
-        ],
-      },
-      {
-        id: "2",
-        type: "social_exposure",
-        severity: "medium",
-        title: "Increased Social Media Exposure",
-        description: "New public posts detected that may reveal personal information",
-        timestamp: new Date(Date.now() - 86400000), // 1 day ago
-        actionRequired: false,
-        recommendations: [
-          "Review recent social media posts",
-          "Adjust privacy settings",
-          "Consider limiting personal information sharing",
-        ],
-      },
-    ]
+  // In a real application, this would connect to live monitoring services.
+  // For now, we return an empty array, as no real events have been detected.
+  const alerts: MonitoringAlert[] = []
 
-    const { text } = await generateText({
-      model: openai("gpt-4o"),
-      system: `You are a cybersecurity monitoring system providing real-time security alerts and recommendations.`,
-      prompt: `Security monitoring update for ${name} (${email}):
+  // Generate AI analysis using new LLM service with caching
+  const prompt = `
+    Security monitoring update for ${name} (${email}):
 
-Recent alerts: ${JSON.stringify(alerts, null, 2)}
+    Recent alerts: ${JSON.stringify(alerts, null, 2)}
 
-Provide a clear monitoring report that includes:
-1. Summary of new security events
-2. Risk assessment of each alert
-3. Prioritized action items
-4. Prevention strategies for future
+    Provide a clear monitoring report that includes:
+    1. Summary of new security events
+    2. Risk assessment of each alert
+    3. Prioritized action items
+    4. Prevention strategies for future
 
-Keep the tone professional and urgent where appropriate.`,
-    })
+    Keep the tone professional and urgent where appropriate.
+  `
 
-    return NextResponse.json({
-      message: text,
-      alerts,
-      monitoringStatus: "active",
-      nextCheck: new Date(Date.now() + 86400000), // 24 hours from now
-    })
-  } catch (error) {
-    console.error("Monitoring error:", error)
-    return NextResponse.json({ error: "Failed to retrieve monitoring data" }, { status: 500 })
-  }
-}
+  const message = await llmService.generateText(prompt, {
+    systemPrompt: "You are a cybersecurity monitoring system providing real-time security alerts and recommendations.",
+    model: "allenai/olmo-3-32b-think:free",
+    maxTokens: 800,
+    temperature: 0.7
+  })
+
+  // Cache the response for future use
+  const cacheKey = `monitor:${email}:${alerts.length}`
+  llmCache.set(cacheKey, {
+    message,
+    alerts,
+    monitoringStatus: "active",
+    nextCheck: new Date(Date.now() + 86400000), // 24 hours from now
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
+
+  return NextResponse.json({
+    message,
+    alerts,
+    monitoringStatus: "active",
+    nextCheck: new Date(Date.now() + 86400000), // 24 hours from now
+    metadata: {
+      cacheKey: cacheKey,
+      modelUsed: "allenai/olmo-3-32b-think:free",
+      cacheEnabled: true
+    }
+  })
+}, "monitor")

@@ -1,12 +1,12 @@
 'use client'
 
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
+import Navigation from "@/src/components/Navigation"
+import CTA from "@/src/components/cta"
+import Footer from "@/src/components/Footer"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/src/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Badge } from "@/src/components/ui/badge"
 import { GraduationCap, Users, Briefcase, Award, CheckCircle, ArrowRight, Calendar, MapPin, Clock } from "lucide-react"
 
 export default function CareersPage() {

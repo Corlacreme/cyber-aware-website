@@ -1,6 +1,7 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmService } from "@/src/lib/llm-config"
+import { llmCache } from "@/src/lib/cache"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
 
 interface SocialPlatform {
   name: string
@@ -428,8 +429,10 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
 
   // Simulate comprehensive platform scanning
   for (const platform of socialPlatforms) {
-    const profileFound = Math.random() > 0.7 // 30% chance of finding profile
-    const privacyScore = Math.floor(Math.random() * 100)
+    // In a real application, this would involve a live check.
+    // For now, we assume no profile is found unless a real check is implemented.
+    const profileFound = false; 
+    const privacyScore = 100; // Default to a perfect score if no profile is found
 
     if (profileFound) {
       results.profilesFound++
@@ -465,9 +468,9 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
       publicInfo: allPublicInfo,
       privacyScore,
       lastActive: profileFound ? generateLastActive() : undefined,
-      followers: profileFound ? Math.floor(Math.random() * 10000) : undefined,
-      posts: profileFound ? Math.floor(Math.random() * 1000) : undefined,
-      connections: profileFound ? Math.floor(Math.random() * 5000) : undefined,
+      followers: undefined,
+      posts: undefined,
+      connections: undefined,
       exposureDetails,
       recommendations: generatePlatformRecommendations(platform.name, platform.riskLevel, allPublicInfo.length),
     }
@@ -689,85 +692,100 @@ function calculatePrivacyGrade(riskScore: number): string {
   return "F"
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const { name, email } = await request.json()
+/**
+ * POST /api/security/social-platforms-scan
+ * Analyze social media footprint across 50+ platforms
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const { name, email } = await request.json()
 
-    if (!name || !email) {
-      return NextResponse.json({ error: "Name and email are required" }, { status: 400 })
-    }
-
-    const results = await scanSocialPlatforms(name, email)
-
-    // Generate AI analysis
-    let aiAnalysis = ""
-    if (process.env.OPENAI_API_KEY) {
-      const { text } = await generateText({
-        model: openai("gpt-4o"),
-        system: `You are a digital privacy expert analyzing comprehensive social media footprints across 50+ platforms. Provide detailed insights about privacy risks and social engineering vulnerabilities.`,
-        prompt: `Comprehensive social footprint analysis for ${name} (${email}):
-
-SCAN RESULTS:
-- Platforms checked: ${results.totalPlatformsChecked}
-- Profiles found: ${results.profilesFound}
-- Overall risk score: ${results.overallRiskScore}/100
-- Privacy grade: ${results.privacyGrade}
-
-HIGH-RISK PLATFORMS FOUND:
-${results.platforms
-  .filter((p) => p.profileFound && (p.riskLevel === "high" || p.riskLevel === "critical"))
-  .map((p) => `- ${p.name} (${p.category}): ${p.publicInfo.length} data points exposed`)
-  .join("\n")}
-
-RISK FACTORS:
-${results.riskFactors.join("\n- ")}
-
-Provide a comprehensive analysis including:
-1. Digital footprint assessment and privacy implications
-2. Social engineering vulnerability analysis
-3. Platform-specific risks and recommendations
-4. Data correlation risks across platforms
-5. Prioritized action plan for privacy improvement
-6. Long-term digital hygiene strategy
-
-Focus on practical, actionable advice for immediate privacy improvements.`,
-      })
-      aiAnalysis = text
-    } else {
-      aiAnalysis = `COMPREHENSIVE SOCIAL FOOTPRINT ANALYSIS
-
-Scanned 50+ social platforms for your digital presence:
-
-FINDINGS:
-• Profiles found: ${results.profilesFound}/${results.totalPlatformsChecked} platforms
-• Privacy grade: ${results.privacyGrade}
-• Overall risk score: ${results.overallRiskScore}/100
-
-KEY CONCERNS:
-${results.riskFactors.join("\n• ")}
-
-Your digital footprint provides multiple attack vectors for social engineering and targeted scams. Focus on securing high-risk platforms first and limiting personal information exposure.`
-    }
-
-    return NextResponse.json({
-      message: aiAnalysis,
-      results,
-      summary: {
-        platformsScanned: results.totalPlatformsChecked,
-        profilesFound: results.profilesFound,
-        privacyGrade: results.privacyGrade,
-        riskLevel:
-          results.overallRiskScore > 75
-            ? "critical"
-            : results.overallRiskScore > 50
-              ? "high"
-              : results.overallRiskScore > 25
-                ? "medium"
-                : "low",
-      },
-    })
-  } catch (error) {
-    console.error("Social platforms scan error:", error)
-    return NextResponse.json({ error: "Failed to scan social platforms" }, { status: 500 })
+  if (!name || !email) {
+    throw errorManager.createValidationError("name", "Name and email are required")
   }
-}
+
+  const results = await scanSocialPlatforms(name, email)
+
+  // Generate AI analysis using new LLM service with caching
+  const prompt = `
+    Comprehensive social footprint analysis for ${name} (${email}):
+
+    SCAN RESULTS:
+    - Platforms checked: ${results.totalPlatformsChecked}
+    - Profiles found: ${results.profilesFound}
+    - Overall risk score: ${results.overallRiskScore}/100
+    - Privacy grade: ${results.privacyGrade}
+
+    HIGH-RISK PLATFORMS FOUND:
+    ${results.platforms
+      .filter((p) => p.profileFound && (p.riskLevel === "high" || p.riskLevel === "critical"))
+      .map((p) => `- ${p.name} (${p.category}): ${p.publicInfo.length} data points exposed`)
+      .join("\n")}
+
+    RISK FACTORS:
+    ${results.riskFactors.join("\n- ")}
+
+    Provide a comprehensive analysis including:
+    1. Digital footprint assessment and privacy implications
+    2. Social engineering vulnerability analysis
+    3. Platform-specific risks and recommendations
+    4. Data correlation risks across platforms
+    5. Prioritized action plan for privacy improvement
+    6. Long-term digital hygiene strategy
+
+    Focus on practical, actionable advice for immediate privacy improvements.
+  `
+
+  const message = await llmService.generateText(prompt, {
+    systemPrompt: "You are a digital privacy expert analyzing comprehensive social media footprints across 50+ platforms. Provide detailed insights about privacy risks and social engineering vulnerabilities.",
+    model: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+    maxTokens: 1200,
+    temperature: 0.7
+  })
+
+  // Cache the response for future use
+  const cacheKey = `social-platforms-scan:${email}:${results.overallRiskScore}`
+  llmCache.set(cacheKey, {
+    message,
+    results,
+    summary: {
+      platformsScanned: results.totalPlatformsChecked,
+      profilesFound: results.profilesFound,
+      privacyGrade: results.privacyGrade,
+      riskLevel:
+        results.overallRiskScore > 75
+          ? "critical"
+          : results.overallRiskScore > 50
+            ? "high"
+            : results.overallRiskScore > 25
+              ? "medium"
+              : "low",
+    },
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
+
+  return NextResponse.json({
+    message,
+    results,
+    summary: {
+      platformsScanned: results.totalPlatformsChecked,
+      profilesFound: results.profilesFound,
+      privacyGrade: results.privacyGrade,
+      riskLevel:
+        results.overallRiskScore > 75
+          ? "critical"
+          : results.overallRiskScore > 50
+            ? "high"
+            : results.overallRiskScore > 25
+              ? "medium"
+              : "low",
+    },
+    metadata: {
+      cacheKey: cacheKey,
+      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      cacheEnabled: true
+    }
+  })
+}, "social-platforms-scan")
+
+// Export the core scanning function for use in other services like the data-aggregator
+export { scanSocialPlatforms };

@@ -1,19 +1,19 @@
 "use client";
 
-import Navigation from "@/components/navigation";
-import Footer from "@/components/footer";
+import Navigation from "@/src/components/Navigation";
+import Footer from "@/src/components/Footer";
 import { useState, useMemo, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Slider } from "@/components/ui/slider";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Button } from "@/src/components/ui/button";
+import { Badge } from "@/src/components/ui/badge";
+import { Progress } from "@/src/components/ui/progress";
+import { Alert, AlertDescription } from "@/src/components/ui/alert";
+import { Label } from "@/src/components/ui/label";
+import { Switch } from "@/src/components/ui/switch";
+import { Checkbox } from "@/src/components/ui/checkbox";
+import { Slider } from "@/src/components/ui/slider";
 import { Shield, AlertTriangle, CheckCircle, XCircle, Brain, Mail, Phone, MessageSquare, Video, QrCode, Smartphone, Users, ArrowLeft, TrendingUp, Eye, UserX, PackageSearch, Wifi, DoorOpen, } from "lucide-react";
-import { phishingScenarios, type PhishingScenario, } from "@/lib/phishing-scenarios";
+import { phishingScenarios, type PhishingScenario, } from "@/src/lib/phishing-scenarios";
 
 // Helper functions
 const formatCategoryName = (category: string) => {

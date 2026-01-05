@@ -1,12 +1,8 @@
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
-import ContactForm from "@/components/forms/contact-form"
+import ContactForm from "@/src/components/forms/contact-form"
 
 export default function ContactPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
@@ -21,8 +17,6 @@ export default function ContactPage() {
           <ContactForm />
         </div>
       </section>
-      
-      <Footer />
-    </main>
+    </div>
   )
 }

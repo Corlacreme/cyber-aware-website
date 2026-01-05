@@ -1,6 +1,6 @@
-import Navigation from "@/components/navigation";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Navigation from "@/src/components/Navigation";
+import Footer from "@/src/components/Footer";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 
 export default function TermsPage() {
   return (

@@ -1,8 +1,8 @@
-import Navigation from "@/components/navigation";
-import CTA from "@/components/cta";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import Navigation from "@/src/components/Navigation";
+import CTA from "@/src/components/cta";
+import Footer from "@/src/components/Footer";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
 import { Shield, Users, Heart, GamepadIcon, Palette, Mic, BookOpen, Star, LifeBuoy } from "lucide-react";
 
 export default function ProgramsPage() {

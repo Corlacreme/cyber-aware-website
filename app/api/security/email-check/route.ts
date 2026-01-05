@@ -1,478 +1,493 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmService } from "@/src/lib/llm-config"
+import { llmCache } from "@/src/lib/cache"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils";
+import { aggregateUserData } from "@/src/lib/data-aggregator";
 
-interface BreachData {
-  Name: string
-  Title: string
-  Domain: string
-  BreachDate: string
-  AddedDate: string
-  ModifiedDate: string
-  PwnCount: number
-  Description: string
-  LogoPath: string
-  DataClasses: string[]
-  IsVerified: boolean
-  IsFabricated: boolean
-  IsSensitive: boolean
-  IsRetired: boolean
-  IsSpamList: boolean
-  IsMalware: boolean
-  IsSubscriptionFree: boolean
+interface FraudRiskFactors {
+  // Personal Information Exposure
+  emailBreaches: number
+  socialMediaExposure: number
+  personalInfoPublic: number
+  contactInfoExposed: boolean
+
+  // Financial Risk Indicators
+  financialDataExposed: boolean
+  creditCardInBreaches: boolean
+  bankingInfoPublic: boolean
+
+  // Behavioral Risk Factors
+  passwordReuse: boolean
+  twoFactorEnabled: boolean
+  securityAwareness: number // 1-10 scale
+
+  // Demographic Risk Factors
+  ageGroup: "18-25" | "26-35" | "36-50" | "51-65" | "65+"
+  location: string
+  incomeLevel: "low" | "medium" | "high"
+
+  // Technology Usage
+  deviceSecurity: number // 1-10 scale
+  internetUsage: "light" | "moderate" | "heavy"
+  onlineShoppingFrequency: "rare" | "occasional" | "frequent"
+
+  // Social Engineering Susceptibility
+  socialTrust: number // 1-10 scale (higher = more trusting)
+  scamAwareness: number // 1-10 scale
+
+  // Recent Activity
+  recentBreaches: boolean
+  suspiciousActivity: boolean
+  newAccountsOpened: number
 }
 
-interface PasteData {
-  Source: string
-  Id: string
-  Title: string
-  Date: string
-  EmailCount: number
-}
+interface FraudScoreBreakdown {
+  overallScore: number // 0-1000 scale
+  riskLevel: "very_low" | "low" | "medium" | "high" | "very_high" | "critical"
 
-interface AdditionalBreachSource {
-  name: string
-  url: string
-  checkFunction: (email: string) => Promise<any[]>
-}
-
-// Multiple breach database sources
-const additionalSources: AdditionalBreachSource[] = [
-  {
-    name: "DeHashed",
-    url: "https://api.dehashed.com/search",
-    checkFunction: async (email: string) => {
-      try {
-        if (!process.env.DEHASHED_API_KEY) return []
-
-        const response = await fetch(`https://api.dehashed.com/search?query=email:${email}`, {
-          headers: {
-            Accept: "application/json",
-            Authorization: `Basic ${Buffer.from(`${process.env.DEHASHED_EMAIL}:${process.env.DEHASHED_API_KEY}`).toString("base64")}`,
-          },
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          return data.entries || []
-        }
-        return []
-      } catch (error) {
-        console.error("DeHashed API error:", error)
-        return []
-      }
-    },
-  },
-  {
-    name: "LeakCheck",
-    url: "https://leakcheck.io/api",
-    checkFunction: async (email: string) => {
-      try {
-        if (!process.env.LEAKCHECK_API_KEY) return []
-
-        const response = await fetch(
-          `https://leakcheck.io/api?key=${process.env.LEAKCHECK_API_KEY}&check=${email}&type=email`,
-        )
-
-        if (response.ok) {
-          const data = await response.json()
-          return data.result || []
-        }
-        return []
-      } catch (error) {
-        console.error("LeakCheck API error:", error)
-        return []
-      }
-    },
-  },
-  {
-    name: "IntelligenceX",
-    url: "https://2.intelx.io/phonebook/search",
-    checkFunction: async (email: string) => {
-      try {
-        if (!process.env.INTELX_API_KEY) return []
-
-        const response = await fetch("https://2.intelx.io/phonebook/search", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-key": process.env.INTELX_API_KEY,
-          },
-          body: JSON.stringify({
-            term: email,
-            buckets: [],
-            lookuplevel: 0,
-            maxresults: 100,
-            timeout: 0,
-            datefrom: "",
-            dateto: "",
-            sort: 4,
-            media: 0,
-            terminate: [],
-          }),
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          return data.selectors || []
-        }
-        return []
-      } catch (error) {
-        console.error("IntelligenceX API error:", error)
-        return []
-      }
-    },
-  },
-]
-
-async function checkHaveIBeenPwned(email: string): Promise<BreachData[]> {
-  try {
-    const response = await fetch(
-      `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`,
-      {
-        headers: {
-          "hibp-api-key": process.env.HIBP_API_KEY || "",
-          "User-Agent": "AI-Shield-Sentinel",
-        },
-      },
-    )
-
-    if (response.status === 404) {
-      return [] // No breaches found
-    }
-
-    if (!response.ok) {
-      console.warn(`HIBP API error: ${response.status}`)
-      return []
-    }
-
-    return await response.json()
-  } catch (error) {
-    console.error("HIBP API error:", error)
-    return []
+  categoryScores: {
+    identityTheft: number
+    financialFraud: number
+    socialEngineering: number
+    accountTakeover: number
+    investmentScams: number
+    romanceScams: number
+    techSupportScams: number
+    phishingAttacks: number
   }
+
+  riskFactors: {
+    factor: string
+    impact: number
+    severity: "low" | "medium" | "high" | "critical"
+    explanation: string
+  }[]
+
+  protectiveFactors: {
+    factor: string
+    protection: number
+    explanation: string
+  }[]
+
+  vulnerabilityProfile: {
+    primaryVulnerabilities: string[]
+    attackVectors: string[]
+    targetValue: number // How attractive you are to fraudsters
+  }
+
+  recommendations: {
+    immediate: string[]
+    shortTerm: string[]
+    longTerm: string[]
+    monitoring: string[]
+  }
+
+  trendingThreats: {
+    threat: string
+    relevance: number
+    description: string
+    prevention: string[]
+  }[]
 }
 
-async function checkHaveIBeenPwnedPastes(email: string): Promise<PasteData[]> {
-  try {
-    const response = await fetch(`https://haveibeenpwned.com/api/v3/pasteaccount/${encodeURIComponent(email)}`, {
-      headers: {
-        "hibp-api-key": process.env.HIBP_API_KEY || "",
-        "User-Agent": "AI-Shield-Sentinel",
-      },
+function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreakdown {
+  let baseScore = 0
+  const riskFactors = []
+  const protectiveFactors = []
+
+  // Email breach risk (0-200 points)
+  const breachScore = Math.min(200, factors.emailBreaches * 25)
+  baseScore += breachScore
+  if (factors.emailBreaches > 0) {
+    riskFactors.push({
+      factor: `${factors.emailBreaches} data breach exposures`,
+      impact: breachScore,
+      severity: factors.emailBreaches > 5 ? "critical" : factors.emailBreaches > 2 ? "high" : "medium",
+      explanation: "Your personal information has been exposed in data breaches, making you a target for fraud",
     })
-
-    if (response.status === 404) {
-      return [] // No pastes found
-    }
-
-    if (!response.ok) {
-      return []
-    }
-
-    return await response.json()
-  } catch (error) {
-    console.error("HIBP Pastes API error:", error)
-    return []
-  }
-}
-
-async function checkAllBreachSources(email: string): Promise<{
-  hibpBreaches: BreachData[]
-  hibpPastes: PasteData[]
-  additionalFindings: any[]
-  totalSources: number
-  sourcesChecked: string[]
-}> {
-  const results = {
-    hibpBreaches: [] as BreachData[],
-    hibpPastes: [] as PasteData[],
-    additionalFindings: [] as any[],
-    totalSources: 0,
-    sourcesChecked: [] as string[],
-  }
-
-  // Check HaveIBeenPwned
-  try {
-    results.hibpBreaches = await checkHaveIBeenPwned(email)
-    results.hibpPastes = await checkHaveIBeenPwnedPastes(email)
-    results.sourcesChecked.push("HaveIBeenPwned")
-    results.totalSources++
-  } catch (error) {
-    console.error("HIBP check failed:", error)
-  }
-
-  // Check additional sources
-  for (const source of additionalSources) {
-    try {
-      const findings = await source.checkFunction(email)
-      if (findings.length > 0) {
-        results.additionalFindings.push({
-          source: source.name,
-          findings: findings,
-        })
-      }
-      results.sourcesChecked.push(source.name)
-      results.totalSources++
-    } catch (error) {
-      console.error(`${source.name} check failed:`, error)
-    }
-  }
-
-  // Add mock data if no real APIs are configured
-  if (results.totalSources === 0) {
-    results.hibpBreaches = [
-      {
-        Name: "DemoBreachComprehensive",
-        Title: "Demo Breach - Comprehensive Check",
-        Domain: "demo-comprehensive.com",
-        BreachDate: "2023-08-01",
-        AddedDate: "2023-08-05T12:00:00Z",
-        ModifiedDate: "2023-08-05T12:00:00Z",
-        PwnCount: 1234567,
-        Description:
-          "This is comprehensive mock breach data. In a real deployment, this would show actual breach information from multiple sources including HaveIBeenPwned, DeHashed, LeakCheck, and IntelligenceX.",
-        LogoPath: "https://haveibeenpwned.com/Content/Images/PwnedLogos/List.png",
-        DataClasses: ["Email addresses", "Passwords", "Phone numbers", "Names", "Geographic locations"],
-        IsVerified: true,
-        IsFabricated: false,
-        IsSensitive: true,
-        IsRetired: false,
-        IsSpamList: false,
-        IsMalware: false,
-        IsSubscriptionFree: false,
-      },
-    ]
-    results.sourcesChecked.push("Demo Mode")
-    results.totalSources = 1
-  }
-
-  return results
-}
-
-function calculateComprehensiveRiskLevel(
-  hibpBreaches: BreachData[],
-  hibpPastes: PasteData[],
-  additionalFindings: any[],
-): "low" | "medium" | "high" | "critical" {
-  let riskScore = 0
-
-  // HIBP breaches (weighted by severity)
-  hibpBreaches.forEach((breach) => {
-    let breachScore = 1
-    if (breach.IsSensitive) breachScore += 2
-    if (breach.DataClasses.some((dc) => dc.toLowerCase().includes("password"))) breachScore += 2
-    if (breach.DataClasses.some((dc) => dc.toLowerCase().includes("credit card"))) breachScore += 3
-    if (breach.DataClasses.some((dc) => dc.toLowerCase().includes("social security"))) breachScore += 3
-    if (breach.PwnCount > 1000000) breachScore += 1
-    riskScore += breachScore
-  })
-
-  // Paste exposures
-  riskScore += hibpPastes.length * 2
-
-  // Additional source findings
-  additionalFindings.forEach((finding) => {
-    riskScore += finding.findings.length
-  })
-
-  if (riskScore === 0) return "low"
-  if (riskScore <= 5) return "medium"
-  if (riskScore <= 15) return "high"
-  return "critical"
-}
-
-function generateComprehensiveRecommendations(
-  email: string,
-  hibpBreaches: BreachData[],
-  hibpPastes: PasteData[],
-  additionalFindings: any[],
-): string[] {
-  const recommendations = []
-
-  if (hibpBreaches.length === 0 && hibpPastes.length === 0 && additionalFindings.length === 0) {
-    recommendations.push("✅ Excellent! Your email wasn't found in any major data breaches")
-    recommendations.push("Continue using strong, unique passwords for all accounts")
-    recommendations.push("Enable two-factor authentication where available")
-    recommendations.push("Consider using a password manager")
-    recommendations.push("Monitor your accounts regularly for suspicious activity")
   } else {
-    // Urgent actions
-    recommendations.push(`🚨 URGENT: Change passwords for all accounts associated with ${email}`)
-    recommendations.push("🔐 Enable two-factor authentication on ALL important accounts immediately")
-
-    // Specific breach-related actions
-    if (hibpBreaches.some((b) => b.DataClasses.some((dc) => dc.toLowerCase().includes("password")))) {
-      recommendations.push("⚠️ CRITICAL: Your passwords were exposed - change them immediately")
-    }
-
-    if (hibpBreaches.some((b) => b.DataClasses.some((dc) => dc.toLowerCase().includes("credit card")))) {
-      recommendations.push("💳 Contact your bank - credit card information was exposed")
-    }
-
-    if (hibpBreaches.some((b) => b.IsSensitive)) {
-      recommendations.push("🛡️ Consider freezing your credit reports due to sensitive data exposure")
-    }
-
-    // Paste-specific recommendations
-    if (hibpPastes.length > 0) {
-      recommendations.push("📋 Your email appeared in data pastes - monitor for targeted attacks")
-    }
-
-    // Additional findings recommendations
-    if (additionalFindings.length > 0) {
-      recommendations.push("🔍 Multiple breach databases found your information - comprehensive security review needed")
-    }
-
-    // General security improvements
-    recommendations.push("🔑 Use a password manager to generate unique passwords for each account")
-    recommendations.push("📧 Consider using email aliases for different services")
-    recommendations.push("🔔 Set up security alerts for your important accounts")
-    recommendations.push("📱 Review and secure your social media privacy settings")
-    recommendations.push("💰 Monitor your financial accounts more frequently")
-    recommendations.push("🚫 Be extra cautious of phishing attempts targeting your exposed information")
+    protectiveFactors.push({
+      factor: "No known data breaches",
+      protection: 50,
+      explanation: "Your email hasn't been found in major data breaches",
+    })
   }
 
-  return recommendations
+  // Social media exposure (0-150 points)
+  const socialScore = Math.min(150, factors.socialMediaExposure * 15)
+  baseScore += socialScore
+  if (factors.socialMediaExposure > 10) {
+    riskFactors.push({
+      factor: "High social media exposure",
+      impact: socialScore,
+      severity: "high",
+      explanation: "Extensive social media presence provides fraudsters with personal information for targeted attacks",
+    })
+  }
+
+  // Personal information exposure (0-100 points)
+  const personalInfoScore = factors.personalInfoPublic * 10
+  baseScore += personalInfoScore
+  if (factors.personalInfoPublic > 5) {
+    riskFactors.push({
+      factor: "Extensive personal information publicly available",
+      impact: personalInfoScore,
+      severity: "medium",
+      explanation: "Public personal information can be used for identity verification bypass",
+    })
+  }
+
+  // Financial data exposure (0-250 points)
+  if (factors.financialDataExposed) {
+    baseScore += 150
+    riskFactors.push({
+      factor: "Financial data exposed in breaches",
+      impact: 150,
+      severity: "critical",
+      explanation: "Exposed financial information significantly increases fraud risk",
+    })
+  }
+
+  if (factors.creditCardInBreaches) {
+    baseScore += 100
+    riskFactors.push({
+      factor: "Credit card information in breaches",
+      impact: 100,
+      severity: "critical",
+      explanation: "Credit card data exposure enables direct financial fraud",
+    })
+  }
+
+  // Security practices (protective factors)
+  if (!factors.twoFactorEnabled) {
+    baseScore += 75
+    riskFactors.push({
+      factor: "Two-factor authentication not enabled",
+      impact: 75,
+      severity: "high",
+      explanation: "Lack of 2FA makes accounts vulnerable to takeover",
+    })
+  } else {
+    protectiveFactors.push({
+      factor: "Two-factor authentication enabled",
+      protection: 75,
+      explanation: "2FA significantly reduces account takeover risk",
+    })
+  }
+
+  if (factors.passwordReuse) {
+    baseScore += 100
+    riskFactors.push({
+      factor: "Password reuse detected",
+      impact: 100,
+      severity: "high",
+      explanation: "Password reuse allows credential stuffing attacks",
+    })
+  } else {
+    protectiveFactors.push({
+      factor: "Unique passwords used",
+      protection: 50,
+      explanation: "Unique passwords prevent credential stuffing attacks",
+    })
+  }
+
+  // Security awareness (protective factor)
+  const awarenessProtection = factors.securityAwareness * 10
+  baseScore -= awarenessProtection
+  if (factors.securityAwareness > 7) {
+    protectiveFactors.push({
+      factor: "High security awareness",
+      protection: awarenessProtection,
+      explanation: "Good security knowledge reduces susceptibility to scams",
+    })
+  }
+
+  // Age-based risk factors
+  let ageRisk = 0
+  switch (factors.ageGroup) {
+    case "18-25":
+      ageRisk = 50 // Higher risk due to inexperience
+      break
+    case "26-35":
+      ageRisk = 30 // Moderate risk
+      break
+    case "36-50":
+      ageRisk = 20 // Lower risk due to experience
+      break
+    case "51-65":
+      ageRisk = 40 // Moderate risk, target for investment scams
+      break
+    case "65+":
+      ageRisk = 80 // Higher risk, frequent target
+      break
+  }
+  baseScore += ageRisk
+
+  // Social trust factor
+  const trustRisk = (factors.socialTrust - 5) * 15 // Higher trust = higher risk
+  baseScore += Math.max(0, trustRisk)
+  if (factors.socialTrust > 7) {
+    riskFactors.push({
+      factor: "High social trust level",
+      impact: trustRisk,
+      severity: "medium",
+      explanation: "High trust levels increase susceptibility to social engineering",
+    })
+  }
+
+  // Recent activity risks
+  if (factors.recentBreaches) {
+    baseScore += 100
+    riskFactors.push({
+      factor: "Recent data breach exposure",
+      impact: 100,
+      severity: "high",
+      explanation: "Recent breaches increase immediate fraud risk",
+    })
+  }
+
+  if (factors.suspiciousActivity) {
+    baseScore += 150
+    riskFactors.push({
+      factor: "Suspicious account activity detected",
+      impact: 150,
+      severity: "critical",
+      explanation: "Suspicious activity may indicate ongoing fraud attempts",
+    })
+  }
+
+  // Ensure score is within bounds
+  const finalScore = Math.max(0, Math.min(1000, baseScore))
+
+  // Calculate risk level
+  let riskLevel: FraudScoreBreakdown["riskLevel"]
+  if (finalScore < 100) riskLevel = "very_low"
+  else if (finalScore < 250) riskLevel = "low"
+  else if (finalScore < 450) riskLevel = "medium"
+  else if (finalScore < 650) riskLevel = "high"
+  else if (finalScore < 800) riskLevel = "very_high"
+  else riskLevel = "critical"
+
+  // Calculate category scores
+  const categoryScores = {
+    identityTheft: Math.min(1000, finalScore + factors.personalInfoPublic * 20),
+    financialFraud: Math.min(1000, finalScore + (factors.financialDataExposed ? 200 : 0)),
+    socialEngineering: Math.min(1000, finalScore + factors.socialTrust * 30),
+    accountTakeover: Math.min(1000, finalScore + (factors.passwordReuse ? 150 : 0)),
+    investmentScams: Math.min(
+      1000,
+      finalScore + (factors.ageGroup === "51-65" || factors.ageGroup === "65+" ? 100 : 0),
+    ),
+    romanceScams: Math.min(1000, finalScore + (factors.socialTrust > 6 ? 100 : 0)),
+    techSupportScams: Math.min(1000, finalScore + (factors.ageGroup === "65+" ? 150 : 0)),
+    phishingAttacks: Math.min(1000, finalScore + factors.emailBreaches * 20),
+  }
+
+  // Generate vulnerability profile
+  const vulnerabilityProfile = {
+    primaryVulnerabilities: [] as string[],
+    attackVectors: [] as string[],
+    targetValue: Math.round(finalScore / 10), // 0-100 scale
+  }
+
+  if (factors.emailBreaches > 3) vulnerabilityProfile.primaryVulnerabilities.push("High breach exposure")
+  if (factors.socialMediaExposure > 10) vulnerabilityProfile.primaryVulnerabilities.push("Extensive digital footprint")
+  if (!factors.twoFactorEnabled) vulnerabilityProfile.primaryVulnerabilities.push("Weak authentication")
+  if (factors.socialTrust > 7) vulnerabilityProfile.primaryVulnerabilities.push("High social trust")
+
+  vulnerabilityProfile.attackVectors = [
+    "Email phishing",
+    "Social media reconnaissance",
+    "Credential stuffing",
+    "Social engineering calls",
+    "Romance scams",
+    "Investment fraud",
+  ]
+
+  // Generate recommendations
+  const recommendations = {
+    immediate: [
+      "Enable two-factor authentication on all important accounts",
+      "Change passwords for any breached accounts",
+      "Review and secure social media privacy settings",
+      "Set up fraud alerts with banks and credit agencies",
+    ],
+    shortTerm: [
+      "Implement comprehensive password manager",
+      "Conduct monthly account security reviews",
+      "Limit personal information sharing online",
+      "Educate yourself about current scam techniques",
+    ],
+    longTerm: [
+      "Consider identity monitoring services",
+      "Regular credit report reviews",
+      "Cybersecurity insurance evaluation",
+      "Advanced privacy protection measures",
+    ],
+    monitoring: [
+      "Monitor bank and credit card statements weekly",
+      "Set up account login alerts",
+      "Regular dark web monitoring",
+      "Social media mention monitoring",
+    ],
+  }
+
+  // Trending threats relevant to user
+  const trendingThreats = [
+    {
+      threat: "AI-powered voice cloning scams",
+      relevance: factors.socialMediaExposure > 5 ? 90 : 50,
+      description: "Criminals use AI to clone voices for family emergency scams",
+      prevention: ["Establish family code words", "Verify emergency calls", "Limit voice samples online"],
+    },
+    {
+      threat: "Cryptocurrency investment scams",
+      relevance: factors.ageGroup === "26-35" || factors.ageGroup === "36-50" ? 80 : 60,
+      description: "Fake investment opportunities promising high returns",
+      prevention: ["Research investments thoroughly", "Be skeptical of guaranteed returns", "Use regulated platforms"],
+    },
+    {
+      threat: "Romance scams on dating apps",
+      relevance: factors.socialTrust > 6 ? 85 : 40,
+      description: "Fake profiles designed to build emotional connections for financial gain",
+      prevention: ["Video chat before meeting", "Never send money", "Be suspicious of quick emotional attachment"],
+    },
+  ]
+
+  return {
+    overallScore: finalScore,
+    riskLevel,
+    categoryScores,
+    riskFactors,
+    protectiveFactors,
+    vulnerabilityProfile,
+    recommendations,
+    trendingThreats,
+  }
 }
 
-async function safeGenerateAdvice({
-  system,
-  prompt,
-}: {
-  system: string
-  prompt: string
-}): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) {
-    return `
-I've completed a comprehensive security analysis of your email address across multiple breach databases.
+/**
+ * POST /api/security/advanced-fraud-score
+ * Generate advanced fraud risk analysis with AI insights
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const { userProfile, additionalFactors } = await request.json();
 
-Based on the findings, here's what you need to know:
-
-• I checked your email against major breach databases including HaveIBeenPwned and other sources
-• The analysis includes both confirmed data breaches and paste exposures
-• Your risk level has been calculated based on the severity and type of data exposed
-
-Key immediate actions:
-• Change passwords for any accounts associated with this email
-• Enable two-factor authentication wherever possible
-• Use a password manager to avoid password reuse
-• Monitor your accounts for suspicious activity
-
-When you're ready, please provide your full name so I can check your public social media exposure and complete your security assessment.
-    `.trim()
+  if (!userProfile || !userProfile.email || !userProfile.name) {
+    throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
   }
 
-  const { text } = await generateText({
-    model: openai("gpt-4o"),
-    system,
-    prompt,
+  // Aggregate fresh data to ensure the score is based on the latest information
+  const { breachData, socialData } = await aggregateUserData(userProfile);
+
+  // Build comprehensive risk factors from user profile
+  const riskFactors: FraudRiskFactors = {
+    emailBreaches: breachData?.totalExposures || 0,
+    socialMediaExposure: socialData?.results?.length || 0,
+    personalInfoPublic: socialData?.platforms?.reduce((acc: number, p: any) => acc + p.publicInfo.length, 0) || 0,
+    contactInfoExposed: socialData?.platforms?.some((p: any) => p.exposureDetails.contactInfo.length > 0) || false,
+
+    financialDataExposed: breachData?.sensitiveDataExposed || false,
+    creditCardInBreaches: breachData?.dataTypesExposed?.includes("Credit cards") || false,
+    bankingInfoPublic: false,
+
+    passwordReuse: additionalFactors?.passwordReuse || false,
+    twoFactorEnabled: additionalFactors?.twoFactorEnabled || false,
+    securityAwareness: additionalFactors?.securityAwareness || 5,
+
+    ageGroup: additionalFactors?.ageGroup || "26-35",
+    location: additionalFactors?.location || "UK",
+    incomeLevel: additionalFactors?.incomeLevel || "medium",
+
+    deviceSecurity: additionalFactors?.deviceSecurity || 6,
+    internetUsage: additionalFactors?.internetUsage || "moderate",
+    onlineShoppingFrequency: additionalFactors?.onlineShoppingFrequency || "occasional",
+
+    socialTrust: additionalFactors?.socialTrust || 5,
+    scamAwareness: additionalFactors?.scamAwareness || 5,
+
+    recentBreaches: breachData?.totalExposures > 0 || false,
+    suspiciousActivity: additionalFactors?.suspiciousActivity || false,
+    newAccountsOpened: additionalFactors?.newAccountsOpened || 0,
+  }
+
+  const fraudScore = calculateAdvancedFraudScore(riskFactors)
+
+  // Generate AI analysis using new LLM service with caching
+  const prompt = `
+    Advanced Fraud Risk Assessment:
+
+    Overall Score: ${fraudScore.overallScore}/1000 (${fraudScore.riskLevel} risk)
+
+    Category Breakdown:
+    - Identity Theft: ${fraudScore.categoryScores.identityTheft}/1000
+    - Financial Fraud: ${fraudScore.categoryScores.financialFraud}/1000
+    - Social Engineering: ${fraudScore.categoryScores.socialEngineering}/1000
+    - Account Takeover: ${fraudScore.categoryScores.accountTakeover}/1000
+
+    Key Risk Factors:
+    ${fraudScore.riskFactors.map((rf) => `- ${rf.factor} (${rf.severity} severity): ${rf.explanation}`).join("\n")}
+
+    Protective Factors:
+    ${fraudScore.protectiveFactors.map((pf) => `- ${pf.factor}: ${pf.explanation}`).join("\n")}
+
+    Target Value: ${fraudScore.vulnerabilityProfile.targetValue}/100
+
+    Provide a comprehensive fraud risk analysis including:
+    1. Overall risk assessment and what it means
+    2. Most concerning vulnerabilities
+    3. Specific fraud types you're most susceptible to
+    4. Prioritized prevention strategies
+    5. How your risk compares to average users
+    6. Timeline for implementing protections
+
+    Focus on practical, actionable advice that addresses the specific risks identified.
+  `
+
+  const aiAnalysis = await llmService.generateText(prompt, {
+    systemPrompt: "You are a fraud prevention expert providing comprehensive risk analysis. Focus on practical, actionable advice for fraud prevention.",
+    model: "allenai/olmo-3-32b-think:free",
+    maxTokens: 1200,
+    temperature: 0.7
   })
-  return text
-}
 
-export async function POST(request: NextRequest) {
-  try {
-    const { email } = await request.json()
+  // Cache the response for future use
+  const cacheKey = `advanced-fraud-score:${userProfile?.email || 'anonymous'}:${fraudScore.overallScore}`
+  llmCache.set(cacheKey, {
+    aiAnalysis,
+    fraudScore,
+    riskFactors,
+    summary: {
+      overallScore: fraudScore.overallScore,
+      riskLevel: fraudScore.riskLevel,
+      targetValue: fraudScore.vulnerabilityProfile.targetValue,
+      topRisks: Object.entries(fraudScore.categoryScores)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([category, score]) => ({ category, score })),
+    },
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
 
-    if (!email || !email.includes("@")) {
-      return NextResponse.json({ error: "Valid email address is required" }, { status: 400 })
+  return NextResponse.json({
+    message: aiAnalysis,
+    fraudScore,
+    riskFactors,
+    summary: {
+      overallScore: fraudScore.overallScore,
+      riskLevel: fraudScore.riskLevel,
+      targetValue: fraudScore.vulnerabilityProfile.targetValue,
+      topRisks: Object.entries(fraudScore.categoryScores)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([category, score]) => ({ category, score })),
+    },
+    timestamp: new Date().toISOString(),
+    nextReviewDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(), // 90 days
+    metadata: {
+      cacheKey: cacheKey,
+      modelUsed: "allenai/olmo-3-32b-think:free",
+      cacheEnabled: true
     }
-
-    // Comprehensive breach check across all sources
-    const allResults = await checkAllBreachSources(email)
-    const riskLevel = calculateComprehensiveRiskLevel(
-      allResults.hibpBreaches,
-      allResults.hibpPastes,
-      allResults.additionalFindings,
-    )
-    const recommendations = generateComprehensiveRecommendations(
-      email,
-      allResults.hibpBreaches,
-      allResults.hibpPastes,
-      allResults.additionalFindings,
-    )
-
-    // Generate comprehensive summary
-    const totalBreaches = allResults.hibpBreaches.length
-    const totalPastes = allResults.hibpPastes.length
-    const totalAdditional = allResults.additionalFindings.reduce((sum, finding) => sum + finding.findings.length, 0)
-    const totalExposures = totalBreaches + totalPastes + totalAdditional
-
-    const breachSummary =
-      totalExposures > 0
-        ? `Found ${totalExposures} total exposures: ${totalBreaches} confirmed breaches, ${totalPastes} paste exposures, ${totalAdditional} additional findings`
-        : "No exposures found across all checked databases"
-
-    // Detailed breach information
-    const detailedBreaches = allResults.hibpBreaches.map((breach) => ({
-      name: breach.Name,
-      date: breach.BreachDate,
-      affected: breach.PwnCount,
-      dataTypes: breach.DataClasses,
-      sensitive: breach.IsSensitive,
-      verified: breach.IsVerified,
-    }))
-
-    const aiMessage = await safeGenerateAdvice({
-      system: `You are a cybersecurity expert providing comprehensive security analysis. Be thorough, professional, and provide actionable advice. Focus on the severity of findings and immediate steps needed.`,
-      prompt: `Comprehensive email security assessment for ${email}:
-
-BREACH ANALYSIS SUMMARY:
-${breachSummary}
-Risk Level: ${riskLevel}
-Sources Checked: ${allResults.sourcesChecked.join(", ")}
-Total Sources: ${allResults.totalSources}
-
-DETAILED FINDINGS:
-HaveIBeenPwned Breaches: ${JSON.stringify(detailedBreaches.slice(0, 3), null, 2)}
-Paste Exposures: ${totalPastes}
-Additional Database Findings: ${totalAdditional}
-
-Provide a comprehensive, conversational explanation that includes:
-1. Overall security assessment and what the findings mean
-2. Specific risks based on the types of data exposed
-3. Immediate actions needed based on the severity
-4. Why this comprehensive check across multiple sources matters
-5. How this affects their overall digital security posture
-
-Then ask for their full name to continue with social media security analysis.
-
-Keep the tone professional but approachable, like a security consultant providing a thorough briefing.`,
-    })
-
-    return NextResponse.json({
-      message: aiMessage,
-      riskLevel,
-      recommendations,
-      breachCount: totalBreaches,
-      pasteCount: totalPastes,
-      additionalFindings: totalAdditional,
-      totalExposures,
-      sourcesChecked: allResults.sourcesChecked,
-      totalSources: allResults.totalSources,
-      breaches: allResults.hibpBreaches.slice(0, 5),
-      pastes: allResults.hibpPastes.slice(0, 3),
-      comprehensiveAnalysis: {
-        dataTypesExposed: [...new Set(allResults.hibpBreaches.flatMap((b) => b.DataClasses))],
-        sensitiveBreaches: allResults.hibpBreaches.filter((b) => b.IsSensitive).length,
-        verifiedBreaches: allResults.hibpBreaches.filter((b) => b.IsVerified).length,
-        oldestBreach:
-          allResults.hibpBreaches.length > 0
-            ? allResults.hibpBreaches.reduce((oldest, breach) =>
-                new Date(breach.BreachDate) < new Date(oldest.BreachDate) ? breach : oldest,
-              ).BreachDate
-            : null,
-        newestBreach:
-          allResults.hibpBreaches.length > 0
-            ? allResults.hibpBreaches.reduce((newest, breach) =>
-                new Date(breach.BreachDate) > new Date(newest.BreachDate) ? breach : newest,
-              ).BreachDate
-            : null,
-      },
-    })
-  } catch (error) {
-    console.error("Comprehensive email check error:", error)
-    return NextResponse.json({ error: "Failed to complete comprehensive security check" }, { status: 500 })
-  }
-}
+  })
+}, "advanced-fraud-score")

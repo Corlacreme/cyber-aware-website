@@ -1,6 +1,8 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmService } from "@/src/lib/llm-config"
+import { llmCache } from "@/src/lib/cache"
+import { aggregateUserData } from "@/src/lib/data-aggregator"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
 
 interface SecurityMetric {
   name: string
@@ -143,7 +145,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     },
     {
       name: "Fraud Risk Score",
-      value: `${Math.floor(Math.random() * 30 + 20)}/100`,
+      value: "N/A", // This should be calculated via the fraud-score API
       trend: "stable",
       severity: "medium",
       description: "Calculated risk of becoming a fraud victim",
@@ -151,9 +153,9 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     },
     {
       name: "Dark Web Mentions",
-      value: Math.floor(Math.random() * 5),
-      trend: "up",
-      severity: "high",
+      value: 0, // This would come from a live dark web scan
+      trend: "stable",
+      severity: "low",
       description: "Your information found in dark web marketplaces",
       lastUpdated: new Date().toISOString(),
     },
@@ -418,72 +420,77 @@ function generateAlertTrends(): { date: string; count: number; severity: string 
   return trends
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const { userProfile } = await request.json()
-
-    const dashboardData = await generateComprehensiveDashboard(userProfile || {})
-
-    // Generate AI insights
-    let aiInsights = ""
-    if (process.env.OPENAI_API_KEY) {
-      const { text } = await generateText({
-        model: openai("gpt-4o"),
-        system: `You are a cybersecurity analyst providing executive-level security dashboard insights. Focus on key trends, critical issues, and strategic recommendations.`,
-        prompt: `Security Dashboard Analysis:
-
-Overall Security Score: ${dashboardData.overallSecurityScore}/100
-Risk Level: ${dashboardData.riskLevel}
-Active Alerts: ${dashboardData.alerts.filter((a) => a.status === "new").length}
-Critical Issues: ${dashboardData.alerts.filter((a) => a.severity === "critical").length}
-
-Key Metrics:
-${dashboardData.metrics.map((m) => `- ${m.name}: ${m.value} (${m.severity} severity, trend: ${m.trend})`).join("\n")}
-
-Emerging Threats:
-${dashboardData.threatIntelligence.emergingThreats.map((t) => `- ${t.name}: ${t.riskLevel} risk`).join("\n")}
-
-Provide a concise executive summary focusing on:
-1. Current security posture assessment
-2. Most critical issues requiring immediate attention
-3. Key trends and their implications
-4. Strategic recommendations for improvement
-5. Threat landscape overview
-
-Keep it professional and actionable for security decision-making.`,
-      })
-      aiInsights = text
-    } else {
-      aiInsights = `SECURITY DASHBOARD EXECUTIVE SUMMARY
-
-Current Security Posture: ${dashboardData.riskLevel.toUpperCase()} RISK
-Overall Score: ${dashboardData.overallSecurityScore}/100
-
-CRITICAL ISSUES:
-${dashboardData.alerts
-  .filter((a) => a.severity === "critical")
-  .map((a) => `• ${a.title}`)
-  .join("\n")}
-
-KEY RECOMMENDATIONS:
-${dashboardData.recommendations.immediate.map((r) => `• ${r}`).join("\n")}
-
-Your security posture requires attention in key areas. Focus on immediate actions to improve your overall security score.`
-    }
-
-    return NextResponse.json({
-      message: aiInsights,
-      dashboard: dashboardData,
-      summary: {
-        securityScore: dashboardData.overallSecurityScore,
-        riskLevel: dashboardData.riskLevel,
-        activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
-        criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
-        lastUpdated: new Date().toISOString(),
-      },
-    })
-  } catch (error) {
-    console.error("Comprehensive dashboard error:", error)
-    return NextResponse.json({ error: "Failed to generate security dashboard" }, { status: 500 })
+/**
+ * POST /api/security/comprehensive-dashboard
+ * Generate comprehensive security dashboard with AI insights
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const userProfile = await request.json();
+  if (!userProfile || !userProfile.email || !userProfile.name) {
+    throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
   }
-}
+
+  const aggregatedData = await aggregateUserData(userProfile);
+  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData: aggregatedData.breachData, socialData: aggregatedData.socialData });
+
+  // Generate AI insights using new LLM service with caching
+  const prompt = `
+    As a cybersecurity analyst, provide executive-level security dashboard insights:
+
+    Security Dashboard Analysis:
+    
+    Overall Security Score: ${dashboardData.overallSecurityScore}/100
+    Risk Level: ${dashboardData.riskLevel}
+    Active Alerts: ${dashboardData.alerts.filter((a) => a.status === "new").length}
+    Critical Issues: ${dashboardData.alerts.filter((a) => a.severity === "critical").length}
+    
+    Key Metrics:
+    ${dashboardData.metrics.map((m) => `- ${m.name}: ${m.value} (${m.severity} severity, trend: ${m.trend})`).join("\n")}
+    
+    Emerging Threats:
+    ${dashboardData.threatIntelligence.emergingThreats.map((t) => `- ${t.name}: ${t.riskLevel} risk`).join("\n")}
+    
+    Please provide a concise executive summary focusing on:
+    1. Current security posture assessment
+    2. Most critical issues requiring immediate attention
+    3. Key trends and their implications
+    4. Strategic recommendations for improvement
+    5. Threat landscape overview
+    
+    Keep it professional and actionable for security decision-making.
+  `
+
+  const aiInsights = await llmService.generateText(prompt, {
+    systemPrompt: "You are a cybersecurity analyst providing executive-level security dashboard insights. Focus on key trends, critical issues, and strategic recommendations.",
+    model: "allenai/olmo-3-32b-think:free",
+    maxTokens: 1200,
+    temperature: 0.7
+  })
+
+  // Cache the response for future use
+  const cacheKey = `comprehensive-dashboard:${userProfile.email}:${dashboardData.overallSecurityScore}`
+  llmCache.set(cacheKey, {
+    aiInsights,
+    dashboardData,
+    summary: {
+      securityScore: dashboardData.overallSecurityScore,
+      riskLevel: dashboardData.riskLevel,
+      activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
+      criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
+      lastUpdated: new Date().toISOString(),
+    },
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
+
+  return NextResponse.json({
+    message: aiInsights,
+    dashboard: dashboardData,
+    summary: {
+      securityScore: dashboardData.overallSecurityScore,
+      riskLevel: dashboardData.riskLevel,
+      activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
+      criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
+      lastUpdated: new Date().toISOString(),
+    },
+  })
+}, "comprehensive-dashboard")

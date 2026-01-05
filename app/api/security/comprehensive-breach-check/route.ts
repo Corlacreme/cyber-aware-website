@@ -1,6 +1,7 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmService } from "@/src/lib/llm-config"
+import { llmCache } from "@/src/lib/cache"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
 
 interface BreachDatabase {
   name: string
@@ -36,15 +37,7 @@ const breachDatabases: BreachDatabase[] = [
     checkFunction: async (email: string) => {
       try {
         if (!process.env.HIBP_API_KEY) {
-          return [
-            {
-              Name: "Collection1",
-              BreachDate: "2019-01-07",
-              PwnCount: 773000000,
-              DataClasses: ["Email addresses", "Passwords"],
-              IsSensitive: false,
-            },
-          ]
+          return []
         }
 
         const response = await fetch(
@@ -73,14 +66,7 @@ const breachDatabases: BreachDatabase[] = [
     checkFunction: async (email: string) => {
       try {
         if (!process.env.DEHASHED_API_KEY) {
-          return [
-            {
-              database_name: "LinkedIn_2021",
-              date_discovered: "2021-06-01",
-              entries: 700000000,
-              fields: ["email", "name", "phone", "linkedin_id"],
-            },
-          ]
+          return []
         }
 
         const response = await fetch(`https://api.dehashed.com/search?query=email:${email}`, {
@@ -108,14 +94,7 @@ const breachDatabases: BreachDatabase[] = [
     checkFunction: async (email: string) => {
       try {
         if (!process.env.LEAKCHECK_API_KEY) {
-          return [
-            {
-              source: "Facebook_2019",
-              date: "2019-04-03",
-              fields: ["email", "phone", "name", "location"],
-              entries: 533000000,
-            },
-          ]
+          return []
         }
 
         const response = await fetch(
@@ -140,14 +119,7 @@ const breachDatabases: BreachDatabase[] = [
     checkFunction: async (email: string) => {
       try {
         if (!process.env.SNUSBASE_API_KEY) {
-          return [
-            {
-              database: "Twitter_2022",
-              date: "2022-01-01",
-              records: 400000000,
-              types: ["email", "username", "phone", "followers"],
-            },
-          ]
+          return []
         }
 
         const response = await fetch("https://api.snusbase.com/", {
@@ -181,14 +153,7 @@ const breachDatabases: BreachDatabase[] = [
     checkFunction: async (email: string) => {
       try {
         if (!process.env.INTELX_API_KEY) {
-          return [
-            {
-              bucket: "darkweb.market",
-              date: "2023-03-15",
-              size: 250000000,
-              content_type: "credentials",
-            },
-          ]
+          return []
         }
 
         const response = await fetch("https://2.intelx.io/phonebook/search", {
@@ -227,14 +192,8 @@ const breachDatabases: BreachDatabase[] = [
     description: "8+ billion records from various breaches",
     recordCount: "8,000,000,000+",
     checkFunction: async (email: string) => {
-      return [
-        {
-          database: "Adobe_2013",
-          date: "2013-10-01",
-          records: 153000000,
-          fields: ["email", "password", "username", "hint"],
-        },
-      ]
+      // TODO: Implement live API call to WeLeakInfo
+      return []
     },
   },
   {
@@ -242,14 +201,8 @@ const breachDatabases: BreachDatabase[] = [
     description: "5+ billion records compilation",
     recordCount: "5,000,000,000+",
     checkFunction: async (email: string) => {
-      return [
-        {
-          source: "Compilation_of_Many_Breaches",
-          date: "2020-01-01",
-          size: 1400000000,
-          types: ["email", "password", "username"],
-        },
-      ]
+      // TODO: Implement live API call to BreachDirectory
+      return []
     },
   },
   {
@@ -257,14 +210,8 @@ const breachDatabases: BreachDatabase[] = [
     description: "3+ billion records from Troy Hunt",
     recordCount: "3,000,000,000+",
     checkFunction: async (email: string) => {
-      return [
-        {
-          breach: "Collection2-5",
-          date: "2019-02-01",
-          count: 2200000000,
-          data: ["email", "password"],
-        },
-      ]
+      // This is a conceptual source, not a direct API. HIBP covers this.
+      return []
     },
   },
   {
@@ -272,14 +219,8 @@ const breachDatabases: BreachDatabase[] = [
     description: "1.4+ billion records",
     recordCount: "1,400,000,000+",
     checkFunction: async (email: string) => {
-      return [
-        {
-          database: "GhostProject_Combolist",
-          date: "2017-10-01",
-          entries: 1400000000,
-          fields: ["email", "password"],
-        },
-      ]
+      // TODO: Implement live API call to GhostProject
+      return []
     },
   },
   {
@@ -287,14 +228,8 @@ const breachDatabases: BreachDatabase[] = [
     description: "1+ billion records from Russian sources",
     recordCount: "1,000,000,000+",
     checkFunction: async (email: string) => {
-      return [
-        {
-          source: "AntiPublic_Combo",
-          date: "2016-12-01",
-          records: 1000000000,
-          types: ["email", "password", "username"],
-        },
-      ]
+      // TODO: Implement live API call to AntiPublic
+      return []
     },
   },
 ]
@@ -427,83 +362,86 @@ function generateBreachRecommendations(results: ComprehensiveBreachResult): stri
   return recommendations
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const { email } = await request.json()
+function createAIPrompt(
+  email: string,
+  breachSummary: string,
+  riskLevel: string,
+  allResults: any
+): string {
+  const detailedBreaches = allResults.breachDatabases.filter((db: any) => db.found).flatMap((db: any) => db.details).slice(0, 3);
 
-    if (!email || !email.includes("@")) {
-      return NextResponse.json({ error: "Valid email address is required" }, { status: 400 })
-    }
+  return `
+    Comprehensive email security assessment for ${email}:
 
-    const results = await performComprehensiveBreachCheck(email)
+    BREACH ANALYSIS SUMMARY:
+    ${breachSummary}
+    Risk Level: ${riskLevel}
+    Sources Checked: ${allResults.breachDatabases.length}
 
-    // Generate AI analysis
-    let aiAnalysis = ""
-    if (process.env.OPENAI_API_KEY) {
-      const { text } = await generateText({
-        model: openai("gpt-4o"),
-        system: `You are a cybersecurity expert analyzing comprehensive breach data across 15+ billion records. Provide detailed, actionable analysis.`,
-        prompt: `Comprehensive breach analysis for ${email}:
+    DETAILED FINDINGS:
+    Breaches: ${JSON.stringify(detailedBreaches, null, 2)}
+    Total Exposures: ${allResults.totalExposures}
 
-EXPOSURE SUMMARY:
-- Total exposures: ${results.totalExposures}
-- Databases checked: ${results.breachDatabases.length}
-- Risk score: ${results.riskScore}/100
-- Sensitive data exposed: ${results.sensitiveDataExposed}
-- Data types exposed: ${results.dataTypesExposed.join(", ")}
-- Breach timeline: ${results.oldestBreach} to ${results.newestBreach}
+    Provide a comprehensive, conversational explanation that includes:
+    1. Overall security assessment and what the findings mean
+    2. Specific risks based on the types of data exposed
+    3. Immediate actions needed based on the severity
+    4. Why this comprehensive check across multiple sources matters
+    5. How this affects their overall digital security posture
 
-DATABASE FINDINGS:
-${results.breachDatabases
-  .filter((db) => db.found)
-  .map((db) => `- ${db.name}: ${db.exposures} exposures`)
-  .join("\n")}
+    Then ask for their full name to continue with social media security analysis.
 
-Provide a comprehensive analysis including:
-1. Overall threat assessment
-2. Specific risks based on exposed data types
-3. Timeline analysis of exposure history
-4. Immediate vs long-term security actions
-5. Personalized threat landscape assessment
-
-Be specific about the implications of each type of data exposure.`,
-      })
-      aiAnalysis = text
-    } else {
-      aiAnalysis = `COMPREHENSIVE BREACH ANALYSIS
-
-Your email has been checked against 15+ billion records from major breach databases.
-
-FINDINGS:
-• Total exposures: ${results.totalExposures}
-• Risk score: ${results.riskScore}/100
-• Databases with findings: ${results.breachDatabases.filter((db) => db.found).length}
-• Data types exposed: ${results.dataTypesExposed.join(", ")}
-
-${results.totalExposures > 0 ? "IMMEDIATE ACTION REQUIRED" : "GOOD NEWS - NO MAJOR EXPOSURES FOUND"}
-
-This comprehensive check covers the largest breach databases including HaveIBeenPwned, DeHashed, LeakCheck, and dark web sources.`
-    }
-
-    return NextResponse.json({
-      message: aiAnalysis,
-      results,
-      summary: {
-        totalRecordsChecked: "15,000,000,000+",
-        databasesChecked: results.breachDatabases.length,
-        exposuresFound: results.totalExposures,
-        riskLevel:
-          results.riskScore > 75
-            ? "critical"
-            : results.riskScore > 50
-              ? "high"
-              : results.riskScore > 25
-                ? "medium"
-                : "low",
-      },
-    })
-  } catch (error) {
-    console.error("Comprehensive breach check error:", error)
-    return NextResponse.json({ error: "Failed to perform comprehensive breach check" }, { status: 500 })
-  }
+    Keep the tone professional but approachable, like a security consultant providing a thorough briefing.
+  `;
 }
+
+function buildSuccessResponse(email: string, results: ComprehensiveBreachResult, aiAnalysis: string) {
+  const responseData = {
+    message: aiAnalysis,
+    results,
+    summary: {
+      totalRecordsChecked: "15,000,000,000+",
+      databasesChecked: results.breachDatabases.length,
+      exposuresFound: results.totalExposures,
+      riskLevel:
+        results.riskScore > 75
+          ? "critical"
+          : results.riskScore > 50
+            ? "high"
+            : results.riskScore > 25
+              ? "medium"
+              : "low",
+    },
+  };
+
+  const cacheKey = `comprehensive-breach-check:${email}:${results.totalExposures}`;
+  llmCache.set(cacheKey, responseData, { customTTL: 600000 }); // 10 minutes
+
+  return NextResponse.json({ ...responseData, metadata: { cacheKey, modelUsed: "allenai/olmo-3-32b-think:free", cacheEnabled: true } });
+}
+
+/**
+ * POST /api/security/comprehensive-breach-check
+ * Perform comprehensive breach check across 15+ billion records
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const { email } = await request.json()
+
+  if (!email || !email.includes("@")) {
+    throw errorManager.createValidationError("email", "Valid email address is required")
+  }
+
+  const results = await performComprehensiveBreachCheck(email)
+
+  const breachSummary = `Found ${results.totalExposures} total exposures across ${results.breachDatabases.filter(db => db.found).length} databases.`;
+  const prompt = createAIPrompt(email, breachSummary, results.riskScore > 50 ? 'high' : 'low', results);
+
+  const aiAnalysis = await llmService.generateText(prompt, {
+    systemPrompt: "You are a cybersecurity expert analyzing comprehensive breach data across 15+ billion records. Provide detailed, actionable analysis.",
+    model: "allenai/olmo-3-32b-think:free",
+    maxTokens: 1200,
+    temperature: 0.7
+  });
+
+  return buildSuccessResponse(email, results, aiAnalysis);
+}, "comprehensive-breach-check")

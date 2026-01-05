@@ -1,9 +1,9 @@
-import Navigation from "@/components/navigation";
-import CTA from "@/components/cta";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Navigation from "@/src/components/Navigation";
+import CTA from "@/src/components/cta";
+import Footer from "@/src/components/Footer";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 import { Shield, Users, Brain, Search, Lock, Key, Share2, Settings, ThumbsUp, ScanSearch, Clock, ShieldAlert, Globe, SmilePlus, Fish, Frown, EyeOff, Newspaper, Fingerprint, LifeBuoy, MessageSquareWarning, UserCheck, } from "lucide-react";
 
 export default function SafetyPage() {

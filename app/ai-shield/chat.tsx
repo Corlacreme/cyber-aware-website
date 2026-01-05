@@ -1,21 +1,17 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Button } from "@/src/components/ui/button";
+import { Input } from "@/src/components/ui/input";
+import { ScrollArea } from "@/src/components/ui/scroll-area";
 import { Send, Brain } from "lucide-react";
-import { Message } from "@/types"; // Import Message interface
-import { ChatMessage } from "@/components/chat-message"; // Import ChatMessage component
+import { Message } from "@/src/types"; // Import Message interface
+import { apiClient } from "@/src/lib/api-client"; 
+import { ChatMessage } from "@/src/components/chat-message"; // Import ChatMessage component
+import { useUser } from "@/src/context/UserContext";
 
-interface AIShieldPageContentProps {
-  userEmail: string;
-  setUserEmail: (email: string) => void;
-  setUserName: (name: string) => void;
-}
-
-const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageContentProps) => {
+export const useChatLogic = () => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [currentStep, setCurrentStep] = useState<"email" | "name" | "complete">( "email" );
@@ -32,6 +28,7 @@ const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageCont
       timestamp: new Date(),
     },
   ]);
+  const { userEmail, setUserEmail, setUserName } = useUser();
 
   const addMessage = (message: Message) => setMessages(prev => [...prev, message]);
 
@@ -99,15 +96,8 @@ const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageCont
 
     setUserEmail(currentInput);
 
-    try {
-      const response = await fetch("/api/security/comprehensive-breach-check", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: currentInput }),
-            }
-          );
-
-      const data = await response.json();
+    try {      
+      const data = await apiClient.checkBreaches(currentInput);
       addMessage({ 
         id: (Date.now() + 1).toString(), 
         type: "assistant", 
@@ -123,19 +113,13 @@ const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageCont
       setCurrentStep("name");
     } catch (apiError) {
       console.warn("API fallback: comprehensive-breach-check failed. Using demo response.", apiError);
-      addMessage({ 
-        id: (Date.now() + 1).toString(),     
-        type: "assistant", 
-        content: "Great! Let's move to the next step.", 
-        timestamp: new Date() 
-      });
-      addMessage({
-        id: (Date.now() + 2).toString(),
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
         type: "assistant",
-        content: "To personalize your security report, could you please provide your full name?",
+        content: "I apologize, but I couldn't complete the email scan due to an API error. Please try again later.",
         timestamp: new Date(),
-      });
-      setCurrentStep("name");
+      };
+      addMessage(errorMessage);
     }
   };
 
@@ -153,27 +137,15 @@ const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageCont
     setUserName(currentInput);
 
     try {
-      // In a real scenario, you might chain these or use Promise.all
-      const socialResponse = await fetch("/api/security/social-platforms-scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: userEmail, name: currentInput }) });
-      if (!socialResponse.ok) throw new Error("Social scan API call failed");
-      const socialData = await socialResponse.json();
-
-      const breachResponse = await fetch("/api/security/comprehensive-breach-check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: userEmail }) });
-      if (!breachResponse.ok) throw new Error("Breach check API call failed");
-      const breachData = await breachResponse.json();
-
-      const aiAdvisorResponse = await fetch("/api/security/ai-advisor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: userEmail, name: currentInput, breachData: breachData.results, socialData: socialData.results }) });
-      if (!aiAdvisorResponse.ok) throw new Error("AI advisor API call failed");
-      const data = await aiAdvisorResponse.json();
-
+      const { aiAdvisorData } = await apiClient.getFullAnalysis(userEmail, currentInput);
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: "assistant",
-        content: `Thanks, ${currentInput}.\n\n` + (data.message || "I've completed your security analysis. Please check the results above."),
+        content: `Thanks, ${currentInput}.\n\n` + (aiAdvisorData.message || "I've completed your security analysis. Please check the results above."),
         timestamp: new Date(),
-        riskLevel: data.riskLevel || data.results?.riskLevel || data.fraudScore?.riskLevel,
-        recommendations: (Array.isArray(data.recommendations) ? data.recommendations.filter((rec: any) => typeof rec === "string").slice(0, 5) : data.results?.recommendations?.filter((rec: any) => typeof rec === "string").slice(0, 5)) || [],
-        data: { riskLevel: data.riskLevel, securityScore: data.securityScore, summary: data.summary },
+        riskLevel: aiAdvisorData.riskLevel || aiAdvisorData.results?.riskLevel || aiAdvisorData.fraudScore?.riskLevel,
+        recommendations: (Array.isArray(aiAdvisorData.recommendations) ? aiAdvisorData.recommendations.filter((rec: any) => typeof rec === "string").slice(0, 5) : aiAdvisorData.results?.recommendations?.filter((rec: any) => typeof rec === "string").slice(0, 5)) || [],
+        data: { riskLevel: aiAdvisorData.riskLevel, securityScore: aiAdvisorData.securityScore, summary: aiAdvisorData.summary },
       };
 
       addMessage(assistantMessage);
@@ -186,48 +158,21 @@ const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageCont
       });
     } catch (apiError) {
       console.warn("API fallback: Full analysis failed. Using demo response.", apiError);
-      showDemoReport(currentInput);
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        type: "assistant",
+        content: "I apologize, but I couldn't complete the full analysis due to an API error. Please try again later.",
+        timestamp: new Date(),
+      };
+      addMessage(errorMessage);
     }
   };
-
-  const showDemoReport = (name: string) => {
-          const demoReportMessage: Message = {
-            id: (Date.now() + 1).toString(),
-            type: "assistant",
-            content: `Thanks, ${name}. Here is a **demo** of your AI Shield security report. For a complete and real-time analysis, please sign up for our beta.\n\n---\n\n### Simulated Security Analysis\n\n*   **Data Breaches:** Your email was found in a simulated data breach from a major e-commerce site (2022).\n*   **Social Media Footprint:** We found 2 public profiles linked to your name that may require privacy setting adjustments.\n*   **Overall Risk Score:** 68/100 (Medium Risk)`,
-            timestamp: new Date(),
-            riskLevel: "medium",
-            recommendations: [
-              "Enable Two-Factor Authentication (2FA) on all key accounts.",
-              "Review and tighten privacy settings on your social media profiles.",
-              "Use a password manager to create and store unique, strong passwords.",
-            ],
-          };
-
-          const ctaMessage: Message = {
-            id: (Date.now() + 2).toString(),
-            type: "assistant",
-            content:
-              "Our full AI Shield Sentinel goes much deeper, scanning billions of breach records and analyzing your full digital footprint in real-time.\n\n**[Click here to sign up for the beta and get your real, comprehensive security report.](/register/ai-shield)**",
-            timestamp: new Date(),
-          };
-    const followUpPrompt: Message = {
-        id: (Date.now() + 3).toString(),
-        type: "assistant",
-        content: `Now, ${name}, you can ask me any security-related questions about your report or other topics.`,
-        timestamp: new Date(),
-    };
-
-    setMessages(prev => [...prev, demoReportMessage, ctaMessage, followUpPrompt]);
-    setCurrentStep("complete");
-  };
-
 
   const handleFollowUpQuestion = () => {
     const followUpMessage: Message = {
       id: (Date.now() + 1).toString(),
       type: "assistant",
-      content: "This is a demo environment. To ask live questions and get real-time security advice, please sign up for the AI Shield beta program using the form at this link: https://cyberawaregroup.org/register/ai-shield",
+      content: "This feature is currently in development. To ask live questions and get real-time security advice in the future, please consider signing up for the AI Shield beta program.",
       timestamp: new Date(),
     };
     addMessage(followUpMessage);
@@ -236,8 +181,8 @@ const useChatLogic = ({ userEmail, setUserEmail, setUserName }: AIShieldPageCont
   return { messages, input, setInput, isLoading, currentStep, processMessage };
 };
 
-export default function AIShieldPageContent(props: AIShieldPageContentProps) {
-  const { messages, input, setInput, isLoading, currentStep, processMessage } = useChatLogic(props);
+export default function AIShieldPageContent() {
+  const { messages, input, setInput, isLoading, currentStep, processMessage } = useChatLogic();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -251,23 +196,23 @@ export default function AIShieldPageContent(props: AIShieldPageContentProps) {
 
   return (
     <div className="relative">
-      <Card className="bg-white/60 backdrop-blur-sm">
+      <Card className="bg-white/60 backdrop-blur-sm flex flex-col h-[75vh] max-h-[700px] min-h-[500px]">
         <CardHeader>
           <CardTitle className="flex items-center">
             <Brain className="h-5 w-5 mr-2" /> AI Security Advisor
           </CardTitle>
         </CardHeader>
 
-        <CardContent>
-          <ScrollArea className="h-96 mb-4 pr-4" ref={scrollAreaRef}>
-            <div className="space-y-4">
+        <CardContent className="flex-grow flex flex-col p-4 overflow-hidden">
+          <ScrollArea className="flex-grow pr-4" ref={scrollAreaRef}>
+            <div aria-live="polite" aria-atomic="true" className="space-y-4">
               {messages.map((message) => (
                 <ChatMessage key={message.id} message={message}  />
               ))}
 
               {isLoading && (
                 <div className="flex justify-start">
-                  <div className="bg-gray-100 text-gray-800 rounded-lg p-4">
+                  <div className="bg-gray-100 text-gray-800 rounded-lg p-3">
                     <div className="flex items-center space-x-2">
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800"></div>
 
@@ -285,7 +230,7 @@ export default function AIShieldPageContent(props: AIShieldPageContentProps) {
             </div>
           </ScrollArea>
 
-          <div className="flex space-x-2">
+          <div className="flex space-x-2 mt-4 shrink-0">
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}

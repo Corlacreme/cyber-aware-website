@@ -1,20 +1,20 @@
 "use client"
 
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
+import Navigation from "@/src/components/Navigation"
+import Footer from "@/src/components/Footer"
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Shield, MessageCircle } from "lucide-react"
-import { useSpeechRecognition } from "@/hooks/useSpeechRecognition"
-import { useSpeechSynthesis } from "@/hooks/useSpeechSynthesis"
-import { UnsupportedBrowser } from "@/components/unsupported-browser"
-import { VoiceControls } from "@/components/voice-controls"
-import { StatusIndicators } from "@/components/status-indicators"
-import { ConversationHistory } from "@/components/conversation-history"
-import { QuickCommands } from "@/components/quick-commands"
-import { DemoModal } from "@/components/demo-modal"
+import { useSpeechRecognition } from "@/src/hooks/useSpeechRecognition"
+import { useSpeechSynthesis } from "@/src/hooks/useSpeechSynthesis"
+import { UnsupportedBrowser } from "@/src/components/unsupported-browser"
+import { VoiceControls } from "@/src/components/voice-controls"
+import { StatusIndicators } from "@/src/components/status-indicators"
+import { ConversationHistory } from "@/src/components/conversation-history"
+import { QuickCommands } from "@/src/components/quick-commands"
+import { DemoModal } from "@/src/components/demo-modal"
 
-import { VoiceMessage } from "@/types"
+import { VoiceMessage } from "@/src/types"
 
 export default function VoiceAssistant() {
   const [messages, setMessages] = useState<VoiceMessage[]>([

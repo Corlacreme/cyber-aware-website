@@ -1,15 +1,15 @@
 "use client"
 
-import Navigation from "@/components/navigation";
-import Footer from "@/components/footer";
+import Navigation from "@/src/components/Navigation";
+import Footer from "@/src/components/Footer";
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DemoModal } from "@/components/demo-modal";
-import { cybercrimeData } from "@/lib/cybercrime-data";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Button } from "@/src/components/ui/button";
+import { Badge } from "@/src/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
+import { Alert, AlertDescription } from "@/src/components/ui/alert";
+import { DemoModal } from "@/src/components/demo-modal";
+import { cybercrimeData } from "@/src/lib/cybercrime-data";
 import { Shield, AlertTriangle, TrendingUp, Users, Briefcase, CreditCard, ShoppingCart, Home, Scale, Plane, Heart, ArrowLeft, Calendar, Target, Eye, Brain } from "lucide-react";
 
 const getSeverityColor = (severity: string) => {

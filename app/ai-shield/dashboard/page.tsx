@@ -1,13 +1,13 @@
 "use client"
 
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
+import Navigation from "@/src/components/Navigation"
+import Footer from "@/src/components/Footer"
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { DemoModal } from "@/components/demo-modal"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Button } from "@/src/components/ui/button"
+import { Badge } from "@/src/components/ui/badge"
+import { Alert, AlertDescription } from "@/src/components/ui/alert"
+import { DemoModal } from "@/src/components/demo-modal"
 import { Shield, AlertTriangle, CheckCircle, Eye, Mail, Globe, TrendingUp, Users, Lock } from "lucide-react"
 
 interface SecurityMetric {
@@ -112,7 +112,7 @@ const AlertsSection = ({ alerts }: { alerts: SecurityAlert[] }) => (
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="space-y-4">
+                <div aria-live="polite" aria-atomic="true" className="space-y-4">
                     {alerts.map((alert) => (
                         <Alert key={alert.id} className={`${getSeverityColor(alert.severity)} border`}>
                             <AlertTriangle className="h-4 w-4" />

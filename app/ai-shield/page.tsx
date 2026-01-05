@@ -1,25 +1,69 @@
 'use client'
 
-import AIShieldPageContent from "./chat"
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
+import AIShieldPageContent, { useChatLogic } from "./chat"
 import Link from "next/link"
 import { useState } from "react"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { AlertTriangle, Mic, BarChart3, Target, Calculator, TrendingUp, Database, Globe, Brain, Shield } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { AnimatedStat } from "@/components/animated-stat"
-import { DemoModal } from "@/components/demo-modal"
+import { Badge } from "@/src/components/ui/badge";
+import { Card, CardHeader, CardTitle, CardContent } from "@/src/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/src/components/ui/dialog";
+import { Input } from "@/src/components/ui/input";
+import { Label } from "@/src/components/ui/label";
+import { AlertTriangle, Loader2, Mic, BarChart3, Target, Calculator, TrendingUp, Database, Globe, Brain, Shield } from "lucide-react"
+import { Button } from "@/src/components/ui/button"
+import { AnimatedStat } from "@/src/components/animated-stat"
+import { DemoModal } from "@/src/components/demo-modal"
+import { apiClient } from "@/src/lib/api-client";
+import { UserProvider, useUser } from "@/src/context/UserContext";
 
-export default function AIShieldPage() {
-  const [userEmail, setUserEmail] = useState("")
-  const [userName, setUserName] = useState("")
+interface UserInfoModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (email: string, name: string) => void;
+}
+
+function UserInfoModal({ isOpen, onClose, onSubmit }: UserInfoModalProps) {
+  const { setUserEmail, setUserName } = useUser();
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+
+  const handleSubmit = () => {
+    if (email && name) {
+      onSubmit(email, name);
+    }
+  };
 
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[425px] bg-white">
+        <DialogHeader>
+          <DialogTitle>Information Required</DialogTitle>
+          <DialogDescription>
+            An email and full name are required for this feature to work. Please provide them below.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="email" className="text-right">Email</Label>
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="col-span-3" placeholder="name@example.com" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="name" className="text-right">Full Name</Label>
+            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" placeholder="John Doe" />
+          </div>
+        </div>
+        <Button onClick={handleSubmit} disabled={!email || !name}>Submit and Continue</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
+function AIShieldPageContentWrapper() {
+  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
+  const [onModalSubmit, setOnModalSubmit] = useState<(() => void) | null>(null);
+  const { userEmail, userName, setUserEmail, setUserName } = useUser();
+
+  return (
+    <div className="min-h-screen bg-white">
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -32,13 +76,13 @@ export default function AIShieldPage() {
                 Get real-time risk assessments, threat detection, and personalized security recommendations to protect your digital life.
               </p>
             </div>
-            <AIShieldPageContent userEmail={userEmail} setUserEmail={setUserEmail} setUserName={setUserName} />
+            <AIShieldPageContent />
           </div>
         </div>
       </section>
 
       {/* Feature Section */}
-      <section className="py-20 bg-gradient-to-r from-purple-600 to-pink-600">
+      <section className="py-20 bg-gradient-to-r from-primary to-pink-600">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {/* Core Features */}
               <Card className="bg-white/10 backdrop-blur-lg border-white/20">
@@ -48,7 +92,8 @@ export default function AIShieldPage() {
                 <CardContent className="space-y-3">
                   <Link href="/ai-shield/phishing-test">
                   <Button
-                    className="w-full justify-start bg-orange-600 hover:bg-orange-700"
+                    variant="warning"
+                    className="w-full justify-start"
                   >
                     <AlertTriangle className="h-4 w-4 mr-2" />
                     Advanced Phishing Test
@@ -58,7 +103,8 @@ export default function AIShieldPage() {
 
                   <Link href="/ai-shield/voice-assistant">
                   <Button
-                    className="w-full justify-start bg-green-600 hover:bg-green-700"
+                    variant="success"
+                    className="w-full justify-start"
                   >
                     <Mic className="h-4 w-4 mr-2" />
                     Voice Security Assistant
@@ -68,7 +114,8 @@ export default function AIShieldPage() {
 
                   <Link href="/ai-shield/dashboard">
                   <Button
-                    className="w-full justify-start bg-blue-600 hover:bg-blue-700"
+                    variant="info"
+                    className="w-full justify-start"
                   >
                     <BarChart3 className="h-4 w-4 mr-2" />
                     Security Dashboard
@@ -78,7 +125,8 @@ export default function AIShieldPage() {
 
                   <Link href="/ai-shield/trends">
                   <Button
-                    className="w-full justify-start bg-red-600 hover:bg-red-700"
+                    variant="destructive"
+                    className="w-full justify-start"
                   >
                     <Target className="h-4 w-4 mr-2" />
                     Cybercrime Trends 2024
@@ -95,27 +143,28 @@ export default function AIShieldPage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Button
-                    onClick={async () => {
-                      if (!userEmail) {
-                        alert("Please complete email analysis first")
-                        return
+                    onClick={() => {
+                      const action = async () => {
+                        const userProfile = { email: userEmail, name: userName };
+                        const data = await apiClient.getAdvancedFraudScore(userProfile).catch(err => {
+                          alert(`API Error: ${err.message}`);
+                        });
+                        if (!data) return;
+                        alert(
+                          `Fraud Risk Score: ${data.fraudScore.overallScore}/1000 (${data.fraudScore.riskLevel.replace("_", " ")} risk)`,
+                        );
+                      };
+
+                      if (!userEmail || !userName) {
+                        setOnModalSubmit(() => action);
+                        setIsInfoModalOpen(true);
+                      } else {
+                        action();
                       }
-                      const response = await fetch("/api/security/advanced-fraud-score", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          userProfile: {
-                            breachData: { totalExposures: 2 },
-                            socialData: { profilesFound: 8 },
-                          },
-                        }),
-                      })
-                      const data = await response.json()
-                      alert(
-                        `Fraud Risk Score: ${data.fraudScore.overallScore}/1000 (${data.fraudScore.riskLevel.replace("_", " ")} risk)`,
-                      )
                     }}
-                    className="w-full justify-start bg-purple-600 hover:bg-purple-700"
+                    variant="primary"
+                    className="w-full justify-start"
+                    disabled={!userEmail || !userName}
                   >
                     <Calculator className="h-4 w-4 mr-2" />
                     Advanced Fraud Score
@@ -123,28 +172,29 @@ export default function AIShieldPage() {
                   <p className="text-white-300 text-xs">Comprehensive fraud risk calculation</p>
 
                   <Button
-                    onClick={async () => {
+                    onClick={() => {
+                      const action = async () => {
+                        const userProfile = {
+                          email: userEmail,
+                          name: userName,
+                        };
+                        const data = await apiClient.getComprehensiveDashboard(userProfile).catch(err => {
+                          alert(`API Error: ${err.message}`);
+                        });
+                        if (!data) return;
+                        alert(`Security Score: ${data.dashboard.overallSecurityScore}/100`);
+                      };
+
                       if (!userEmail || !userName) {
-                        alert("Please complete full assessment first")
-                        return
+                        setOnModalSubmit(() => action);
+                        setIsInfoModalOpen(true);
+                      } else {
+                        action();
                       }
-                      const response = await fetch("/api/security/comprehensive-dashboard", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          userProfile: {
-                            email: userEmail,
-                            name: userName,
-                            breachData: { totalExposures: 2 },
-                            socialData: { profilesFound: 8 },
-                          },
-                        }),
-                      })
-                      const data = await response.json()
-                      console.log("Dashboard data:", data)
-                      alert(`Security Score: ${data.dashboard.overallSecurityScore}/100`)
                     }}
-                    className="w-full justify-start bg-cyan-600 hover:bg-cyan-700"
+                    variant="info"
+                    className="w-full justify-start"
+                    disabled={!userEmail || !userName}
                   >
                     <TrendingUp className="h-4 w-4 mr-2" />
                     Comprehensive Dashboard
@@ -200,25 +250,25 @@ export default function AIShieldPage() {
                 <CardContent className="space-y-2">
                   <Button
                     variant="outline"
-                    className="w-full text-xs border-white/20 text-white hover:bg-white/10 bg-transparent"
+                    className="w-full text-xs border-border text-foreground hover:bg-accent bg-transparent"
                   >
                     📧 Check Email Breaches
                   </Button>
                   <Button
                     variant="outline"
-                    className="w-full text-xs border-white/20 text-white hover:bg-white/10 bg-transparent"
+                    className="w-full text-xs border-border text-foreground hover:bg-accent bg-transparent"
                   >
                     🔍 Scan Social Media
                   </Button>
                   <Button
                     variant="outline"
-                    className="w-full text-xs border-white/20 text-white hover:bg-white/10 bg-transparent"
+                    className="w-full text-xs border-border text-foreground hover:bg-accent bg-transparent"
                   >
                     🛡️ Generate Security Report
                   </Button>
                   <Button
                     variant="outline"
-                    className="w-full text-xs border-white/20 text-white hover:bg-white/10 bg-transparent"
+                    className="w-full text-xs border-border text-foreground hover:bg-accent bg-transparent"
                   >
                     📊 View Risk Analysis
                   </Button>
@@ -228,7 +278,23 @@ export default function AIShieldPage() {
             <DemoModal />
           </section>
 
-      <Footer />
-    </main>
+      <UserInfoModal
+        isOpen={isInfoModalOpen}
+        onClose={() => setIsInfoModalOpen(false)}
+        onSubmit={(email, name) => {
+          setUserEmail(email);
+          setUserName(name);
+          setIsInfoModalOpen(false);
+        }}
+      />
+    </div>
   )
+}
+
+export default function AIShieldPage() {
+  return (
+    <UserProvider>
+      <AIShieldPageContentWrapper />
+    </UserProvider>
+  );
 }
