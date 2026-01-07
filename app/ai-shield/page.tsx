@@ -11,7 +11,6 @@ import { Label } from "@/src/components/ui/label";
 import { AlertTriangle, Loader2, Mic, BarChart3, Target, Calculator, TrendingUp, Database, Globe, Brain, Shield } from "lucide-react"
 import { Button } from "@/src/components/ui/button"
 import { AnimatedStat } from "@/src/components/animated-stat"
-import { DemoModal } from "@/src/components/demo-modal"
 import { apiClient } from "@/src/lib/api-client";
 import { UserProvider, useUser } from "@/src/context/UserContext";
 
@@ -90,17 +89,6 @@ function AIShieldPageContentWrapper() {
                   <CardTitle className="text-white text-lg">🛡️ Security Features</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Link href="/ai-shield/phishing-test">
-                  <Button
-                    variant="warning"
-                    className="w-full justify-start"
-                  >
-                    <AlertTriangle className="h-4 w-4 mr-2" />
-                    Advanced Phishing Test
-                  </Button>
-                  </Link>
-                  <p className="text-white-300 text-xs">Test against AI-powered and emerging threats</p>
-
                   <Link href="/ai-shield/voice-assistant">
                   <Button
                     variant="success"
@@ -275,7 +263,6 @@ function AIShieldPageContentWrapper() {
                 </CardContent>
               </Card>
             </div>
-            <DemoModal />
           </section>
 
       <UserInfoModal

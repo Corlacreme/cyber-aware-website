@@ -1,8 +1,6 @@
 "use client";
 
-import Navigation from "@/src/components/Navigation"
 import CTA from "@/src/components/cta"
-import Footer from "@/src/components/Footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Badge } from "@/src/components/ui/badge"
 import { AnimatedStat } from "@/src/components/animated-stat";
@@ -10,9 +8,7 @@ import { Lightbulb, Target, Users, TrendingUp, CheckCircle, ArrowRight, Award, R
 
 export default function InnovationPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -485,7 +481,6 @@ export default function InnovationPage() {
         body="Learn more about how we're using innovation methodologies to transform cybersecurity for vulnerable communities"
         buttonText1="Contact Us"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

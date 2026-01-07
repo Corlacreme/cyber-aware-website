@@ -1,8 +1,6 @@
 'use client'
 
-import Navigation from "@/src/components/Navigation"
 import CTA from "@/src/components/cta"
-import Footer from "@/src/components/Footer"
 import { useRouter } from "next/navigation"
 import { Button } from "@/src/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
@@ -17,9 +15,7 @@ export default function CareersPage() {
   };
 
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -383,7 +379,6 @@ export default function CareersPage() {
         buttonText1="Apply for Placement"
         buttonText2="Contact Us"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

@@ -1,7 +1,5 @@
 "use client"
 
-import Navigation from "@/src/components/Navigation"
-import Footer from "@/src/components/Footer"
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
@@ -236,16 +234,13 @@ export default function SecurityDashboard() {
   ])
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <Navigation />
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <DashboardHeader />
         <MetricsGrid metrics={metrics} />
         <AlertsSection alerts={alerts} />
         <ScoreBreakdown />
-        <DemoModal />
       </div>
-      <Footer />
-    </main>
+    </div>
   )
 }

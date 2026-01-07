@@ -1,7 +1,5 @@
 "use client"
 
-import Navigation from "@/src/components/Navigation"
-import Footer from "@/src/components/Footer"
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Shield, MessageCircle } from "lucide-react"
@@ -12,8 +10,6 @@ import { VoiceControls } from "@/src/components/voice-controls"
 import { StatusIndicators } from "@/src/components/status-indicators"
 import { ConversationHistory } from "@/src/components/conversation-history"
 import { QuickCommands } from "@/src/components/quick-commands"
-import { DemoModal } from "@/src/components/demo-modal"
-
 import { VoiceMessage } from "@/src/types"
 
 export default function VoiceAssistant() {
@@ -88,8 +84,7 @@ export default function VoiceAssistant() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <Navigation />
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="max-w-4xl mx-auto px-4 py-20">
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
@@ -133,9 +128,7 @@ export default function VoiceAssistant() {
           </Card>
 
           <QuickCommands />
-          <DemoModal />
         </div>
-        <Footer />
-    </main>
+    </div>
   )
 }

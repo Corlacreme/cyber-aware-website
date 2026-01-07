@@ -171,16 +171,13 @@ export default function EventsPage() {
     return (
         <div
             className="min-h-screen bg-gradient-to-br from-purple-50 to-blue-50"
-            data-oid="11hi5:8"
         >
             {/* Hero Section */}
             <section
                 className="bg-gradient-to-r from-purple-100 to-blue-100 py-20"
-                data-oid="t_6w4hl"
             >
                 <div
                     className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-8 items-center"
-                    data-oid="po80g8u"
                 >
                     <div className="md:col-span-1" data-oid="10h1d14">
                         <h1
@@ -196,7 +193,7 @@ export default function EventsPage() {
                     </div>
                     <div className="md:col-span-1" data-oid="9cd8x:_">
                         <Image
-                            src="/events-hero.jpg"
+                            src="/images/events-hero.png"
                             alt="Upcoming Events"
                             width={600}
                             height={400}
@@ -385,37 +382,6 @@ export default function EventsPage() {
                     </div>
                 </section>
             )}
-
-            {/* Call to Action Section */}
-            <section className="py-20 bg-purple-600 text-white" data-oid="vtu-ttv">
-                <div
-                    className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center"
-                    data-oid="-ta41x:"
-                >
-                    <h2 className="text-3xl font-bold" data-oid="e01tnr6">
-                        Stay Updated with Our Latest Events
-                    </h2>
-                    <p className="mt-4 text-xl max-w-2xl mx-auto" data-oid="m85u2w5">
-                        Subscribe to our newsletter to get the latest updates on our events and
-                        workshops.
-                    </p>
-                    <div className="mt-8 flex justify-center" data-oid="_:cwn8a">
-                        <input
-                            type="email"
-                            placeholder="Your email"
-                            className="px-4 py-2 rounded-l-full text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background bg-gray-100"
-                            data-oid="dj85kst"
-                        />
-
-                        <button
-                            className="bg-white text-purple-600 px-4 py-2 rounded-r-full hover:bg-gray-100 transition-colors"
-                            data-oid="vm4_ai-"
-                        >
-                            Subscribe
-                        </button>
-                    </div>
-                </div>
-            </section>
 
             {/* Modal */}
             <Modal

@@ -1,14 +1,11 @@
 "use client"
 
-import Navigation from "@/src/components/Navigation";
-import Footer from "@/src/components/Footer";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Button } from "@/src/components/ui/button";
 import { Badge } from "@/src/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 import { Alert, AlertDescription } from "@/src/components/ui/alert";
-import { DemoModal } from "@/src/components/demo-modal";
 import { cybercrimeData } from "@/src/lib/cybercrime-data";
 import { Shield, AlertTriangle, TrendingUp, Users, Briefcase, CreditCard, ShoppingCart, Home, Scale, Plane, Heart, ArrowLeft, Calendar, Target, Eye, Brain } from "lucide-react";
 
@@ -200,8 +197,7 @@ export default function CybercrimeTrends() {
   const [selectedCategory, setSelectedCategory] = useState("benefits");
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <Navigation />
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <TrendsHeader />
         <CategoryTabs selectedCategory={selectedCategory} onValueChange={setSelectedCategory} />
@@ -215,9 +211,7 @@ export default function CybercrimeTrends() {
               Back to Security Check
             </Button>
         </div>
-        <DemoModal />
       </div>
-      <Footer />
-    </main>
+    </div>
   );
 }

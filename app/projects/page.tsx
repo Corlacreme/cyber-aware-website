@@ -1,6 +1,4 @@
-import Navigation from "@/src/components/Navigation"
 import CTA from "@/src/components/cta"
-import Footer from "@/src/components/Footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Badge } from "@/src/components/ui/badge"
 import Image from "next/image"
@@ -9,9 +7,7 @@ import Link from "next/link"
 
 export default function ProjectsPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -234,7 +230,6 @@ export default function ProjectsPage() {
         body="Let's collaborate to bring your innovative cybersecurity or AI project to life"
         buttonText1="Start a Conversation"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

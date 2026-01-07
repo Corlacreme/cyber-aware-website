@@ -227,19 +227,6 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <Badge className="bg-purple-100 text-purple-700 mb-6">
-                Featured Innovation
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Project */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
               <Badge className="bg-purple-100 text-purple-600 mb-6">
                 Featured Innovation
               </Badge>
@@ -310,7 +297,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 items-center opacity-60">
             <Link
-                    href="https://www.linkedin.com/company/cisco/" target="_blank" rel="noopener noreferrer"
+                    href="https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Cisco website"
                   >
             <div className="text-center">
@@ -325,7 +312,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/microsoft/" target="_blank" rel="noopener noreferrer"
+                    href="https://portal.startups.microsoft.com/signup" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Microsoft website"
                   >
             <div className="text-center">
@@ -340,7 +327,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/barclays-bank/" target="_blank" rel="noopener noreferrer"
+                    href="https://labs.uk.barclays" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Barclays website"
                   >
             <div className="text-center">
@@ -355,7 +342,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/cyblack/" target="_blank" rel="noopener noreferrer"
+                    href="https://cyblack.org" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the CyBlack website"
                   >
             <div className="text-center">
@@ -370,7 +357,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/plexal/" target="_blank" rel="noopener noreferrer"
+                    href="https://www.plexal.com" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Plexal website"
                   >
             <div className="text-center">

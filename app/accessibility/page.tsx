@@ -1,13 +1,9 @@
-import Navigation from "@/src/components/Navigation"
-import Footer from "@/src/components/Footer"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { CheckCircle } from "lucide-react"
 
 export default function AccessibilityPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       <section className="pt-24 pb-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-6">Accessibility Statement</h1>
@@ -81,8 +77,6 @@ export default function AccessibilityPage() {
           </Card>
         </div>
       </section>
-
-      <Footer />
-    </main>
+    </div>
   )
 }
