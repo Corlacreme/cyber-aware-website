@@ -11,6 +11,14 @@ export interface TrendData {
   reportingChannels: string[];
 }
 
+export interface LiveThreat {
+  id: string;
+  type: string;
+  target: string;
+  time: string;
+  severity: "Critical" | "High" | "Medium" | "Low";
+}
+
 export const cybercrimeData: Record<string, TrendData> = {
   benefits: {
     category: "Benefits & Social Security",
@@ -389,3 +397,43 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
 }
+
+export const fetchLiveThreats = async (): Promise<LiveThreat[]> => {
+  // In a production environment, this would fetch from a real threat intelligence API
+  // const response = await fetch('https://api.cyberaware.com/v1/threats/live');
+  // return response.json();
+
+  // Simulating network latency and dynamic data retrieval
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+
+  return [
+    {
+      id: '1',
+      type: 'Phishing Campaign',
+      target: 'Banking Credentials',
+      time: '2m ago',
+      severity: 'High',
+    },
+    {
+      id: '2',
+      type: 'Ransomware Variant',
+      target: 'Healthcare Systems',
+      time: '15m ago',
+      severity: 'Critical',
+    },
+    {
+      id: '3',
+      type: 'Data Leak',
+      target: 'Social Media API',
+      time: '1h ago',
+      severity: 'Medium',
+    },
+    {
+      id: '4',
+      type: 'Zero-Day Exploit',
+      target: 'Cloud Infrastructure',
+      time: '2h ago',
+      severity: 'Critical',
+    },
+  ];
+};

@@ -1,4 +1,5 @@
-import { createOpenRouter } from '@ai-sdk/openrouter';
+import { createOpenRouter } from '@openrouter/ai-sdk-provider';
+import { generateText, streamText } from 'ai';
 import { z } from 'zod';
 
 /**
@@ -26,7 +27,7 @@ export type LLMConfig = z.infer<typeof LLMConfigSchema>;
 // Default configuration
 const defaultConfig: LLMConfig = {
   apiKey: process.env.OPENROUTER_API_KEY || '',
-  baseURL: process.env.OPENROUTER_BASE_URL,
+  baseURL: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
   model: process.env.OPEN_ROUTER_MODEL || 'allenai/olmo-3-32b-think:free',
   maxTokens: 4000,
   temperature: 0.7,
@@ -56,8 +57,6 @@ function createOpenRouterClient(config: LLMConfig): any {
   const openrouter = createOpenRouter({
     apiKey: config.apiKey,
     baseURL: config.baseURL,
-    timeout: config.timeout,
-    maxRetries: config.retryAttempts
   });
   
   return openrouter;
@@ -97,29 +96,24 @@ export class LLMService {
   ): Promise<string> {
     try {
       const sanitizedPrompt = sanitizePrompt(prompt);
-      const response = await this.client.chat.completions.create({
-        model: options?.model || this.config.model,
+      const { text } = await generateText({
+        model: this.client(options?.model || this.config.model),
         messages: [
-          ...(options?.systemPrompt ? [{ 
-            role: 'system' as const, 
-            content: options.systemPrompt 
+          ...(options?.systemPrompt ? [{
+            role: 'system' as const,
+            content: options.systemPrompt
           }] : []),
           {
             role: 'user' as const,
             content: sanitizedPrompt
           }
         ],
-        max_tokens: options?.maxTokens || this.config.maxTokens,
         temperature: options?.temperature ?? this.config.temperature,
-        stream: false
+        maxRetries: this.config.retryAttempts,
+        abortSignal: AbortSignal.timeout(this.config.timeout),
       });
 
-      const content = response.choices[0]?.message?.content;
-      if (!content) {
-        throw new Error('No content received from LLM');
-      }
-
-      return content;
+      return text;
     } catch (error) {
       console.error('LLM generation error:', error);
       throw new Error(`Failed to generate text: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -135,27 +129,26 @@ export class LLMService {
   ): Promise<string> {
     try {
       const sanitizedPrompt = sanitizePrompt(prompt);
-      const stream = await this.client.chat.completions.create({
-        model: options?.model || this.config.model,
+      const { textStream } = await streamText({
+        model: this.client(options?.model || this.config.model),
         messages: [
-          ...(options?.systemPrompt ? [{ 
-            role: 'system' as const, 
-            content: options.systemPrompt 
+          ...(options?.systemPrompt ? [{
+            role: 'system' as const,
+            content: options.systemPrompt
           }] : []),
           {
             role: 'user' as const,
             content: sanitizedPrompt
           }
         ],
-        max_tokens: options?.maxTokens || this.config.maxTokens,
         temperature: options?.temperature ?? this.config.temperature,
-        stream: true
+        maxRetries: this.config.retryAttempts,
+        abortSignal: AbortSignal.timeout(this.config.timeout),
       });
 
       let fullContent = '';
       
-      for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content || '';
+      for await (const content of textStream) {
         fullContent += content;
         
         if (options?.onToken && content) {
@@ -178,10 +171,8 @@ export class LLMService {
    * Get current configuration (without sensitive data)
    */
   getConfig(): Omit<LLMConfig, 'apiKey'> {
-    return {
-      ...this.config,
-      apiKey: '***' // Hide API key for security
-    };
+    const { apiKey, ...configWithoutKey } = this.config;
+    return configWithoutKey;
   }
 
   /**

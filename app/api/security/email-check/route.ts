@@ -446,7 +446,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
   const aiAnalysis = await llmService.generateText(prompt, {
     systemPrompt: "You are a fraud prevention expert providing comprehensive risk analysis. Focus on practical, actionable advice for fraud prevention.",
-    model: "allenai/olmo-3-32b-think:free",
+    model: process.env.OPEN_ROUTER_MODEL || "google/gemma-3n-e2b-it:free",
     maxTokens: 1200,
     temperature: 0.7
   })
@@ -486,7 +486,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     nextReviewDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(), // 90 days
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPEN_ROUTER_MODEL || "google/gemma-3n-e2b-it:free",
       cacheEnabled: true
     }
   })

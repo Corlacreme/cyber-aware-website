@@ -499,3 +499,32 @@ export class PerformanceMonitor {
     }
   }
 }
+
+/**
+ * Error handling utilities
+ * Provides standardized error logging and formatting
+ */
+export const errorManager = {
+  handleError(error: unknown, context: string): void {
+    console.error(`[${context}] Error:`, error);
+  },
+  
+  formatError(error: unknown): { message: string } {
+    if (error instanceof Error) {
+      return { message: error.message };
+    }
+    return { message: "An unexpected error occurred" };
+  }
+};
+
+export async function withErrorHandling<T>(
+  fn: () => Promise<T>,
+  context: string
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    errorManager.handleError(error, context);
+    throw error;
+  }
+}

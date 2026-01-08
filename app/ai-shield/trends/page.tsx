@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
-import { Button } from "@/src/components/ui/button";
 import { Badge } from "@/src/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 import { Alert, AlertDescription } from "@/src/components/ui/alert";
@@ -201,16 +200,6 @@ export default function CybercrimeTrends() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <TrendsHeader />
         <CategoryTabs selectedCategory={selectedCategory} onValueChange={setSelectedCategory} />
-        <div className="text-center mt-8">
-            <Button
-              onClick={() => (window.location.href = "/ai-shield")}
-              variant="outline"
-              className="border-white/20 text-white hover:bg-white/10 bg-transparent"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Security Check
-            </Button>
-        </div>
       </div>
     </div>
   );
