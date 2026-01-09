@@ -182,3 +182,43 @@ export interface TrendData {
   realExamples: string[];
   reportingChannels: string[];
 }
+
+/**
+ * Represents a chat message with enhanced metadata for the chatbot system.
+ * 
+ * @interface ChatbotMessage
+ * @property {string} id - Unique identifier for the message
+ * @property {"user" | "bot"} type - Type of message (user input or bot response)
+ * @property {string} content - The message content
+ * @property {Date} timestamp - When the message was created
+ * @property {string} [riskLevel] - Risk level assessment (low, medium, high, critical)
+ * @property {string[]} [recommendations] - Security recommendations related to the message
+ * @property {MessageMetadata} [metadata] - Additional metadata for chatbot responses
+ */
+export interface ChatbotMessage {
+  id: string;
+  type: "user" | "bot";
+  content: string;
+  timestamp: Date;
+  riskLevel?: string;
+  recommendations?: string[];
+  metadata?: MessageMetadata;
+}
+
+/**
+ * Represents metadata for chatbot messages with response mechanism and quality information.
+ * 
+ * @interface MessageMetadata
+ * @property {string} [responseMechanism] - The mechanism used to generate the response (cache, eliza, mock, llm)
+ * @property {number} [qualityScore] - Quality score of the response (0-100)
+ * @property {number} [educationalValue] - Educational value of the response (0-100)
+ * @property {number} [responseTime] - Response time in milliseconds
+ * @property {number} [userSatisfaction] - User satisfaction score (0-100)
+ */
+export interface MessageMetadata {
+  responseMechanism?: string;
+  qualityScore?: number;
+  educationalValue?: number;
+  responseTime?: number;
+  userSatisfaction?: number;
+}

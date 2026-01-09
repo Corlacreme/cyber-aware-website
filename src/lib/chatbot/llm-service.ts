@@ -1,5 +1,6 @@
 // src/lib/llm-service.ts
 import { llmService } from "./llm-config";
+import { MockResponseGenerator } from "./mock-responses";
 import type {
   SecurityProfile,
   PersonalizedThreatModel,
@@ -447,19 +448,7 @@ Focus on enabling two-factor authentication and using unique passwords to improv
   }
 
   private generateFallbackBreachAnalysis(results: ComprehensiveBreachResult): string {
-    return `COMPREHENSIVE BREACH ANALYSIS
-
-Your email has been checked against 15+ billion records from major breach databases.
-
-FINDINGS:
-• Total exposures: ${results.totalExposures}
-• Risk score: ${results.riskScore}/100
-• Databases with findings: ${results.breachDatabases.filter((db: any) => db.found).length}
-• Data types exposed: ${results.dataTypesExposed.join(", ")}
-
-${results.totalExposures > 0 ? "IMMEDIATE ACTION REQUIRED" : "GOOD NEWS - NO MAJOR EXPOSURES FOUND"}
-
-This comprehensive check covers the largest breach databases including HaveIBeenPwned, DeHashed, LeakCheck, and dark web sources.`;
+    return MockResponseGenerator.generateBreachAnalysis(results);
   }
 }
 

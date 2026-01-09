@@ -1,9 +1,9 @@
 /**
  * CyberAware Interfaces Module
- * 
+ *
  * This module exports all TypeScript interfaces used throughout the CyberAware application.
  * Interfaces are organized by functionality to maintain clarity and ease of maintenance.
- * 
+ *
  * @module interfaces
  */
 
@@ -22,3 +22,6 @@ export * from './performance';
 
 // Utility Interfaces
 export * from './utils';
+
+// Chatbot Interfaces
+export * from './chatbot';

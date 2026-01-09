@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { llmService } from "@/src/lib/llm-config"
+import { llmOptimizer } from "@/src/lib/chatbot/llm-service"
 import { llmCache } from "@/src/lib/cache"
+import { MockResponseGenerator } from "@/src/lib/chatbot/mock-responses"
 
 interface BreachDatabase {
   name: string
@@ -187,12 +188,126 @@ const breachDatabases: BreachDatabase[] = [
     },
   },
   {
+    name: "XposedOrNot",
+    description: "Open-source breach database aggregator",
+    recordCount: "10,000,000,000+",
+    checkFunction: async (email: string) => {
+      try {
+        const response = await fetch(`https://api.xposedornot.com/v1/check-email/${encodeURIComponent(email)}`)
+
+        if (response.status === 404) return []
+
+        if (response.ok) {
+          const data = await response.json()
+          if (data.Breaches && Array.isArray(data.Breaches)) {
+            return data.Breaches.map((b: string[]) => ({
+              Name: b[0],
+              DataClasses: b[2] ? b[2].split(",").map((s) => s.trim()) : [],
+              BreachDate: b[3],
+              Description: b[4],
+            }))
+          }
+        }
+        return []
+      } catch (error) {
+        console.error("XposedOrNot error:", error)
+        return []
+      }
+    },
+  },
+  {
+    name: "Hudson Rock",
+    description: "Checks for compromises in malware stealer logs",
+    recordCount: "Unknown",
+    checkFunction: async (email: string) => {
+      try {
+        const response = await fetch(
+          `https://cavalier.hudsonrock.com/api/json/v2/osint/check-email?email=${encodeURIComponent(email)}`,
+          { headers: { "User-Agent": "CyberAware-Security-Check" } }
+        )
+
+        if (response.ok) {
+          const data = await response.json()
+          if (data.stealers && Array.isArray(data.stealers) && data.stealers.length > 0) {
+            return data.stealers.map((s: any) => ({
+              Name: "Stealer Log Infection",
+              DataClasses: [
+                `Computer: ${s.computer_name}`,
+                `OS: ${s.operating_system}`,
+                `Malware: ${s.malware_path}`,
+              ],
+              BreachDate: s.date_compromised,
+              Description:
+                "Email found in malware stealer logs (e.g. RedLine, Raccoon). This indicates a device infection.",
+            }))
+          }
+        }
+        return []
+      } catch (error) {
+        console.error("Hudson Rock error:", error)
+        return []
+      }
+    },
+  },
+  {
+    name: "EmailRep.io",
+    description: "Email reputation and breach status",
+    recordCount: "Unknown",
+    checkFunction: async (email: string) => {
+      try {
+        const response = await fetch(`https://emailrep.io/${encodeURIComponent(email)}`, {
+          headers: { "User-Agent": "CyberAware-Security-Check" },
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          if (data.details && data.details.credentials_leaked) {
+            return [
+              {
+                Name: "EmailRep Reputation Check",
+                DataClasses: ["Credentials Leaked"],
+                BreachDate: new Date().toISOString(),
+                Description: "EmailRep.io indicates this email has leaked credentials in known breaches.",
+              },
+            ]
+          }
+        }
+        return []
+      } catch (error) {
+        console.error("EmailRep error:", error)
+        return []
+      }
+    },
+  },
+  {
     name: "WeLeakInfo",
     description: "8+ billion records from various breaches",
     recordCount: "8,000,000,000+",
     checkFunction: async (email: string) => {
-      // TODO: Implement live API call to WeLeakInfo
-      return []
+      try {
+        if (!process.env.WELEAKINFO_API_KEY) return []
+
+        const response = await fetch("https://api.weleakinfo.to/search", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.WELEAKINFO_API_KEY}`,
+          },
+          body: JSON.stringify({
+            type: "email",
+            query: email,
+          }),
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return data.result || []
+        }
+        return []
+      } catch (error) {
+        console.error("WeLeakInfo error:", error)
+        return []
+      }
     },
   },
   {
@@ -200,17 +315,28 @@ const breachDatabases: BreachDatabase[] = [
     description: "5+ billion records compilation",
     recordCount: "5,000,000,000+",
     checkFunction: async (email: string) => {
-      // TODO: Implement live API call to BreachDirectory
-      return []
-    },
-  },
-  {
-    name: "Vigilante.pw",
-    description: "3+ billion records from Troy Hunt",
-    recordCount: "3,000,000,000+",
-    checkFunction: async (email: string) => {
-      // This is a conceptual source, not a direct API. HIBP covers this.
-      return []
+      try {
+        if (!process.env.BREACH_DIRECTORY_API_KEY) return []
+
+        const response = await fetch(
+          `https://breachdirectory.p.rapidapi.com/?func=auto&term=${encodeURIComponent(email)}`,
+          {
+            headers: {
+              "X-RapidAPI-Key": process.env.BREACH_DIRECTORY_API_KEY,
+              "X-RapidAPI-Host": "breachdirectory.p.rapidapi.com",
+            },
+          },
+        )
+
+        if (response.ok) {
+          const data = await response.json()
+          return data.result || []
+        }
+        return []
+      } catch (error) {
+        console.error("BreachDirectory error:", error)
+        return []
+      }
     },
   },
   {
@@ -218,8 +344,22 @@ const breachDatabases: BreachDatabase[] = [
     description: "1.4+ billion records",
     recordCount: "1,400,000,000+",
     checkFunction: async (email: string) => {
-      // TODO: Implement live API call to GhostProject
-      return []
+      try {
+        if (!process.env.GHOSTPROJECT_API_KEY) return []
+
+        const response = await fetch(
+          `https://ghostproject.fr/api?email=${encodeURIComponent(email)}&key=${process.env.GHOSTPROJECT_API_KEY}`,
+        )
+
+        if (response.ok) {
+          const data = await response.json()
+          return data.result ? [{ Name: "GhostProject Database", Description: "Record found in GhostProject database" }] : []
+        }
+        return []
+      } catch (error) {
+        console.error("GhostProject error:", error)
+        return []
+      }
     },
   },
   {
@@ -227,8 +367,22 @@ const breachDatabases: BreachDatabase[] = [
     description: "1+ billion records from Russian sources",
     recordCount: "1,000,000,000+",
     checkFunction: async (email: string) => {
-      // TODO: Implement live API call to AntiPublic
-      return []
+      try {
+        if (!process.env.ANTIPUBLIC_API_KEY) return []
+
+        const response = await fetch(
+          `https://antipublic.one/api/check?email=${encodeURIComponent(email)}&key=${process.env.ANTIPUBLIC_API_KEY}`,
+        )
+
+        if (response.ok) {
+          const data = await response.json()
+          return data.found ? [{ Name: "AntiPublic Combo List", Description: "Email found in AntiPublic combo list" }] : []
+        }
+        return []
+      } catch (error) {
+        console.error("AntiPublic error:", error)
+        return []
+      }
     },
   },
 ]
@@ -326,80 +480,20 @@ export async function performComprehensiveBreachCheck(email: string): Promise<Co
   )
 
   // Generate recommendations
-  results.recommendations = generateBreachRecommendations(results)
+  results.recommendations = MockResponseGenerator.generateBreachRecommendations(results)
 
   return results
 }
 
-function generateBreachRecommendations(results: ComprehensiveBreachResult): string[] {
-  const recommendations = []
-
-  if (results.totalExposures === 0) {
-    recommendations.push("✅ Excellent! No exposures found across 15+ billion records")
-    recommendations.push("Continue practicing good password hygiene")
-    recommendations.push("Enable 2FA on all important accounts")
-    recommendations.push("Use a password manager")
-    recommendations.push("Monitor your accounts regularly")
-  } else {
-    recommendations.push(`🚨 URGENT: ${results.totalExposures} exposures found across multiple databases`)
-    recommendations.push("🔐 Change ALL passwords associated with this email immediately")
-    recommendations.push("🛡️ Enable two-factor authentication on every account")
-
-    if (results.sensitiveDataExposed) {
-      recommendations.push("⚠️ CRITICAL: Sensitive data exposed - consider credit monitoring")
-      recommendations.push("🏦 Contact your bank about potential identity theft")
-      recommendations.push("🔒 Consider freezing your credit reports")
+function calculateTotalRecords(): string {
+  let total = 0
+  for (const db of breachDatabases) {
+    const countStr = db.recordCount.replace(/[^0-9]/g, "")
+    if (countStr) {
+      total += parseInt(countStr, 10)
     }
-
-    if (results.dataTypesExposed.includes("Passwords") || results.dataTypesExposed.includes("password")) {
-      recommendations.push("🔑 Your passwords were exposed - assume they're compromised")
-    }
-
-    if (results.dataTypesExposed.includes("Phone numbers") || results.dataTypesExposed.includes("phone")) {
-      recommendations.push("📱 Your phone number was exposed - beware of SMS phishing")
-    }
-
-    recommendations.push("🔍 Use a password manager to generate unique passwords")
-    recommendations.push("📧 Consider using email aliases for different services")
-    recommendations.push("🚨 Set up account alerts for suspicious activity")
-    recommendations.push("💰 Monitor financial accounts more frequently")
-    recommendations.push("🎯 Be extra vigilant against targeted phishing attacks")
   }
-
-  return recommendations
-}
-
-function createAIPrompt(
-  email: string,
-  breachSummary: string,
-  riskLevel: string,
-  allResults: any
-): string {
-  const detailedBreaches = allResults.breachDatabases.filter((db: any) => db.found).flatMap((db: any) => db.details).slice(0, 3);
-
-  return `
-    Comprehensive email security assessment for ${email}:
-
-    BREACH ANALYSIS SUMMARY:
-    ${breachSummary}
-    Risk Level: ${riskLevel}
-    Sources Checked: ${allResults.breachDatabases.length}
-
-    DETAILED FINDINGS:
-    Breaches: ${JSON.stringify(detailedBreaches, null, 2)}
-    Total Exposures: ${allResults.totalExposures}
-
-    Provide a comprehensive, conversational explanation that includes:
-    1. Overall security assessment and what the findings mean
-    2. Specific risks based on the types of data exposed
-    3. Immediate actions needed based on the severity
-    4. Why this comprehensive check across multiple sources matters
-    5. How this affects their overall digital security posture
-
-    Then ask for their full name to continue with social media security analysis.
-
-    Keep the tone professional but approachable, like a security consultant providing a thorough briefing.
-  `;
+  return total.toLocaleString() + "+"
 }
 
 function buildSuccessResponse(email: string, results: ComprehensiveBreachResult, aiAnalysis: string) {
@@ -407,7 +501,7 @@ function buildSuccessResponse(email: string, results: ComprehensiveBreachResult,
     message: aiAnalysis,
     results,
     summary: {
-      totalRecordsChecked: "15,000,000,000+",
+      totalRecordsChecked: calculateTotalRecords(),
       databasesChecked: results.breachDatabases.length,
       exposuresFound: results.totalExposures,
       riskLevel:
@@ -424,7 +518,7 @@ function buildSuccessResponse(email: string, results: ComprehensiveBreachResult,
   const cacheKey = `comprehensive-breach-check:${email}:${results.totalExposures}`;
   llmCache.set(cacheKey, responseData, { customTTL: 600000 }); // 10 minutes
 
-  return NextResponse.json({ ...responseData, metadata: { cacheKey, modelUsed: "allenai/olmo-3-32b-think:free", cacheEnabled: true } });
+  return NextResponse.json({ ...responseData, metadata: { cacheKey, modelUsed: process.env.OPEN_ROUTER_MODEL, cacheEnabled: true } });
 }
 
 /**
@@ -446,44 +540,8 @@ export const POST = async (request: NextRequest) => {
     console.log(`📧 Processing email: ${email}`)
     const results = await performComprehensiveBreachCheck(email)
 
-    const breachSummary = `Found ${results.totalExposures} total exposures across ${results.breachDatabases.filter(db => db.found).length} databases.`;
-    const prompt = createAIPrompt(email, breachSummary, results.riskScore > 50 ? 'high' : 'low', results);
-
     console.log("🤖 Generating AI analysis...")
-    // For testing purposes, use a mock response if LLM fails
-    let aiAnalysis: string;
-    try {
-      aiAnalysis = await llmService.generateText(prompt, {
-        systemPrompt: "You are a cybersecurity expert analyzing comprehensive breach data across 15+ billion records. Provide detailed, actionable analysis.",
-        model: process.env.OPEN_ROUTER_MODEL || "google/gemma-3n-e2b-it:free",
-        maxTokens: 1200,
-        temperature: 0.7
-      });
-    } catch (llmError) {
-      console.warn('LLM service failed, using mock response:', llmError);
-      aiAnalysis = `🛡️ **Security Assessment Complete**
-  
-  Based on our comprehensive scan of 15+ billion records across multiple breach databases, here's your security analysis:
-  
-  **📊 Summary:**
-  - **Email:** ${email}
-  - **Total Exposures:** ${results.totalExposures}
-  - **Risk Level:** ${results.riskScore > 50 ? 'HIGH' : 'LOW'}
-  - **Databases Checked:** ${results.breachDatabases.length}
-  
-  **🔍 Key Findings:**
-  ${results.totalExposures > 0 ?
-    `⚠️ **CRITICAL:** ${results.totalExposures} data exposures found across ${results.breachDatabases.filter(db => db.found).length} databases.
-     🚨 **IMMEDIATE ACTION REQUIRED:** Change all passwords associated with this email address.` :
-    `✅ **EXCELLENT:** No exposures found across 15+ billion records.
-     🛡️ Your email appears secure from known data breaches.`}
-  
-  **📋 Recommendations:**
-  ${results.recommendations.map(rec => `• ${rec}`).join('\n')}
-  
-  **💡 Next Steps:**
-  To complete your security assessment and get personalized recommendations for social media security, please provide your full name.`;
-    }
+    const aiAnalysis = await llmOptimizer.generateBreachAnalysis(results as any);
 
     console.log("✅ AI analysis completed successfully")
     return buildSuccessResponse(email, results, aiAnalysis);

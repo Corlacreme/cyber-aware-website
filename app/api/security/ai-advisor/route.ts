@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { llmService } from "@/src/lib/llm-config"
+import { llmService } from "@/src/lib/chatbot/llm-config"
 import { llmCache } from "@/src/lib/cache"
 import { aggregateUserData } from "@/src/lib/data-aggregator"
 import { SecurityCalculator, DataValidator, errorManager, withErrorHandling } from "@/src/lib/security-utils"

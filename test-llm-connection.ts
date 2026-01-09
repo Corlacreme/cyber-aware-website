@@ -1,5 +1,5 @@
 // Test script to validate LLM connection and environment variables
-import { llmService } from './src/lib/llm-config';
+import { llmService } from './src/lib/chatbot/llm-config';
 
 async function testLLMConnection() {
   console.log('🧪 Testing LLM Service Connection...');
