@@ -2,10 +2,8 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import Image from 'next/image';
 import Calendar from 'react-calendar';
 import Modal from 'react-modal';
-import { EventCard } from '@/src/components/cards';
 import { events as importedEventsData } from '@/src/lib/data';
 
 // Define the Event structure
@@ -25,6 +23,34 @@ type CalendarValue = ValuePiece | ValuePiece[]; // This resolves to: Date | null
 
 // Type assertion for the imported events data
 const events: EventData[] = importedEventsData as EventData[];
+
+// Local EventCard to avoid next/image configuration issues with external images
+const SafeEventCard = ({ title, description, date, time, location, imageSrc, ...props }: any) => (
+    <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow h-full flex flex-col" {...props}>
+        <div className="relative h-48 w-full">
+            <img
+                src={imageSrc}
+                alt={title}
+                className="w-full h-full object-cover"
+            />
+        </div>
+        <div className="p-6 flex-grow flex flex-col">
+            <h3 className="text-xl font-bold text-gray-900 mb-2">{title}</h3>
+            <p className="text-gray-600 mb-4 line-clamp-2 flex-grow">{description}</p>
+            <div className="space-y-2 text-sm text-gray-500 mt-auto">
+                <div className="flex items-center">
+                    <span className="font-medium mr-2">Date:</span> {date}
+                </div>
+                <div className="flex items-center">
+                    <span className="font-medium mr-2">Time:</span> {time}
+                </div>
+                <div className="flex items-center">
+                    <span className="font-medium mr-2">Location:</span> {location}
+                </div>
+            </div>
+        </div>
+    </div>
+);
 
 // Helper functions
 const sortEventsByDate = (eventsToSort: EventData[], ascending: boolean): EventData[] => {
@@ -64,13 +90,12 @@ const getFavoriteEvents = (allEvents: EventData[]): EventData[] => {
 };
 
 const getImage = (title: string): string => {
-    // Explicitly type imageMap to allow string indexing
-    const imageMap: { [key: string]: string | undefined } = {
-        'Cybersecurity Workshop': '/images/event-cybersecurity.jpg',
-        'Data Privacy Seminar': '/images/event-privacy.jpg',
-        'Phishing Awareness Training': '/images/event-phishing.jpg',
+    const imageMap: { [key: string]: string } = {
+        'Cybersecurity Workshop': 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=1000',
+        'Data Privacy Seminar': 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&q=80&w=1000',
+        'Phishing Awareness Training': 'https://images.unsplash.com/photo-1558494949-ef526b0042a0?auto=format&fit=crop&q=80&w=1000',
     };
-    return imageMap[title] || '/images/placeholder.jpg'; // Handles undefined if title is not a key
+    return imageMap[title] || 'https://images.unsplash.com/photo-1510511459019-5dda7724fd87?auto=format&fit=crop&q=80&w=1000';
 };
 
 const getEventsForDateOrLater = (allEvents: EventData[], selectedDate: Date): EventData[] => {
@@ -192,13 +217,12 @@ export default function EventsPage() {
                         </p>
                     </div>
                     <div className="md:col-span-1" data-oid="9cd8x:_">
-                        <Image
-                            src="/images/events-hero.png"
+                        <img
+                            src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&q=80&w=1000"
                             alt="Upcoming Events"
                             width={600}
                             height={400}
-                            className="rounded-xl shadow-lg"
-                            priority
+                            className="rounded-xl shadow-lg object-cover"
                             data-oid="f.9x03y"
                         />
                     </div>
@@ -226,7 +250,7 @@ export default function EventsPage() {
                             data-oid="fb9pp4y"
                         >
                             {paginatedFavoriteEvents.map((event, index) => (
-                                <EventCard
+                                <SafeEventCard
                                     key={index}
                                     title={event.title}
                                     description={event.description}
@@ -355,7 +379,7 @@ export default function EventsPage() {
                             data-oid="t1cvkzo"
                         >
                             {paginatedPastEvents.map((event, index) => (
-                                <EventCard
+                                <SafeEventCard
                                     key={index}
                                     title={event.title}
                                     description={event.description}
@@ -393,7 +417,7 @@ export default function EventsPage() {
                 data-oid="mb-jsi_"
             >
                 {selectedEvent && (
-                    <EventCard
+                    <SafeEventCard
                         title={selectedEvent.title}
                         description={selectedEvent.description}
                         date={selectedEvent.date}

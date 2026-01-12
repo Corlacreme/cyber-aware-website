@@ -1,15 +1,91 @@
 // src/lib/data/news-sources.ts
 
-import { NewsSource } from '@/src/lib/interfaces/community';
+export interface NewsSource {
+  id: string;
+  name: string;
+  url: string;
+  category: string;
+  priority: number;
+  active: boolean;
+  type?: 'news' | 'blog';
+}
 
 export const newsSources: NewsSource[] = [
-  // Security-Focused Sources
+  // UK & British Sources
   {
-    id: 'krebs-on-security',
-    name: 'Krebs on Security',
-    url: 'https://krebsonsecurity.com/feed/',
-    category: 'security',
+    id: 'ncsc-uk',
+    name: 'NCSC (UK)',
+    url: 'https://www.ncsc.gov.uk/feed/all',
+    category: 'government',
     priority: 10,
+    active: true
+  },
+  {
+    id: 'the-register',
+    name: 'The Register',
+    url: 'https://www.theregister.com/security/headlines.atom',
+    category: 'tech',
+    priority: 9,
+    active: true
+  },
+  {
+    id: 'computer-weekly',
+    name: 'Computer Weekly',
+    url: 'https://www.computerweekly.com/rss/All-Computer-Weekly-content.xml',
+    category: 'tech',
+    priority: 8,
+    active: true
+  },
+  {
+    id: 'bbc-technology',
+    name: 'BBC Technology',
+    url: 'http://feeds.bbci.co.uk/news/technology/rss.xml',
+    category: 'general',
+    priority: 9,
+    active: true
+  },
+  {
+    id: 'sc-media-uk',
+    name: 'SC Media UK',
+    url: 'https://www.scmagazineuk.com/rss',
+    category: 'security',
+    priority: 7,
+    active: true
+  },
+
+  // European Sources
+  {
+    id: 'enisa-europe',
+    name: 'ENISA (EU)',
+    url: 'https://www.enisa.europa.eu/news/rss',
+    category: 'government',
+    priority: 8,
+    active: true
+  },
+  {
+    id: 'europol',
+    name: 'Europol News',
+    url: 'https://www.europol.europa.eu/rss.xml',
+    category: 'government',
+    priority: 7,
+    active: true
+  },
+  {
+    id: 'infosecurity-magazine',
+    name: 'InfoSecurity Magazine',
+    url: 'https://www.infosecurity-magazine.com/rss/news/',
+    category: 'security',
+    priority: 8,
+    active: true
+  },
+
+  // Global & International Sources
+  {
+    id: 'bleeping-computer',
+    name: 'Bleeping Computer',
+    url: 'https://www.bleepingcomputer.com/feed/',
+    category: 'security',
+    priority: 9,
     active: true
   },
   {
@@ -21,12 +97,29 @@ export const newsSources: NewsSource[] = [
     active: true
   },
   {
-    id: 'wired-security',
-    name: 'Wired Security',
-    url: 'https://www.wired.com/category/security/feed/',
+    id: 'dark-reading',
+    name: 'Dark Reading',
+    url: 'https://www.darkreading.com/rss.xml',
     category: 'security',
     priority: 8,
     active: true
+  },
+  {
+    id: 'hackread',
+    name: 'HackRead',
+    url: 'https://www.hackread.com/feed/',
+    category: 'security',
+    priority: 7,
+    active: true
+  },
+  {
+    id: 'krebs-on-security',
+    name: 'Krebs on Security',
+    url: 'https://krebsonsecurity.com/feed/',
+    category: 'security',
+    priority: 8,
+    active: true,
+    type: 'blog'
   },
   {
     id: 'schneier-on-security',
@@ -34,66 +127,15 @@ export const newsSources: NewsSource[] = [
     url: 'https://www.schneier.com/blog/atom.xml',
     category: 'security',
     priority: 7,
-    active: true
-  },
-
-  // Industry & Academic Sources
-  {
-    id: 'sans-internet-storm-center',
-    name: 'SANS Internet Storm Center',
-    url: 'https://isc.sans.edu/rssfeed.xml',
-    category: 'industry',
-    priority: 8,
-    active: true
+    active: true,
+    type: 'blog'
   },
   {
-    id: 'nist-cybersecurity-framework',
-    name: 'NIST Cybersecurity Framework',
-    url: 'https://www.nist.gov/blogs/cybersecurity/rss.xml',
-    category: 'academic',
+    id: 'wired-global',
+    name: 'Wired (Global)',
+    url: 'https://www.wired.com/feed/category/security/latest/rss',
+    category: 'tech',
     priority: 7,
-    active: true
-  },
-  {
-    id: 'cisa-alerts',
-    name: 'CISA Alerts',
-    url: 'https://www.cisa.gov/uscert/ncas/current-activity.xml',
-    category: 'industry',
-    priority: 9,
-    active: true
-  },
-  {
-    id: 'owasp-blog',
-    name: 'OWASP Blog',
-    url: 'https://owasp.org/feed.xml',
-    category: 'academic',
-    priority: 6,
-    active: true
-  },
-
-  // Tech News Sources
-  {
-    id: 'techcrunch-security',
-    name: 'TechCrunch Security',
-    url: 'http://feeds.feedburner.com/TechCrunch/security',
-    category: 'tech',
-    priority: 6,
-    active: true
-  },
-  {
-    id: 'ars-technica-security',
-    name: 'Ars Technica Security',
-    url: 'https://feeds.arstechnica.com/arstechnica/security',
-    category: 'tech',
-    priority: 6,
-    active: true
-  },
-  {
-    id: 'zdnet-security',
-    name: 'ZDNet Security',
-    url: 'https://www.zdnet.com/news/rss.xml',
-    category: 'tech',
-    priority: 5,
     active: true
   }
 ];

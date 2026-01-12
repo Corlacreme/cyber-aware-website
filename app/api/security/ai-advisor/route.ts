@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { llmService } from "@/src/lib/chatbot/llm-config"
 import { llmCache } from "@/src/lib/cache"
 import { aggregateUserData } from "@/src/lib/data-aggregator"
 import { SecurityCalculator, DataValidator, errorManager, withErrorHandling } from "@/src/lib/security-utils"
-import type { SecurityProfile, PersonalizedThreatModel, AIRecommendation } from "@/src/lib/interfaces"
+import type { SecurityProfile } from "@/src/lib/interfaces"
+import { 
+  getRandomTemplate,
+  ADVISOR_INTRO_TEMPLATES,
+  ADVISOR_SUMMARY_TEMPLATES,
+  ADVISOR_THREATS_TEMPLATES,
+  ADVISOR_RECOMMENDATIONS_TEMPLATES,
+  ADVISOR_OUTRO_TEMPLATES
+} from "@/src/lib/chatbot/chat-templates"
 
 /**
  * POST /api/security/ai-advisor
@@ -12,15 +19,22 @@ import type { SecurityProfile, PersonalizedThreatModel, AIRecommendation } from 
 export const POST = withErrorHandling(async (request: NextRequest) => {
   // Parse and validate request
   const userProfile = await request.json()
-  const { email, name } = userProfile;
+  const { email, name, breachData: providedBreachData, socialData: providedSocialData } = userProfile;
 
   // Validate input
   if (!email || !DataValidator.isValidEmail(email)) {
     throw errorManager.createValidationError("email", "Valid email is required")
   }
 
-  // 1. Aggregate all user data using the new central service
-  const { breachData, socialData, threatPersonas } = await aggregateUserData(userProfile);
+  // 1. Aggregate user data (use provided data or fetch if missing)
+  let breachData = providedBreachData;
+  let socialData = providedSocialData;
+
+  if (!breachData || !socialData) {
+    const aggregated = await aggregateUserData({ email, name });
+    if (!breachData) breachData = aggregated.breachData;
+    if (!socialData) socialData = aggregated.socialData;
+  }
 
   // Build security profile using optimized calculator
   const profile: SecurityProfile = {
@@ -35,42 +49,28 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   // Generate personalized threat model and recommendations
-  const threatModel = { primaryThreats: threatPersonas.map((p: any) => p.attackerType), attackScenarios: threatPersonas, riskFactors: threatPersonas.flatMap((p: any) => p.exploitableData.map((d: string) => ({ factor: d, severity: "high" }))) };
+  const threatModel = await SecurityCalculator.generatePersonalizedThreatModel(profile);
   const recommendations = await SecurityCalculator.generatePersonalizedRecommendations(profile, threatModel);
 
-  // Generate AI advice with new LLM service and caching
-  const prompt = `
-    As a cybersecurity expert, analyze this user's security profile and provide personalized AI security advice:
+  // Prepare data for templates
+  const riskLevel = profile.riskLevel.toUpperCase();
+  const vulnerabilities = profile.vulnerabilities.length > 0 ? profile.vulnerabilities.join(", ") : "None detected";
+  const strengths = profile.strengths.length > 0 ? profile.strengths.join(", ") : "None detected";
+  
+  const threatsList = threatModel.primaryThreats && threatModel.primaryThreats.length > 0 
+    ? threatModel.primaryThreats.map((t: any) => `• ${t}`).join("\n") 
+    : "• No specific threats identified based on current data.";
 
-    User Profile:
-    - Email: ${email}
-    - Name: ${name || "User"}
-    - Risk Level: ${profile.riskLevel}
-    - Threat Vectors: ${profile.threatVectors.join(", ")}
-    - Vulnerabilities: ${profile.vulnerabilities.join(", ")}
-    - Strengths: ${profile.strengths.join(", ")}
+  const recommendationsList = recommendations.slice(0, 3).map((r: any) => `• **${r.title}:** ${r.description}`).join("\n");
 
-    Threat Model:
-    - Primary Threats: ${threatModel.primaryThreats?.join(", ") || "None identified"}
-    - Risk Factors: ${threatModel.riskFactors?.map((f: any) => `${f.factor} (${f.severity})`).join(", ") || "None identified"}
+  // Generate AI advice using randomized templates
+  const intro = getRandomTemplate(ADVISOR_INTRO_TEMPLATES, {});
+  const summary = getRandomTemplate(ADVISOR_SUMMARY_TEMPLATES, { riskLevel, vulnerabilities, strengths });
+  const threats = getRandomTemplate(ADVISOR_THREATS_TEMPLATES, { threats: threatsList });
+  const recs = getRandomTemplate(ADVISOR_RECOMMENDATIONS_TEMPLATES, { recommendations: recommendationsList });
+  const outro = getRandomTemplate(ADVISOR_OUTRO_TEMPLATES, {});
 
-    Recommendations Needed:
-    ${recommendations.map((r: any) => `- ${r.title}: ${r.description}`).join("\n")}
-
-    Please provide:
-    1. Personalized security advice based on the threat model
-    2. Actionable steps to address vulnerabilities
-    3. AI-specific security recommendations
-    4. Educational resources and best practices
-    5. Timeline for implementing security improvements
-  `
-
-  const aiAdvice = await llmService.generateText(prompt, {
-    systemPrompt: "You are a cybersecurity expert specializing in AI security and personal protection. Provide clear, actionable advice.",
-    model: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
-    maxTokens: 1500,
-    temperature: 0.7
-  })
+  const aiAdvice = `${intro}\n\n${summary}\n\n${threats}\n\n${recs}\n\n${outro}`;
 
   // Calculate security score
   const securityScore = SecurityCalculator.calculateSecurityScore(profile)

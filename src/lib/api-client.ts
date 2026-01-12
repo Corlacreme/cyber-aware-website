@@ -30,10 +30,12 @@ export const apiClient = {
     return post<any>("/api/security/social-platforms-scan", { email, name });
   },
 
-  getAIAnalysis: (email: string, name: string) => {
+  getAIAnalysis: (email: string, name: string, breachData?: any, socialData?: any) => {
     return post<any>("/api/security/ai-advisor", {
       email,
       name,
+      breachData,
+      socialData,
     });
   },
 
@@ -50,11 +52,15 @@ export const apiClient = {
    * which now orchestrates data aggregation on the backend.
    */
   getFullAnalysis: async (email: string, name: string) => {
-    // The ai-advisor endpoint now handles the full data aggregation.
-    const aiAdvisorData = await apiClient.getAIAnalysis(email, name);
+    // Run scans in parallel to gather comprehensive data
+    const [socialData, breachData] = await Promise.all([
+      apiClient.scanSocialPlatforms(email, name),
+      apiClient.checkBreaches(email)
+    ]);
 
-    // The other data points can be returned if needed, but the main analysis
-    // is now consolidated in the aiAdvisorData.
-    return { aiAdvisorData };
+    // Pass the gathered data to the AI advisor for analysis
+    const aiAdvisorData = await apiClient.getAIAnalysis(email, name, breachData.results, socialData.results);
+
+    return { aiAdvisorData, socialData, breachData };
   }
 };

@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
-import { llmService } from "@/src/lib/chatbot/llm-config"
 import { llmCache } from "@/src/lib/cache"
 import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
+import { 
+  getRandomTemplate, 
+  VOICE_SECURITY_CHECK_TEMPLATES, 
+  VOICE_EMERGENCY_TEMPLATES, 
+  VOICE_ADVICE_TEMPLATES, 
+  VOICE_GENERAL_TEMPLATES 
+} from "@/src/lib/chatbot/chat-templates"
 
 interface VoiceQueryContext {
   query: string
@@ -91,115 +97,45 @@ async function analyzeVoiceQuery(query: string): Promise<{
 async function generateVoiceResponse(context: VoiceQueryContext): Promise<VoiceResponse> {
   const analysis = await analyzeVoiceQuery(context.query)
 
-  // Generate voice response using new LLM service with caching
-  const prompt = `
-    User voice query: "${context.query}"
+  let response = "";
+  const actionItems: string[] = [];
+  const followUpQuestions: string[] = [];
 
-    ${ 
-      context.userProfile
-        ? `User Profile:
-- Email: ${context.userProfile.email || "Not provided"}
-- Name: ${context.userProfile.name || "Not provided"}
-- Risk Level: ${context.userProfile.riskLevel || "Unknown"}
-- Recent Findings: ${JSON.stringify(context.userProfile.recentFindings || {})}`
-        : ""
-    }
-
-    ${ 
-      context.conversationHistory
-        ? `Previous conversation:
-${context.conversationHistory.join("\n")}`
-        : ""
-    }
-
-    Provide a helpful, conversational response that addresses their security concern. If they're asking about specific checks, guide them to use the main interface for detailed analysis. Focus on immediate, actionable advice they can understand and implement.
-
-    Structure your response for voice delivery with clear pauses and simple language.
-
-    Query Type: ${analysis.queryType}
-    Urgency: ${analysis.urgency}
-    Entities: ${analysis.entities.join(", ")}
-
-    Based on all the context, generate a JSON object with the following structure:
-    {
-      "response": "A conversational, helpful response to the user's query, optimized for voice.",
-      "followUpQuestions": ["A few relevant follow-up questions to keep the conversation going."],
-      "actionItems": ["A short list of clear, actionable steps the user should take."]
-    }
-  `
-
-  try {
-    const text = await llmService.generateText(prompt, {
-      systemPrompt: `You are an expert cybersecurity voice assistant. Provide clear, conversational responses optimized for voice interaction. Keep responses under 200 words, use simple language, and structure information in easily digestible chunks.
-
-Key guidelines:
-- Speak naturally and conversationally
-- Use pauses (indicated by periods) for clarity
-- Provide specific, actionable advice
-- Ask follow-up questions when appropriate
-- Escalate to human support for complex issues
-- Be reassuring but honest about risks
-
-Query Type: ${analysis.queryType}
-Urgency: ${analysis.urgency}
-Entities: ${analysis.entities.join(", ")}`,
-      model: "allenai/olmo-3-32b-think:free",
-      maxTokens: 800,
-      temperature: 0.7
-    })
-
-    const parsedResponse = JSON.parse(text);
-    const shouldEscalate = analysis.urgency === "critical" && analysis.queryType === "emergency"
-
-    return {
-      response: parsedResponse.response || "I'm sorry, I couldn't generate a response.",
-      followUpQuestions: parsedResponse.followUpQuestions || [],
-      actionItems: parsedResponse.actionItems || [],
-      shouldEscalate,
-      confidence: 0.9,
-    }
-  } catch (error) {
-    console.error("LLM voice response generation failed:", error)
-    return generateFallbackResponse(context)
-  }
-}
-
-function generateFallbackResponse(context: VoiceQueryContext): VoiceResponse {
-  const analysis = analyzeVoiceQuery(context.query)
-
-  let response = ""
-  const actionItems: string[] = []
-
+  // Select template based on query type
   switch (analysis.queryType) {
     case "security_check":
-      response =
-        "I can help you check your security. For a comprehensive email breach check, please use the main chat interface where I can scan your email against 15 billion records. For immediate concerns, make sure you're using unique passwords and have two-factor authentication enabled."
-      actionItems.push("Use main chat for detailed email breach check", "Enable 2FA on important accounts")
-      break
+      response = getRandomTemplate(VOICE_SECURITY_CHECK_TEMPLATES, {});
+      actionItems.push("Use main chat for detailed email breach check", "Enable 2FA on important accounts");
+      followUpQuestions.push("Would you like to know more about password security?", "Have you checked your email for breaches recently?");
+      break;
 
     case "emergency":
-      response =
-        "If you believe your accounts have been compromised, take immediate action. First, change your passwords starting with email and banking. Enable two-factor authentication. If this involves financial accounts, contact your bank immediately. For detailed help, use our main security assessment tool."
-      actionItems.push("Change passwords immediately", "Contact bank if financial accounts affected", "Enable 2FA")
-      break
+      response = getRandomTemplate(VOICE_EMERGENCY_TEMPLATES, {});
+      actionItems.push("Change passwords immediately", "Contact bank if financial accounts affected", "Enable 2FA");
+      followUpQuestions.push("Do you need help finding your bank's fraud hotline?", "Have you noticed any other suspicious activity?");
+      break;
 
     case "advice":
-      response =
-        "I'm here to help with your cybersecurity concerns. The most important steps are using unique passwords, enabling two-factor authentication, and being cautious of phishing attempts. For personalized advice based on your specific situation, please use the main chat interface."
-      actionItems.push("Use unique passwords", "Enable 2FA", "Be cautious of phishing")
-      break
+    case "explanation":
+      response = getRandomTemplate(VOICE_ADVICE_TEMPLATES, {});
+      actionItems.push("Use unique passwords", "Enable 2FA", "Be cautious of phishing");
+      followUpQuestions.push("What specific service are you concerned about?", "Do you use a password manager?");
+      break;
 
     default:
-      response =
-        "I'm your cybersecurity assistant. I can help you check for email breaches, analyze your social media privacy, and provide personalized security advice. What specific security concern would you like help with today?"
-      break
+      response = getRandomTemplate(VOICE_GENERAL_TEMPLATES, {});
+      followUpQuestions.push("How can I help you with your security today?", "Would you like to run a security scan?");
+      break;
   }
+
+  const shouldEscalate = analysis.urgency === "critical" && analysis.queryType === "emergency";
 
   return {
     response,
     actionItems,
-    shouldEscalate: analysis.urgency === "critical",
-    confidence: 0.7,
+    followUpQuestions,
+    shouldEscalate,
+    confidence: 0.9,
   }
 }
 

@@ -1,6 +1,6 @@
 // lib/data/index.ts
 export { testimonials } from './testimonials';
-export { resources } from './resources';
+export { resources } from './community-resources';
 export { socialMediaPosts } from './socialMediaPosts';
 export { events } from './events';
 export { features } from './features';

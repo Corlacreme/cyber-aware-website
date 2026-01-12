@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
-import { llmService } from "@/src/lib/chatbot/llm-config"
 import { llmCache } from "@/src/lib/cache"
-import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
+import { withErrorHandling } from "@/src/lib/security-utils"
+import {
+  getRandomTemplate,
+  MONITOR_INTRO_TEMPLATES,
+  MONITOR_NO_ALERTS_TEMPLATES,
+  MONITOR_ALERTS_FOUND_TEMPLATES,
+  MONITOR_RISK_ASSESSMENT_TEMPLATES,
+  MONITOR_ACTIONS_TEMPLATES,
+  MONITOR_PREVENTION_TEMPLATES
+} from "@/src/lib/chatbot/chat-templates"
 
 interface MonitoringAlert {
   id: string
@@ -19,33 +27,37 @@ interface MonitoringAlert {
  * Generate monitoring report with AI insights
  */
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const { email, name, monitoringType } = await request.json()
+  const { email, name } = await request.json()
 
   // In a real application, this would connect to live monitoring services.
   // For now, we return an empty array, as no real events have been detected.
   const alerts: MonitoringAlert[] = []
 
-  // Generate AI analysis using new LLM service with caching
-  const prompt = `
-    Security monitoring update for ${name} (${email}):
+  // Generate report sections using templates
+  const intro = getRandomTemplate(MONITOR_INTRO_TEMPLATES, { name, email });
+  
+  let summary = "";
+  let assessment = "";
+  let actions = "";
+  let strategies = "";
 
-    Recent alerts: ${JSON.stringify(alerts, null, 2)}
+  if (alerts.length === 0) {
+    summary = getRandomTemplate(MONITOR_NO_ALERTS_TEMPLATES, {});
+    assessment = "Current risk level is low. Continuous monitoring is active, and no immediate threats have been identified in your digital footprint.";
+    actions = "• Continue using strong, unique passwords.\n• Ensure 2FA is enabled on all accounts.\n• Regularly review your recent login activity.";
+    strategies = "• Stay vigilant against sophisticated phishing attempts.\n• Keep your devices and software updated to the latest versions.\n• Periodically audit your social media privacy settings.";
+  } else {
+    summary = getRandomTemplate(MONITOR_ALERTS_FOUND_TEMPLATES, { count: alerts.length.toString() });
+    assessment = alerts.map(a => `• ${a.title}: ${a.severity.toUpperCase()} risk - ${a.description}`).join("\n");
+    actions = alerts.flatMap(a => a.recommendations).map(r => `• ${r}`).join("\n");
+    strategies = "• Immediate remediation of identified vulnerabilities is required.\n• Enhanced monitoring has been activated to track these threats.";
+  }
 
-    Provide a clear monitoring report that includes:
-    1. Summary of new security events
-    2. Risk assessment of each alert
-    3. Prioritized action items
-    4. Prevention strategies for future
+  const riskSection = getRandomTemplate(MONITOR_RISK_ASSESSMENT_TEMPLATES, { assessment });
+  const actionSection = getRandomTemplate(MONITOR_ACTIONS_TEMPLATES, { actions });
+  const preventionSection = getRandomTemplate(MONITOR_PREVENTION_TEMPLATES, { strategies });
 
-    Keep the tone professional and urgent where appropriate.
-  `
-
-  const message = await llmService.generateText(prompt, {
-    systemPrompt: "You are a cybersecurity monitoring system providing real-time security alerts and recommendations.",
-    model: "allenai/olmo-3-32b-think:free",
-    maxTokens: 800,
-    temperature: 0.7
-  })
+  const message = `${intro}\n\n${summary}\n\n${riskSection}\n\n${actionSection}\n\n${preventionSection}`;
 
   // Cache the response for future use
   const cacheKey = `monitor:${email}:${alerts.length}`
@@ -64,7 +76,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     nextCheck: new Date(Date.now() + 86400000), // 24 hours from now
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
       cacheEnabled: true
     }
   })

@@ -3,7 +3,18 @@
 import { Badge } from '@/src/components/ui/badge';
 import { ExternalLink, Clock, Calendar } from 'lucide-react';
 import Image from 'next/image';
-import { NewsArticle } from '@/src/lib/interfaces/community';
+
+export interface NewsArticle {
+  url: string;
+  imageUrl?: string;
+  title: string;
+  description: string;
+  publishedAt: Date | string | number;
+  source: string;
+  category: string;
+  author?: string;
+  readTime?: number;
+}
 
 interface NewsCardProps {
   article: NewsArticle;

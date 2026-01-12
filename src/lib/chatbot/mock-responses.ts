@@ -2,72 +2,28 @@
 // Personalized mock response system based on user history
 
 import type { UserContext, ResponseResult, ResponseMechanism } from "@/lib/interfaces/chatbot";
+import { 
+  getRandomTemplate,
+  INTRO_TEMPLATES,
+  OUTRO_TEMPLATES,
+  CONTENT_TEMPLATES,
+  GENERIC_TEMPLATES,
+  BREACH_NO_EXPOSURES_TEMPLATES,
+  BREACH_EXPOSURES_FOUND_TEMPLATES,
+  BREACH_SENSITIVE_DATA_TEMPLATES,
+  BREACH_PASSWORD_TEMPLATES,
+  BREACH_PHONE_TEMPLATES,
+  SOCIAL_SCAN_INTRO_TEMPLATES, 
+  SOCIAL_SCAN_SUMMARY_TEMPLATES, 
+  SOCIAL_SCAN_RISK_TEMPLATES, 
+  SOCIAL_SCAN_FACTORS_TEMPLATES, 
+  SOCIAL_SCAN_OUTRO_TEMPLATES
+} from "./chat-templates";
 
 /**
  * Mock response generator for personalized responses based on user history
  */
 export class MockResponseGenerator {
-  private static readonly RESPONSE_TEMPLATES = {
-    beginner: {
-      password: [
-        "Based on your learning level, let me explain password security in simple terms. Strong passwords should be at least 12 characters long and include a mix of letters, numbers, and symbols. Think of it like creating a secret code that's hard for others to guess but easy for you to remember.",
-        "For beginners, the most important thing is to use different passwords for different accounts. This way, if one account gets compromised, your other accounts stay safe. A simple way to remember passwords is to use phrases you like and replace some letters with numbers or symbols.",
-        "Let's start with the basics: avoid using personal information like your name or birthdate in passwords. Instead, try using a sentence you can remember and turn it into a password by using the first letters and adding some numbers."
-      ],
-      phishing: [
-        "Phishing is when bad actors try to trick you into giving away personal information. For beginners, the key is to be suspicious of emails that ask for your password, bank details, or other sensitive information.",
-        "A simple rule to remember: legitimate companies will never ask for your password or sensitive information via email. If you get such an email, it's likely a phishing attempt.",
-        "To spot phishing emails, look for poor grammar, urgent language, and suspicious links. When in doubt, go directly to the company's website instead of clicking links in emails."
-      ],
-      malware: [
-        "Malware is malicious software that can harm your computer. For beginners, the best protection is to only download software from trusted sources and keep your antivirus software updated.",
-        "Think of malware like a computer virus. Just like you wash your hands to avoid getting sick, you should be careful about what you download and install on your computer.",
-        "If you notice your computer running slowly, showing strange pop-ups, or behaving oddly, it might have malware. The first step is to run a scan with your antivirus software."
-      ]
-    },
-    intermediate: {
-      password: [
-        "For intermediate users, I recommend using a password manager to generate and store unique, complex passwords for each account. This eliminates the need to remember multiple passwords while maintaining high security.",
-        "Consider implementing a password strategy that includes passphrases for important accounts and unique passwords for each service. Password managers can help automate this process while keeping everything secure.",
-        "Two-factor authentication adds an extra layer of security beyond just passwords. Even if someone gets your password, they won't be able to access your account without the second factor."
-      ],
-      phishing: [
-        "Intermediate users should be aware of spear phishing, which targets specific individuals using personal information. Always verify the sender's identity before responding to sensitive requests, even if the email appears to come from someone you know.",
-        "Consider setting up email filters to help identify potential phishing attempts. Look for signs like mismatched sender addresses, suspicious domains, and requests for urgent action.",
-        "For business accounts, implement email authentication protocols like SPF, DKIM, and DMARC to help prevent spoofed emails from reaching your inbox."
-      ],
-      malware: [
-        "For intermediate users, consider using a layered security approach: antivirus software, firewalls, regular system updates, and safe browsing practices. Each layer provides additional protection against different types of malware.",
-        "Keep your operating system and all software up to date. Many malware infections exploit known vulnerabilities that have already been patched by software updates.",
-        "Consider using a virtual machine or sandbox for testing suspicious files or visiting untrusted websites. This provides an isolated environment that won't affect your main system."
-      ]
-    },
-    advanced: {
-      password: [
-        "For advanced users, consider implementing a zero-trust password strategy with hardware security keys, biometric authentication, and regular password audits. Password managers with enterprise features can provide additional security controls.",
-        "Implement password policies that include regular rotation, complexity requirements, and monitoring for compromised credentials. Consider using breach notification services to stay informed about potential exposures.",
-        "For high-security environments, consider implementing multi-factor authentication with hardware tokens, certificate-based authentication, and regular security assessments."
-      ],
-      phishing: [
-        "Advanced users should implement comprehensive email security solutions including advanced threat protection, sandboxing, and user behavior analytics. Regular security awareness training and simulated phishing exercises can help improve detection rates.",
-        "Consider implementing DNS filtering and web content filtering to block access to known malicious sites. Monitor network traffic for signs of credential harvesting or data exfiltration.",
-        "For organizations, implement security information and event management (SIEM) systems to correlate security events and detect sophisticated phishing campaigns."
-      ],
-      malware: [
-        "Advanced users should implement endpoint detection and response (EDR) solutions, network segmentation, and regular vulnerability assessments. Consider using threat intelligence feeds to stay ahead of emerging malware variants.",
-        "Implement application whitelisting to prevent unauthorized software from running. Use network monitoring tools to detect unusual traffic patterns that might indicate malware activity.",
-        "For enterprise environments, consider implementing a comprehensive incident response plan that includes malware detection, containment, eradication, and recovery procedures."
-      ]
-    }
-  };
-
-  private static readonly PROGRESSIVE_RESPONSES = [
-    "Great question! You've been learning about this topic, so let me build on what you already know.",
-    "I see you're interested in this topic again. Let me share some additional insights based on your progress.",
-    "Building on our previous conversations, here's a deeper dive into this topic.",
-    "Since you've been working on this, let me provide some advanced tips to help you improve further."
-  ];
-
   private static readonly TOPIC_CONNECTIONS = {
     password: ['authentication', 'two-factor', 'security'],
     phishing: ['social engineering', 'email security', 'awareness'],
@@ -95,7 +51,7 @@ export class MockResponseGenerator {
     }
 
     // Generate response based on learning level and topic
-    const responseContent = this.generateTopicResponse(mainTopic, learningLevel, userContext);
+    const responseContent = this.generateTopicResponse(mainTopic, learningLevel as 'beginner' | 'intermediate' | 'advanced', userContext);
     
     // Add personalization elements
     const personalizedContent = this.addPersonalization(responseContent, userContext, mainTopic);
@@ -137,7 +93,7 @@ export class MockResponseGenerator {
    */
   private static extractMainTopic(query: string): string | null {
     const queryLower = query.toLowerCase();
-    const topicKeywords = Object.keys(this.RESPONSE_TEMPLATES.beginner);
+    const topicKeywords = Object.keys(CONTENT_TEMPLATES.beginner);
     
     for (const topic of topicKeywords) {
       if (queryLower.includes(topic)) {
@@ -153,34 +109,51 @@ export class MockResponseGenerator {
    */
   private static generateTopicResponse(
     topic: string, 
-    learningLevel: string, 
+    learningLevel: 'beginner' | 'intermediate' | 'advanced', 
     userContext: UserContext
   ): string {
-    const templates = this.RESPONSE_TEMPLATES[learningLevel as keyof typeof this.RESPONSE_TEMPLATES];
-    const topicTemplates = templates[topic as keyof typeof templates];
+    const contentTemplates = CONTENT_TEMPLATES[learningLevel];
+    const topicContent = contentTemplates[topic as keyof typeof contentTemplates];
     
-    if (!topicTemplates) {
+    if (!topicContent) {
       return this.generateGenericResponse(topic, learningLevel);
     }
 
     // Check if user has discussed this topic before
     const hasDiscussed = userContext.interactionHistory.topics.includes(topic);
-    const templateIndex = hasDiscussed ? 1 : 0; // Use different template for returning users
     
-    return topicTemplates[templateIndex % topicTemplates.length];
+    // Select Intro
+    const introPool = hasDiscussed ? INTRO_TEMPLATES[learningLevel].returning : INTRO_TEMPLATES[learningLevel].new;
+    
+    // Select Outro
+    const outroPool = OUTRO_TEMPLATES[learningLevel];
+
+    // Variables for replacement
+    const variables = {
+      name: userContext.securityProfile?.name || "there",
+      topic: topic,
+      level: learningLevel
+    };
+    
+    const intro = getRandomTemplate(introPool, variables);
+    const content = getRandomTemplate(topicContent, variables);
+    const outro = getRandomTemplate(outroPool, variables);
+
+    return `${intro} ${content} ${outro}`;
   }
 
   /**
    * Generate generic response when specific topic not found
    */
   private static generateGenericResponse(topic: string, learningLevel: string): string {
-    const genericResponses = {
-      beginner: `I'd be happy to help you learn about ${topic}. Let me provide you with some basic information to get you started.`,
-      intermediate: `Based on your experience level, here's some detailed information about ${topic} that should be helpful.`,
-      advanced: `For your advanced level, here's comprehensive information about ${topic} including best practices and advanced techniques.`
+    const templates = GENERIC_TEMPLATES[learningLevel as keyof typeof GENERIC_TEMPLATES];
+    const variables = {
+      topic: topic,
+      name: "there", // Default fallback
+      level: learningLevel
     };
 
-    return genericResponses[learningLevel as keyof typeof genericResponses];
+    return getRandomTemplate(templates, variables);
   }
 
   /**
@@ -192,14 +165,6 @@ export class MockResponseGenerator {
     mainTopic: string
   ): string {
     let personalizedContent = content;
-
-    // Add progressive learning elements
-    if (userContext.interactionHistory.topics.includes(mainTopic)) {
-      const progressiveResponse = this.PROGRESSIVE_RESPONSES[
-        Math.floor(Math.random() * this.PROGRESSIVE_RESPONSES.length)
-      ];
-      personalizedContent = progressiveResponse + " " + content;
-    }
 
     // Add topic connections
     const relatedTopics = this.TOPIC_CONNECTIONS[mainTopic as keyof typeof this.TOPIC_CONNECTIONS];
@@ -379,28 +344,28 @@ export class MockResponseGenerator {
     const recommendations = [];
 
     if (results.totalExposures === 0) {
-      recommendations.push("✅ Excellent! No exposures found across 15+ billion records");
+      recommendations.push(getRandomTemplate(BREACH_NO_EXPOSURES_TEMPLATES, {}));
       recommendations.push("Continue practicing good password hygiene");
       recommendations.push("Enable 2FA on all important accounts");
       recommendations.push("Use a password manager");
       recommendations.push("Monitor your accounts regularly");
     } else {
-      recommendations.push(`🚨 URGENT: ${results.totalExposures} exposures found across multiple databases`);
+      recommendations.push(getRandomTemplate(BREACH_EXPOSURES_FOUND_TEMPLATES, { count: results.totalExposures.toString() }));
       recommendations.push("🔐 Change ALL passwords associated with this email immediately");
       recommendations.push("🛡️ Enable two-factor authentication on every account");
 
       if (results.sensitiveDataExposed) {
-        recommendations.push("⚠️ CRITICAL: Sensitive data exposed - consider credit monitoring");
+        recommendations.push(getRandomTemplate(BREACH_SENSITIVE_DATA_TEMPLATES, {}));
         recommendations.push("🏦 Contact your bank about potential identity theft");
         recommendations.push("🔒 Consider freezing your credit reports");
       }
 
       if (results.dataTypesExposed.includes("Passwords") || results.dataTypesExposed.includes("password")) {
-        recommendations.push("🔑 Your passwords were exposed - assume they're compromised");
+        recommendations.push(getRandomTemplate(BREACH_PASSWORD_TEMPLATES, {}));
       }
 
       if (results.dataTypesExposed.includes("Phone numbers") || results.dataTypesExposed.includes("phone")) {
-        recommendations.push("📱 Your phone number was exposed - beware of SMS phishing");
+        recommendations.push(getRandomTemplate(BREACH_PHONE_TEMPLATES, {}));
       }
 
       recommendations.push("🔍 Use a password manager to generate unique passwords");
@@ -417,18 +382,50 @@ export class MockResponseGenerator {
    * Generate fallback breach analysis text
    */
   static generateBreachAnalysis(results: any): string {
-    return `COMPREHENSIVE BREACH ANALYSIS
+    let analysis = `\n• **Total exposures:** ${results.totalExposures}\n`
+    analysis += `• **Risk score:** ${results.riskScore}/100\n`
+    analysis += `• **Oldest breach:** ${results.oldestBreach}\n`
+    analysis += `• **Newest breach:** ${results.newestBreach}\n`
 
-Your email has been checked against 15+ billion records from major breach databases.
+    if (results.dataTypesExposed && results.dataTypesExposed.length > 0) {
+      analysis += `• **Data types exposed:** ${results.dataTypesExposed.join(", ")}\n`
+    }
 
-FINDINGS:
-• Total exposures: ${results.totalExposures}
-• Risk score: ${results.riskScore}/100
-• Databases with findings: ${results.breachDatabases.filter((db: any) => db.found).length}
-• Data types exposed: ${results.dataTypesExposed.join(", ")}
+    analysis += `\n`
+    analysis += results.totalExposures > 0 ? "I found your email in the above records. Please review the recommendations below." : "I didn't find your email in the checked databases. However, always remain vigilant."
 
-${results.totalExposures > 0 ? "IMMEDIATE ACTION REQUIRED" : "GOOD NEWS - NO MAJOR EXPOSURES FOUND"}
+    if (results.recommendations && results.recommendations.length > 0) {
+      analysis += "\n\n**Recommendations:**\n"
+      analysis += results.recommendations.map((rec: string) => `• ${rec}`).join("\n")
+    }
 
-This comprehensive check covers the largest breach databases including HaveIBeenPwned, DeHashed, LeakCheck, and dark web sources.`;
+    const databasesList = results.breachDatabases?.map((db: any) => db.name).join(", ") || "HaveIBeenPwned, DeHashed, LeakCheck";
+    analysis += "\n\n" + `This comprehensive check covers the largest breach databases including ${databasesList}, and dark web sources.`;
+    return analysis
+  }
+
+  /**
+   * Generate social footprint analysis text
+   */
+  static generateSocialScanAnalysis(results: any, name: string, email: string): string {
+    const highRiskList = results.platforms
+      .filter((p: any) => p.profileFound && (p.riskLevel === "high" || p.riskLevel === "critical"))
+      .map((p: any) => `- ${p.name} (${p.category}): ${p.publicInfo.length} data points exposed`)
+      .join("\n");
+
+    const riskFactorsList = results.riskFactors.join("\n- ");
+
+    const intro = getRandomTemplate(SOCIAL_SCAN_INTRO_TEMPLATES, { name, email });
+    const summary = getRandomTemplate(SOCIAL_SCAN_SUMMARY_TEMPLATES, {
+      platformsChecked: results.totalPlatformsChecked.toString(),
+      profilesFound: results.profilesFound.toString(),
+      riskScore: results.overallRiskScore.toString(),
+      privacyGrade: results.privacyGrade
+    });
+    const risks = getRandomTemplate(SOCIAL_SCAN_RISK_TEMPLATES, { highRiskPlatforms: highRiskList || "None detected." });
+    const factors = getRandomTemplate(SOCIAL_SCAN_FACTORS_TEMPLATES, { riskFactors: riskFactorsList || "None detected." });
+    const outro = getRandomTemplate(SOCIAL_SCAN_OUTRO_TEMPLATES, {});
+
+    return `${intro}\n\n${summary}\n\n${risks}\n\n${factors}\n\n${outro}`;
   }
 }

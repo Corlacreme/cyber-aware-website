@@ -10,6 +10,18 @@ import { Message } from "@/src/types"; // Import Message interface
 import { apiClient } from "@/src/lib/api-client"; 
 import { ChatMessage } from "@/src/components/chat-message"; // Import ChatMessage component
 import { useUser } from "@/src/context/UserContext";
+import {
+  EMAIL_RESULT_TEMPLATES,
+  NAME_REQUEST_TEMPLATES,
+  NAME_RESULT_TEMPLATES,
+  COMPLETION_PROMPT_TEMPLATES,
+  INVALID_EMAIL_TEMPLATES,
+  INVALID_NAME_TEMPLATES,
+  ERROR_TEMPLATES,
+  FOLLOW_UP_TEMPLATES,
+  SHORT_QUERY_TEMPLATES,
+  getRandomTemplate
+} from "@/src/lib/chatbot/chat-templates";
 
 export const useChatLogic = () => {
   const [input, setInput] = useState("");
@@ -57,7 +69,7 @@ export const useChatLogic = () => {
           const errorMessage: Message = {
             id: (Date.now() + 1).toString(),
             type: "assistant",
-            content: "Please ask a more specific security question.",
+            content: getRandomTemplate(SHORT_QUERY_TEMPLATES, {}),
             timestamp: new Date(),
           };
 
@@ -72,7 +84,7 @@ export const useChatLogic = () => {
       const errorMessage: Message = { 
         id: (Date.now() + 1).toString(), 
         type: "assistant", 
-        content: "I apologize, but I encountered an error. This is a demo environment. Please try again later.", 
+        content: getRandomTemplate(ERROR_TEMPLATES, { details: "This is a demo environment." }), 
         timestamp: new Date(), 
         riskLevel: "medium" 
       };
@@ -88,7 +100,7 @@ export const useChatLogic = () => {
       addMessage({ 
         id: (Date.now() + 1).toString(), 
         type: "assistant", 
-        content: "That doesn't look like a valid email address. Please provide a valid email to proceed. For example: name@example.com", 
+        content: getRandomTemplate(INVALID_EMAIL_TEMPLATES, {}), 
         timestamp: new Date() 
       });
       return;
@@ -98,16 +110,25 @@ export const useChatLogic = () => {
 
     try {      
       const data = await apiClient.checkBreaches(currentInput);
+      
+      const resultMessage = getRandomTemplate(EMAIL_RESULT_TEMPLATES, {
+        email: currentInput,
+        result: data.message || "I've completed the initial scan."
+      });
+
       addMessage({ 
         id: (Date.now() + 1).toString(), 
         type: "assistant", 
-        content: data.message || "I've completed the initial scan.", 
+        content: resultMessage, 
         timestamp: new Date() 
       });
+
+      const nameRequestMessage = getRandomTemplate(NAME_REQUEST_TEMPLATES, {});
+
       addMessage({
         id: (Date.now() + 2).toString(),
         type: "assistant",
-        content: "Now, to personalize your security report, could you please provide your full name?",
+        content: nameRequestMessage,
         timestamp: new Date(),
       });
       setCurrentStep("name");
@@ -116,7 +137,7 @@ export const useChatLogic = () => {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: "assistant",
-        content: "I apologize, but I couldn't complete the email scan due to an API error. Please try again later.",
+        content: getRandomTemplate(ERROR_TEMPLATES, { details: "I couldn't complete the email scan due to an API error." }),
         timestamp: new Date(),
       };
       addMessage(errorMessage);
@@ -128,7 +149,7 @@ export const useChatLogic = () => {
       addMessage({ 
         id: (Date.now() + 1).toString(), 
         type: "assistant", 
-        content: "Please enter a valid full name to continue. For example: John Doe", 
+        content: getRandomTemplate(INVALID_NAME_TEMPLATES, {}), 
         timestamp: new Date() 
       });
       return;
@@ -138,10 +159,16 @@ export const useChatLogic = () => {
 
     try {
       const { aiAdvisorData } = await apiClient.getFullAnalysis(userEmail, currentInput);
+      
+      const resultMessage = getRandomTemplate(NAME_RESULT_TEMPLATES, {
+        name: currentInput,
+        result: aiAdvisorData.message || "I've completed your security analysis. Please check the results above."
+      });
+
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: "assistant",
-        content: `Thanks, ${currentInput}.\n\n` + (aiAdvisorData.message || "I've completed your security analysis. Please check the results above."),
+        content: resultMessage,
         timestamp: new Date(),
         riskLevel: aiAdvisorData.riskLevel || aiAdvisorData.results?.riskLevel || aiAdvisorData.fraudScore?.riskLevel,
         recommendations: (Array.isArray(aiAdvisorData.recommendations) ? aiAdvisorData.recommendations.filter((rec: any) => typeof rec === "string").slice(0, 5) : aiAdvisorData.results?.recommendations?.filter((rec: any) => typeof rec === "string").slice(0, 5)) || [],
@@ -150,10 +177,13 @@ export const useChatLogic = () => {
 
       addMessage(assistantMessage);
       setCurrentStep("complete");
+
+      const completionMessage = getRandomTemplate(COMPLETION_PROMPT_TEMPLATES, { name: currentInput });
+
       addMessage({
         id: (Date.now() + 2).toString(),
         type: "assistant",
-        content: `Your analysis is complete, ${currentInput}. What security questions do you have for me?`,
+        content: completionMessage,
         timestamp: new Date(),
       });
     } catch (apiError) {
@@ -161,7 +191,7 @@ export const useChatLogic = () => {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: "assistant",
-        content: "I apologize, but I couldn't complete the full analysis due to an API error. Please try again later.",
+        content: getRandomTemplate(ERROR_TEMPLATES, { details: "I couldn't complete the full analysis due to an API error." }),
         timestamp: new Date(),
       };
       addMessage(errorMessage);
@@ -172,7 +202,7 @@ export const useChatLogic = () => {
     const followUpMessage: Message = {
       id: (Date.now() + 1).toString(),
       type: "assistant",
-      content: "This feature is currently in development. To ask live questions and get real-time security advice in the future, please consider signing up for the AI Shield beta program.",
+      content: getRandomTemplate(FOLLOW_UP_TEMPLATES, {}),
       timestamp: new Date(),
     };
     addMessage(followUpMessage);
@@ -183,16 +213,15 @@ export const useChatLogic = () => {
 
 export default function AIShieldPageContent() {
   const { messages, input, setInput, isLoading, currentStep, processMessage } = useChatLogic();
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTo({
-        top: scrollAreaRef.current.scrollHeight,
-        behavior: "smooth",
-      });
-    }
-  }, [messages]);
+    scrollToBottom();
+  }, [messages, isLoading]);
 
   return (
     <div className="flex flex-col h-full w-full bg-white">
@@ -217,7 +246,7 @@ export default function AIShieldPageContent() {
 
       {/* Part 1: Scrollable Messages Window */}
       <div className="flex-1 overflow-hidden relative bg-gray-50/30">
-        <ScrollArea className="h-full w-full px-6" ref={scrollAreaRef}>
+        <ScrollArea className="h-full w-full px-6">
           <div className="py-6 space-y-6">
             {messages.map((message) => (
               <ChatMessage key={message.id} message={message} />
@@ -241,7 +270,7 @@ export default function AIShieldPageContent() {
                 </div>
               </div>
             )}
-            <div className="h-4" />
+            <div ref={messagesEndRef} className="h-4" />
           </div>
         </ScrollArea>
       </div>

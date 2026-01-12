@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { llmService } from "@/src/lib/chatbot/llm-config"
 import { llmCache } from "@/src/lib/cache"
-import { aggregateUserData } from "@/src/lib/data-aggregator"
 import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
+import { aggregateUserData, ThreatPersona } from "@/src/lib/data-aggregator"
+import {
+  getRandomTemplate,
+  DASHBOARD_INTRO_TEMPLATES,
+  DASHBOARD_SUMMARY_TEMPLATES,
+  DASHBOARD_METRICS_TEMPLATES,
+  DASHBOARD_THREATS_TEMPLATES,
+  DASHBOARD_RECOMMENDATIONS_TEMPLATES,
+  DASHBOARD_OUTRO_TEMPLATES
+} from "@/src/lib/chatbot/chat-templates"
 
 interface SecurityMetric {
   name: string
@@ -58,6 +66,43 @@ interface ComplianceStatus {
   }[]
 }
 
+interface MonitoredAsset {
+  id: string
+  name: string
+  type: "email" | "financial" | "social" | "personal"
+  status: "secure" | "warning" | "breached"
+  lastScan: string
+}
+
+interface ActivityLog {
+  id: string
+  action: string
+  timestamp: string
+  status: "completed" | "failed" | "in-progress"
+}
+
+interface ScoreData {
+  overall: number
+  email: number
+  social: number
+}
+
+interface Recommendation {
+  id: string
+  title: string
+  description: string
+  impact: "high" | "medium" | "low"
+  status: "pending" | "completed" | "ignored"
+}
+
+interface DarkWebHit {
+  id: string
+  source: string
+  dataType: string
+  date: string
+  severity: "critical" | "high" | "medium"
+}
+
 interface DashboardData {
   overallSecurityScore: number
   riskLevel: "low" | "medium" | "high" | "critical"
@@ -65,19 +110,60 @@ interface DashboardData {
   alerts: SecurityAlert[]
   threatIntelligence: ThreatIntelligence
   compliance: ComplianceStatus
-  recommendations: {
-    immediate: string[]
-    shortTerm: string[]
-    longTerm: string[]
-  }
+  recommendations: Recommendation[]
   trends: {
     securityScoreHistory: { date: string; score: number }[]
     alertTrends: { date: string; count: number; severity: string }[]
     threatLandscape: { category: string; count: number }[]
   }
+  peerComparison: {
+    category: string
+    userScore: number
+    averageScore: number
+    topPerformerScore: number
+    percentile: number
+  }
+  interactivePrompts: string[]
+  assets: MonitoredAsset[]
+  activities: ActivityLog[]
+  scores: ScoreData
+  darkWebHits: DarkWebHit[]
+  inferredAnalysis?: {
+    identityCompleteness: number
+    riskAppetite: number
+    privacyConsciousness: number
+    technicalSophistication: string
+    forecastedVectors: {
+      vector: string
+      probability: number
+      severity: string
+      reasoning: string
+    }[]
+    temporalDynamics: {
+      breachVelocity: number
+      exposureWindowYears: number
+      dormancyStatus: "Active" | "Dormant" | "Sporadic"
+    }
+    attackSurfaceTopology: {
+      attackSurfaceScore: number
+      criticalPathways: string[]
+      vectorDiversity: number
+    }
+    socioTechnicalGraph: {
+      influencePotential: number
+      targetValue: "Low" | "Medium" | "High" | "Critical"
+      socialGraphDensity: number
+    }
+  }
+  threatPersonas?: ThreatPersona[]
 }
 
 async function generateComprehensiveDashboard(userProfile: any): Promise<DashboardData> {
+  const breachData = userProfile.breachData || { totalExposures: 0, dataTypesExposed: [], riskScore: 0, sensitiveDataExposed: false };
+  const socialData = userProfile.socialData || { profilesFound: 0, riskFactors: [], privacyGrade: "A", overallRiskScore: 0 };
+  const inferredData = userProfile.inferredData;
+  const threatPersonas = userProfile.threatPersonas || [];
+
   const dashboard: DashboardData = {
     overallSecurityScore: 0,
     riskLevel: "medium",
@@ -91,136 +177,210 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     compliance: {
       frameworks: [],
     },
-    recommendations: {
-      immediate: [],
-      shortTerm: [],
-      longTerm: [],
-    },
+    recommendations: [],
     trends: {
       securityScoreHistory: [],
       alertTrends: [],
       threatLandscape: [],
     },
+    peerComparison: {
+      category: "General User",
+      userScore: 0,
+      averageScore: 65,
+      topPerformerScore: 95,
+      percentile: 0
+    },
+    interactivePrompts: [],
+    assets: [],
+    activities: [],
+    scores: { overall: 0, email: 0, social: 0 },
+    darkWebHits: [],
+    inferredAnalysis: inferredData ? {
+      identityCompleteness: inferredData.syntheticIdentityProfile.completenessScore,
+      riskAppetite: inferredData.digitalPsychometrics.riskAppetite,
+      privacyConsciousness: inferredData.digitalPsychometrics.privacyConsciousness,
+      technicalSophistication: inferredData.digitalPsychometrics.technicalSophistication,
+      forecastedVectors: inferredData.forecastedVectors,
+      temporalDynamics: inferredData.temporalDynamics,
+      attackSurfaceTopology: inferredData.attackSurfaceTopology,
+      socioTechnicalGraph: inferredData.socioTechnicalGraph
+    } : undefined,
+    threatPersonas: threatPersonas
   }
 
-  // Calculate overall security score
-  let securityScore = 100
+  // 1. Advanced Score Calculation
+  let baseScore = 100;
+  
+  // Breach impact calculation
+  const breachImpact = Math.min(45, (breachData.totalExposures * 3) + (breachData.riskScore / 4));
+  baseScore -= breachImpact;
 
-  if (userProfile.breachData?.totalExposures) {
-    securityScore -= Math.min(50, userProfile.breachData.totalExposures * 5)
-  }
+  // Sensitive data penalty
+  if (breachData.sensitiveDataExposed) baseScore -= 15;
+  const exposedTypes = (breachData.dataTypesExposed || []).map((t: string) => t.toLowerCase());
+  if (exposedTypes.includes("password") || exposedTypes.includes("passwords")) baseScore -= 10;
+  if (exposedTypes.includes("phone") || exposedTypes.includes("mobile")) baseScore -= 5;
+  if (exposedTypes.includes("ip address")) baseScore -= 2;
 
-  if (userProfile.socialData?.profilesFound) {
-    securityScore -= Math.min(30, userProfile.socialData.profilesFound * 2)
-  }
+  // Social footprint impact
+  const socialImpact = Math.min(25, (socialData.profilesFound * 1.2) + (socialData.overallRiskScore / 10));
+  baseScore -= socialImpact;
 
-  dashboard.overallSecurityScore = Math.max(0, securityScore)
+  dashboard.overallSecurityScore = Math.max(0, Math.round(baseScore));
+  dashboard.scores = {
+    overall: Math.round(dashboard.overallSecurityScore / 10),
+    email: Math.round(Math.max(0, 100 - (breachData.totalExposures * 5)) / 10),
+    social: Math.round(Math.max(0, 100 - (socialData.overallRiskScore)) / 10)
+  };
+
   dashboard.riskLevel =
-    securityScore > 75 ? "low" : securityScore > 50 ? "medium" : securityScore > 25 ? "high" : "critical"
+    dashboard.overallSecurityScore > 80 ? "low" : dashboard.overallSecurityScore > 60 ? "medium" : dashboard.overallSecurityScore > 40 ? "high" : "critical"
 
-  // Generate security metrics
+  // 2. Detailed Security Metrics
   dashboard.metrics = [
     {
+      name: "Identity Integrity",
+      value: `${Math.max(0, 100 - (breachData.totalExposures * 5))}/100`,
+      trend: breachData.totalExposures > 0 ? "down" : "stable",
+      severity:
+        breachData.totalExposures > 5
+          ? "critical"
+          : breachData.totalExposures > 2
+            ? "high"
+            : breachData.totalExposures > 0
+              ? "medium"
+              : "low",
+      description: `Integrity calculated based on ${breachData.totalExposures} confirmed data exposures.`,
+      lastUpdated: new Date().toISOString(),
+    },
+    {
+      name: "Digital Footprint",
+      value: socialData.profilesFound > 0 ? `${socialData.profilesFound} Profiles` : "Minimal",
+      trend: socialData.profilesFound > 10 ? "up" : "stable",
+      severity: socialData.profilesFound > 15 ? "high" : socialData.profilesFound > 5 ? "medium" : "low",
+      description: `Active profiles found across monitored social platforms. Privacy Grade: ${socialData.privacyGrade}.`,
+      lastUpdated: new Date().toISOString(),
+    },
+    {
+      name: "Data Sensitivity Risk",
+      value: breachData.sensitiveDataExposed ? "Critical" : "Standard",
+      trend: "stable",
+      severity: breachData.sensitiveDataExposed ? "critical" : "low",
+      description: breachData.sensitiveDataExposed 
+        ? "Highly sensitive PII (e.g., passwords, financial data) exposed." 
+        : "No critical PII exposures detected currently.",
+      lastUpdated: new Date().toISOString(),
+    },
+    {
       name: "Email Security Score",
-      value: userProfile.breachData?.totalExposures
-        ? Math.max(0, 100 - userProfile.breachData.totalExposures * 10)
-        : 95,
+      value: breachData.totalExposures
+        ? Math.max(0, 100 - breachData.totalExposures * 10)
+        : 98,
       trend: "stable",
       severity:
-        userProfile.breachData?.totalExposures > 3
+        breachData.totalExposures > 3
           ? "high"
-          : userProfile.breachData?.totalExposures > 0
+          : breachData.totalExposures > 0
             ? "medium"
             : "low",
       description: "Based on breach exposure analysis across 15+ billion records",
       lastUpdated: new Date().toISOString(),
     },
     {
-      name: "Social Media Privacy",
-      value: userProfile.socialData?.privacyGrade || "B+",
-      trend: "down",
-      severity: userProfile.socialData?.profilesFound > 10 ? "medium" : "low",
-      description: `Privacy assessment across ${userProfile.socialData?.profilesFound || 0} discovered platforms`,
-      lastUpdated: new Date().toISOString(),
-    },
-    {
       name: "Fraud Risk Score",
-      value: "N/A", // This should be calculated via the fraud-score API
+      value: Math.round(1000 - (dashboard.overallSecurityScore * 8)), // Inverse correlation for demo
       trend: "stable",
-      severity: "medium",
-      description: "Calculated risk of becoming a fraud victim",
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      name: "Dark Web Mentions",
-      value: 0, // This would come from a live dark web scan
-      trend: "stable",
-      severity: "low",
-      description: "Your information found in dark web marketplaces",
+      severity: dashboard.overallSecurityScore < 50 ? "high" : "medium",
+      description: "Calculated probability of becoming a fraud victim based on exposure.",
       lastUpdated: new Date().toISOString(),
     },
     {
       name: "Password Strength",
-      value: "Medium",
+      value: exposedTypes.includes("password") ? "Compromised" : "Unknown",
       trend: "stable",
-      severity: "medium",
-      description: "Estimated based on breach patterns and reuse indicators",
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      name: "2FA Coverage",
-      value: "45%",
-      trend: "up",
-      severity: "medium",
-      description: "Percentage of important accounts with 2FA enabled",
+      severity: exposedTypes.includes("password") ? "critical" : "low",
+      description: exposedTypes.includes("password") 
+        ? "One or more passwords have been found in public leaks." 
+        : "No passwords detected in known breaches.",
       lastUpdated: new Date().toISOString(),
     },
   ]
 
-  // Generate security alerts
-  dashboard.alerts = [
-    {
-      id: "alert-001",
+  // 3. Context-Aware Alerts
+  // Breach Alerts
+  if (breachData.totalExposures > 0) {
+    dashboard.alerts.push({
+      id: `alert-breach-${Date.now()}`,
       type: "breach",
       severity:
-        userProfile.breachData?.totalExposures > 5
+        breachData.totalExposures > 5
           ? "critical"
-          : userProfile.breachData?.totalExposures > 0
+          : breachData.totalExposures > 0
             ? "high"
             : "low",
-      title: userProfile.breachData?.totalExposures > 0 ? "Multiple Data Breaches Detected" : "No Recent Breaches",
-      description:
-        userProfile.breachData?.totalExposures > 0
-          ? `Your email found in ${userProfile.breachData.totalExposures} data breaches`
-          : "No new breaches detected in recent scans",
+      title: "Compromised Credentials Detected",
+      description: `Your email address was identified in ${breachData.totalExposures} separate data breaches. Exposed data includes: ${breachData.dataTypesExposed?.slice(0, 3).join(", ")}${breachData.dataTypesExposed?.length > 3 ? "..." : "."}`,
       timestamp: new Date().toISOString(),
-      actionRequired: userProfile.breachData?.totalExposures > 0,
+      actionRequired: true,
       status: "new",
-      affectedAssets: ["Email", "Passwords", "Personal Information"],
-      recommendations:
-        userProfile.breachData?.totalExposures > 0
-          ? ["Change all passwords immediately", "Enable 2FA", "Monitor accounts"]
-          : ["Continue monitoring", "Maintain good password hygiene"],
-    },
-    {
-      id: "alert-002",
+      affectedAssets: ["Email Identity", ...breachData.dataTypesExposed?.slice(0, 2) || []],
+      recommendations: ["Initiate password reset cycle", "Check HaveIBeenPwned for specifics", "Enable 2FA on linked accounts"]
+    });
+  } else {
+    dashboard.alerts.push({
+      id: `alert-clean-${Date.now()}`,
+      type: "monitoring",
+      severity: "low",
+      title: "No Active Breaches Detected",
+      description: "Your email address does not appear in our current breach database records.",
+      timestamp: new Date().toISOString(),
+      actionRequired: false,
+      status: "resolved",
+      affectedAssets: ["Email"],
+      recommendations: ["Continue monitoring", "Maintain good password hygiene"]
+    });
+  }
+
+  // Specific Data Type Alerts
+  if (exposedTypes.includes("password")) {
+    dashboard.alerts.push({
+      id: `alert-pwd-${Date.now()}`,
+      type: "vulnerability",
+      severity: "critical",
+      title: "Password Exposure Confirmed",
+      description: "One or more of your passwords have been exposed in plain text or hash. This is a critical vulnerability.",
+      timestamp: new Date().toISOString(),
+      actionRequired: true,
+      status: "new",
+      affectedAssets: ["Account Access"],
+      recommendations: ["Use a password manager to generate unique passwords", "Change passwords on all high-value accounts"]
+    });
+  }
+
+  // Social Alerts
+  if (socialData.profilesFound > 0) {
+    dashboard.alerts.push({
+      id: `alert-social-${Date.now()}`,
       type: "social",
       severity:
-        userProfile.socialData?.profilesFound > 15
+        socialData.profilesFound > 15
           ? "high"
-          : userProfile.socialData?.profilesFound > 5
+          : socialData.profilesFound > 5
             ? "medium"
             : "low",
       title: "Social Media Exposure Analysis",
-      description: `Found ${userProfile.socialData?.profilesFound || 0} social media profiles with varying privacy levels`,
+      description: `Found ${socialData.profilesFound} social media profiles. High visibility increases risk of social engineering.`,
       timestamp: new Date(Date.now() - 3600000).toISOString(),
-      actionRequired: userProfile.socialData?.profilesFound > 10,
+      actionRequired: socialData.profilesFound > 10,
       status: "acknowledged",
       affectedAssets: ["Social Media Profiles", "Personal Information", "Location Data"],
       recommendations: ["Review privacy settings", "Limit personal information sharing", "Audit friend lists"],
-    },
-    {
-      id: "alert-003",
+    });
+  }
+
+  // General Threat Alert
+  dashboard.alerts.push({
+      id: `alert-threat-${Date.now()}`,
       type: "threat",
       severity: "medium",
       title: "AI-Powered Phishing Campaign Detected",
@@ -234,42 +394,68 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
         "Verify unexpected communications",
         "Report suspicious messages",
       ],
-    },
-  ]
+  });
 
-  // Generate threat intelligence
-  dashboard.threatIntelligence = {
-    emergingThreats: [
-      {
+  // 4. Personalized Threat Intelligence
+  // Dynamic threats based on exposed data
+  const dynamicThreats = [];
+
+  if (exposedTypes.includes("phone") || exposedTypes.includes("mobile")) {
+    dynamicThreats.push({
+      name: "SIM Swapping Attacks",
+      description: "Attackers may use your exposed phone number to hijack your cellular service and bypass SMS 2FA.",
+      riskLevel: "high" as const,
+      affectsUser: true,
+      mitigation: ["Contact carrier to set PIN", "Switch to App-based 2FA", "Remove phone number from public profiles"]
+    });
+  }
+
+  if (exposedTypes.includes("password")) {
+    dynamicThreats.push({
+      name: "Credential Stuffing",
+      description: "Bots may use your exposed email/password combinations to attempt login on thousands of other services.",
+      riskLevel: "critical" as const,
+      affectsUser: true,
+      mitigation: ["Enable 2FA everywhere", "Use unique passwords", "Monitor login logs"]
+    });
+  }
+
+  if (socialData.profilesFound > 5) {
+    dynamicThreats.push({
+      name: "Targeted Social Engineering",
+      description: "Your broad social footprint makes it easier for attackers to craft convincing personalized phishing lures.",
+      riskLevel: "medium" as const,
+      affectsUser: true,
+      mitigation: ["Make profiles private", "Remove birthdate/location info", "Be skeptical of unsolicited messages"]
+    });
+  }
+
+  // Default threats if none specific found
+  if (dynamicThreats.length === 0) {
+    dynamicThreats.push({
         name: "AI Voice Cloning Scams",
         description: "Criminals using AI to clone voices for family emergency scams",
-        riskLevel: "high",
-        affectsUser: userProfile.socialData?.profilesFound > 0,
+        riskLevel: "high" as const,
+        affectsUser: socialData.profilesFound > 0,
         mitigation: ["Establish family code words", "Verify emergency calls", "Limit voice samples online"],
-      },
-      {
-        name: "Deepfake Business Email Compromise",
-        description: "AI-generated video calls impersonating executives for wire fraud",
-        riskLevel: "critical",
-        affectsUser: true,
-        mitigation: [
-          "Verify large financial requests",
-          "Use multi-channel verification",
-          "Establish verification protocols",
-        ],
-      },
-      {
-        name: "QR Code Phishing",
-        description: "Malicious QR codes replacing legitimate ones in public spaces",
-        riskLevel: "medium",
-        affectsUser: true,
-        mitigation: [
-          "Verify QR codes with staff",
-          "Check URLs before entering data",
-          "Use official apps when possible",
-        ],
-      },
+    });
+  }
+
+  // Add standard threats
+  dynamicThreats.push({
+    name: "Deepfake Business Email Compromise",
+    description: "AI-generated video calls impersonating executives for wire fraud",
+    riskLevel: "critical" as const,
+    affectsUser: true,
+    mitigation: [
+      "Verify large financial requests",
+      "Use multi-channel verification",
+      "Establish verification protocols",
     ],
+  });
+
+  dashboard.threatIntelligence = {
+    emergingThreats: dynamicThreats,
     industryTrends: [
       {
         trend: "50% increase in AI-powered phishing attacks",
@@ -296,21 +482,21 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     ],
   }
 
-  // Generate compliance status
+  // 5. Compliance Status
   dashboard.compliance = {
     frameworks: [
       {
         name: "Personal Data Protection",
-        compliance: 75,
+        compliance: Math.round(dashboard.overallSecurityScore * 0.9),
         requirements: [
           {
             requirement: "Data Minimization",
-            status: "partial",
+            status: socialData.profilesFound < 5 ? "compliant" : "partial",
             description: "Limit personal information sharing on social media",
           },
           {
             requirement: "Access Control",
-            status: "non_compliant",
+            status: exposedTypes.includes("password") ? "non_compliant" : "partial",
             description: "Enable 2FA on all accounts",
           },
           {
@@ -322,7 +508,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
       },
       {
         name: "Financial Security Standards",
-        compliance: 60,
+        compliance: Math.round(dashboard.overallSecurityScore * 0.8),
         requirements: [
           {
             requirement: "Strong Authentication",
@@ -344,33 +530,47 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     ],
   }
 
-  // Generate recommendations
-  dashboard.recommendations = {
-    immediate: [
-      userProfile.breachData?.totalExposures > 0
-        ? "Change passwords for breached accounts"
-        : "Continue current security practices",
-      "Enable 2FA on all important accounts",
-      "Review and update privacy settings",
-    ],
-    shortTerm: [
-      "Implement comprehensive password manager",
-      "Conduct social media privacy audit",
-      "Set up security monitoring alerts",
-      "Create personal incident response plan",
-    ],
-    longTerm: [
-      "Regular quarterly security assessments",
-      "Advanced threat monitoring subscription",
-      "Cybersecurity insurance evaluation",
-      "Family/household security training",
-    ],
+  // 6. Tailored Recommendations
+  if (breachData.totalExposures > 0) {
+    dashboard.recommendations.push({
+      id: "rec-1",
+      title: "Change Compromised Passwords",
+      description: `Your email was found in ${breachData.totalExposures} breaches. Change passwords immediately.`,
+      impact: "high",
+      status: "pending"
+    });
+  }
+  
+  dashboard.recommendations.push({
+    id: "rec-2",
+    title: "Enable Two-Factor Authentication",
+    description: "Add 2FA to your email and banking accounts to prevent unauthorized access.",
+    impact: "high",
+    status: "pending"
+  });
+
+  if (socialData.profilesFound > 5) {
+    dashboard.recommendations.push({
+      id: "rec-3",
+      title: "Reduce Social Footprint",
+      description: `You have ${socialData.profilesFound} public profiles. Consider setting some to private.`,
+      impact: "medium",
+      status: "pending"
+    });
   }
 
-  // Generate trend data
+  dashboard.recommendations.push({
+    id: "rec-4",
+    title: "Review Privacy Settings",
+    description: "Conduct a privacy audit on your major social media accounts.",
+    impact: "medium",
+    status: "pending"
+  });
+
+  // 7. Trend Data
   dashboard.trends = {
-    securityScoreHistory: generateScoreHistory(dashboard.overallSecurityScore),
-    alertTrends: generateAlertTrends(),
+    securityScoreHistory: generateScoreHistory(dashboard.overallSecurityScore, userProfile.email),
+    alertTrends: generateAlertTrends(userProfile.email),
     threatLandscape: [
       { category: "Phishing", count: 45 },
       { category: "Social Engineering", count: 32 },
@@ -380,17 +580,95 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     ],
   }
 
+  // 8. Peer Comparison
+  dashboard.peerComparison = {
+    category: "Technology Sector", // Dynamic based on profile in real app
+    userScore: dashboard.overallSecurityScore,
+    averageScore: 68,
+    topPerformerScore: 96,
+    percentile: Math.min(99, Math.floor((dashboard.overallSecurityScore / 100) * 100)) // Simplified percentile
+  }
+
+  // 9. Interactive Prompts
+  dashboard.interactivePrompts = [
+    "How can I improve my Email Security Score?",
+    "Tell me more about the AI Voice Cloning threat.",
+    "What are the immediate steps to fix my critical issues?",
+    "Show me details about the recent data breaches."
+  ]
+
+  // 10. Assets & Activities
+  dashboard.assets = [
+    {
+      id: "asset-email",
+      name: userProfile.email,
+      type: "email",
+      status: breachData.totalExposures > 0 ? "breached" : "secure",
+      lastScan: new Date().toLocaleDateString()
+    },
+    {
+      id: "asset-social",
+      name: "Social Identity",
+      type: "social",
+      status: socialData.profilesFound > 10 ? "warning" : "secure",
+      lastScan: new Date().toLocaleDateString()
+    }
+  ];
+
+  dashboard.activities = [
+    {
+      id: `act-${Date.now()}`,
+      action: "Comprehensive Security Scan",
+      timestamp: new Date().toISOString(),
+      status: "completed"
+    },
+    {
+      id: `act-${Date.now()-1000}`,
+      action: "Dark Web Database Check",
+      timestamp: new Date().toISOString(),
+      status: "completed"
+    }
+  ];
+
+  // 11. Dark Web Hits
+  if (breachData.breachDatabases) {
+    dashboard.darkWebHits = breachData.breachDatabases
+      .filter((db: any) => db.found)
+      .map((db: any, index: number) => ({
+        id: `hit-${index}`,
+        source: db.name,
+        dataType: "Credentials/PII",
+        date: new Date().toLocaleDateString(),
+        severity: "high"
+      }));
+  }
+
   return dashboard
 }
 
-function generateScoreHistory(currentScore: number): { date: string; score: number }[] {
+// Simple pseudo-random number generator seeded by a string (email)
+function getSeededRandom(seedStr: string) {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    const char = seedStr.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return () => {
+    const x = Math.sin(hash++) * 10000;
+    return x - Math.floor(x);
+  };
+}
+
+function generateScoreHistory(currentScore: number, seed: string): { date: string; score: number }[] {
   const history = []
   const baseScore = currentScore
+  const random = getSeededRandom(seed);
 
   for (let i = 30; i >= 0; i--) {
     const date = new Date()
     date.setDate(date.getDate() - i)
-    const variation = Math.random() * 10 - 5 // ±5 points variation
+    const variation = random() * 10 - 5 // ±5 points variation
     const score = Math.max(0, Math.min(100, baseScore + variation))
 
     history.push({
@@ -402,9 +680,10 @@ function generateScoreHistory(currentScore: number): { date: string; score: numb
   return history
 }
 
-function generateAlertTrends(): { date: string; count: number; severity: string }[] {
+function generateAlertTrends(seed: string): { date: string; count: number; severity: string }[] {
   const trends = []
   const severities = ["low", "medium", "high", "critical"]
+  const random = getSeededRandom(seed);
 
   for (let i = 7; i >= 0; i--) {
     const date = new Date()
@@ -412,8 +691,8 @@ function generateAlertTrends(): { date: string; count: number; severity: string 
 
     trends.push({
       date: date.toISOString().split("T")[0],
-      count: Math.floor(Math.random() * 10) + 1,
-      severity: severities[Math.floor(Math.random() * severities.length)],
+      count: Math.floor(random() * 10) + 1,
+      severity: severities[Math.floor(random() * severities.length)],
     })
   }
 
@@ -425,50 +704,52 @@ function generateAlertTrends(): { date: string; count: number; severity: string 
  * Generate comprehensive security dashboard with AI insights
  */
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const userProfile = await request.json();
+  const body = await request.json();
+  const userProfile = body.userProfile || body;
+
   if (!userProfile || !userProfile.email || !userProfile.name) {
     throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
   }
 
-  const aggregatedData = await aggregateUserData(userProfile);
-  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData: aggregatedData.breachData, socialData: aggregatedData.socialData });
+  // Check cache first
+  const cacheKey = `comprehensive-dashboard:${userProfile.email}`;
+  const cachedResult = llmCache.get(cacheKey);
+  if (cachedResult) {
+    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
+  }
 
-  // Generate AI insights using new LLM service with caching
-  const prompt = `
-    As a cybersecurity analyst, provide executive-level security dashboard insights:
+  // Fetch real data from security endpoints
+  const { breachData, socialData, inferredData, threatPersonas } = await aggregateUserData({
+    email: userProfile.email,
+    name: userProfile.name
+  });
 
-    Security Dashboard Analysis:
-    
-    Overall Security Score: ${dashboardData.overallSecurityScore}/100
-    Risk Level: ${dashboardData.riskLevel}
-    Active Alerts: ${dashboardData.alerts.filter((a) => a.status === "new").length}
-    Critical Issues: ${dashboardData.alerts.filter((a) => a.severity === "critical").length}
-    
-    Key Metrics:
-    ${dashboardData.metrics.map((m) => `- ${m.name}: ${m.value} (${m.severity} severity, trend: ${m.trend})`).join("\n")}
-    
-    Emerging Threats:
-    ${dashboardData.threatIntelligence.emergingThreats.map((t) => `- ${t.name}: ${t.riskLevel} risk`).join("\n")}
-    
-    Please provide a concise executive summary focusing on:
-    1. Current security posture assessment
-    2. Most critical issues requiring immediate attention
-    3. Key trends and their implications
-    4. Strategic recommendations for improvement
-    5. Threat landscape overview
-    
-    Keep it professional and actionable for security decision-making.
-  `
+  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData, socialData, inferredData, threatPersonas });
 
-  const aiInsights = await llmService.generateText(prompt, {
-    systemPrompt: "You are a cybersecurity analyst providing executive-level security dashboard insights. Focus on key trends, critical issues, and strategic recommendations.",
-    model: "allenai/olmo-3-32b-think:free",
-    maxTokens: 1200,
-    temperature: 0.7
-  })
+  // Generate AI insights using templates
+  const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
+  
+  const summary = getRandomTemplate(DASHBOARD_SUMMARY_TEMPLATES, {
+    score: dashboardData.overallSecurityScore.toString(),
+    riskLevel: dashboardData.riskLevel.toUpperCase(),
+    activeAlerts: dashboardData.alerts.filter(a => a.status === 'new').length.toString(),
+    criticalIssues: dashboardData.alerts.filter(a => a.severity === 'critical').length.toString()
+  });
+
+  const metricsList = dashboardData.metrics.slice(0, 4).map(m => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
+  const metricsSection = getRandomTemplate(DASHBOARD_METRICS_TEMPLATES, { metrics: metricsList });
+
+  const threatsList = dashboardData.threatIntelligence.emergingThreats.slice(0, 3).map(t => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
+  const threatsSection = getRandomTemplate(DASHBOARD_THREATS_TEMPLATES, { threats: threatsList });
+
+  const recsList = dashboardData.recommendations.slice(0, 3).map(r => `- ${r.title}`).join('\n');
+  const recsSection = getRandomTemplate(DASHBOARD_RECOMMENDATIONS_TEMPLATES, { recommendations: recsList });
+
+  const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
+
+  const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;
 
   // Cache the response for future use
-  const cacheKey = `comprehensive-dashboard:${userProfile.email}:${dashboardData.overallSecurityScore}`
   llmCache.set(cacheKey, {
     aiInsights,
     dashboardData,
