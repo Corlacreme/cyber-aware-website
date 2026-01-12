@@ -1,89 +1,44 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmCache } from "@/src/lib/cache"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
+import { generateThreatPersona } from "@/src/lib/threat-persona-generator"
 
-interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
-  likelihood: "low" | "medium" | "high" | "critical"
-  attackVector: string
-  exploitableData: string[]
-  attackScenario: string
-  preventionSteps: string[]
-}
+/**
+ * POST /api/security/threat-persona
+ * Generate threat persona analysis based on user data
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const userData = await request.json()
 
-async function generateThreatPersona(userData: {
-  email: string
-  name: string
-  breaches: any[]
-  socialPlatforms: any[]
-}): Promise<ThreatPersona[]> {
-  if (!process.env.OPENAI_API_KEY) {
-    // Return mock threat personas
-    return [
-      {
-        attackerType: "scammer",
-        likelihood: "high",
-        attackVector: "Email Phishing",
-        exploitableData: ["Email address", "Name", "Breach history"],
-        attackScenario:
-          "An attacker could send convincing phishing emails pretending to be from breached services, asking you to 'verify' your account.",
-        preventionSteps: [
-          "Never click links in unexpected emails",
-          "Always verify requests by contacting the company directly",
-          "Use two-factor authentication",
-        ],
-      },
-    ]
+  // Validate input
+  if (!userData.email || !userData.name) {
+    throw errorManager.createValidationError("userData", "Email and name are required")
   }
 
-  const { text } = await generateText({
-    model: openai("gpt-4o"),
-    system: `You are a cybersecurity threat analyst. Analyze user data to predict how different types of attackers would exploit their digital footprint. Be specific and realistic about attack scenarios.`,
-    prompt: `Analyze this user's digital footprint for potential attack vectors:
+  // Check cache first
+  const cacheKey = `threat-persona:${userData.email}:${userData.name}`
+  const cachedResult = llmCache.get(cacheKey);
+  if (cachedResult) {
+    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
+  }
 
-User Data:
-- Email: ${userData.email}
-- Name: ${userData.name}
-- Breaches: ${JSON.stringify(userData.breaches)}
-- Social Platforms: ${JSON.stringify(userData.socialPlatforms)}
+  const threatPersonas = await generateThreatPersona(userData)
 
-Generate 2-3 realistic threat personas showing:
-1. What type of attacker would target this user
-2. How they would exploit the available data
-3. Specific attack scenarios
-4. Prevention steps
+  // Cache the response for future use
+  llmCache.set(cacheKey, {
+    threatPersonas,
+    riskSummary: `Identified ${threatPersonas.length} potential attack vectors`,
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
 
-Format as JSON array with fields: attackerType, likelihood, attackVector, exploitableData, attackScenario, preventionSteps`,
+  return NextResponse.json({
+    threatPersonas,
+    riskSummary: `Identified ${threatPersonas.length} potential attack vectors`,
+    timestamp: new Date().toISOString(),
+    metadata: {
+      cacheKey: cacheKey,
+      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      cacheEnabled: true
+    }
   })
-
-  try {
-    return JSON.parse(text)
-  } catch {
-    return [
-      {
-        attackerType: "cybercriminal",
-        likelihood: "medium",
-        attackVector: "Data Analysis",
-        exploitableData: ["Available user data"],
-        attackScenario: "Based on your digital footprint, attackers could target you through various methods.",
-        preventionSteps: ["Enable strong security measures", "Monitor your accounts regularly"],
-      },
-    ]
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const userData = await request.json()
-    const threatPersonas = await generateThreatPersona(userData)
-
-    return NextResponse.json({
-      threatPersonas,
-      riskSummary: `Identified ${threatPersonas.length} potential attack vectors`,
-      timestamp: new Date().toISOString(),
-    })
-  } catch (error) {
-    console.error("Threat persona error:", error)
-    return NextResponse.json({ error: "Failed to generate threat analysis" }, { status: 500 })
-  }
-}
+}, "threat-persona")

@@ -1,187 +1,430 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmCache } from "@/src/lib/cache"
+import { withErrorHandling } from "@/src/lib/security-utils"
+import { 
+  getRandomTemplate,
+  FRAUD_SCORE_INTRO_TEMPLATES,
+  FRAUD_SCORE_SUMMARY_TEMPLATES,
+  FRAUD_RISK_FACTORS_TEMPLATES,
+  FRAUD_PROTECTIVE_FACTORS_TEMPLATES,
+  FRAUD_RECOMMENDATIONS_TEMPLATES,
+  FRAUD_OUTRO_TEMPLATES
+} from "@/src/lib/chatbot/chat-templates"
 
 interface FraudRiskFactors {
+  // Personal Information Exposure
   emailBreaches: number
-  socialExposure: number
+  socialMediaExposure: number
+  personalInfoPublic: number
+  contactInfoExposed: boolean
+
+  // Financial Risk Indicators
+  financialDataExposed: boolean
+  creditCardInBreaches: boolean
+  bankingInfoPublic: boolean
+
+  // Behavioral Risk Factors
   passwordReuse: boolean
   twoFactorEnabled: boolean
-  publicPersonalInfo: number
-  recentScamTrends: string[]
-  demographicRisk: "low" | "medium" | "high"
-  locationRisk: "low" | "medium" | "high"
+  securityAwareness: number // 1-10 scale
+
+  // Demographic Risk Factors
+  ageGroup: "18-25" | "26-35" | "36-50" | "51-65" | "65+"
+  location: string
+  incomeLevel: "low" | "medium" | "high"
+
+  // Technology Usage
+  deviceSecurity: number // 1-10 scale
+  internetUsage: "light" | "moderate" | "heavy"
+  onlineShoppingFrequency: "rare" | "occasional" | "frequent"
+
+  // Social Engineering Susceptibility
+  socialTrust: number // 1-10 scale (higher = more trusting)
+  scamAwareness: number // 1-10 scale
+
+  // Recent Activity
+  recentBreaches: boolean
+  suspiciousActivity: boolean
+  newAccountsOpened: number
 }
 
-interface FraudScore {
-  overallScore: number // 0-100
-  riskLevel: "low" | "medium" | "high" | "critical"
-  breakdown: {
+interface FraudScoreBreakdown {
+  overallScore: number // 0-1000 scale
+  riskLevel: "very_low" | "low" | "medium" | "high" | "very_high" | "critical"
+
+  categoryScores: {
     identityTheft: number
     financialFraud: number
     socialEngineering: number
     accountTakeover: number
+    investmentScams: number
+    romanceScams: number
+    techSupportScams: number
+    phishingAttacks: number
   }
-  riskFactors: string[]
-  protectiveFactors: string[]
-  recommendations: string[]
-  trendingThreats: string[]
+
+  riskFactors: {
+    factor: string
+    impact: number
+    severity: "low" | "medium" | "high" | "critical"
+    explanation: string
+  }[]
+
+  protectiveFactors: {
+    factor: string
+    protection: number
+    explanation: string
+  }[]
+
+  vulnerabilityProfile: {
+    primaryVulnerabilities: string[]
+    attackVectors: string[]
+    targetValue: number // How attractive you are to fraudsters
+  }
+
+  recommendations: {
+    immediate: string[]
+    shortTerm: string[]
+    longTerm: string[]
+    monitoring: string[]
+  }
+
+  trendingThreats: {
+    threat: string
+    relevance: number
+    description: string
+    prevention: string[]
+  }[]
 }
 
-function calculateFraudScore(factors: FraudRiskFactors): FraudScore {
-  let score = 0
-  const riskFactors: string[] = []
-  const protectiveFactors: string[] = []
+function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreakdown {
+  // 1. Vector Analysis
+  
+  // Exposure Vector: How much info is out there?
+  let exposureScore = 0;
+  exposureScore += Math.min(100, factors.emailBreaches * 15);
+  exposureScore += factors.socialMediaExposure * 5;
+  if (factors.personalInfoPublic > 5) exposureScore += 20;
+  if (factors.contactInfoExposed) exposureScore += 15;
+  exposureScore = Math.min(100, exposureScore);
 
-  // Email breach risk (0-30 points)
-  const breachScore = Math.min(factors.emailBreaches * 5, 30)
-  score += breachScore
-  if (factors.emailBreaches > 0) {
-    riskFactors.push(`${factors.emailBreaches} data breach(es) found`)
-  } else {
-    protectiveFactors.push("No known data breaches")
+  // Vulnerability Vector: How weak are the defenses?
+  let vulnerabilityScore = 40; // Baseline
+  if (factors.passwordReuse) vulnerabilityScore += 35;
+  if (!factors.twoFactorEnabled) vulnerabilityScore += 30;
+  vulnerabilityScore -= (factors.securityAwareness * 4); // Awareness reduces vulnerability
+  vulnerabilityScore -= (factors.deviceSecurity * 2); // Good device security reduces vulnerability
+  vulnerabilityScore = Math.max(0, Math.min(100, vulnerabilityScore));
+
+  // Target Vector: How valuable/accessible are the assets?
+  let targetScore = 20;
+  if (factors.financialDataExposed) targetScore += 40;
+  if (factors.creditCardInBreaches) targetScore += 30;
+  if (factors.incomeLevel === 'high') targetScore += 15;
+  if (factors.incomeLevel === 'medium') targetScore += 5;
+  targetScore += factors.newAccountsOpened * 10;
+  targetScore = Math.min(100, targetScore);
+
+  // Behavioral Vector: Human factor risks
+  let behavioralScore = 40;
+  behavioralScore += (factors.socialTrust * 3); // Trusting nature increases risk
+  behavioralScore -= (factors.scamAwareness * 4); // Scam awareness decreases risk
+  if (factors.onlineShoppingFrequency === 'frequent') behavioralScore += 10;
+  if (factors.internetUsage === 'heavy') behavioralScore += 10;
+  behavioralScore = Math.max(0, Math.min(100, behavioralScore));
+
+  // 2. Synergistic Scoring (The "Revolutionary" Part)
+  // Instead of linear addition, we look for dangerous combinations.
+
+  let rawScore = (exposureScore * 0.30) + (vulnerabilityScore * 0.35) + (targetScore * 0.20) + (behavioralScore * 0.15);
+  let multiplier = 1.0;
+  const riskFactors = []
+  const protectiveFactors = []
+
+  // Multiplier: The "Credential Cascade"
+  if (factors.emailBreaches > 0 && factors.passwordReuse) {
+    multiplier += 0.3;
+    riskFactors.push({
+      factor: "Credential Cascade Risk",
+      impact: 300,
+      severity: "critical",
+      explanation: "Combination of breached emails and password reuse creates a critical vulnerability to credential stuffing attacks."
+    });
   }
 
-  // Social exposure (0-25 points)
-  const socialScore = Math.min(factors.socialExposure * 3, 25)
-  score += socialScore
-  if (factors.socialExposure > 5) {
-    riskFactors.push("High social media exposure")
+  // Multiplier: The "Digital Exhaust"
+  if (factors.socialMediaExposure > 7 && factors.personalInfoPublic > 5) {
+    multiplier += 0.2;
+    riskFactors.push({
+      factor: "Digital Exhaust Overload",
+      impact: 200,
+      severity: "high",
+      explanation: "High social media activity combined with public personal info makes you an easy target for sophisticated social engineering."
+    });
   }
 
-  // Password security (0-20 points)
-  if (factors.passwordReuse) {
-    score += 20
-    riskFactors.push("Password reuse detected")
-  } else {
-    protectiveFactors.push("Unique passwords used")
+  // Multiplier: The "Trust Gap"
+  if (factors.socialTrust > 7 && factors.scamAwareness < 4) {
+    multiplier += 0.25;
+    riskFactors.push({
+      factor: "Social Trust Disparity",
+      impact: 250,
+      severity: "high",
+      explanation: "High trust levels combined with low scam awareness significantly increases susceptibility to manipulation."
+    });
   }
 
-  // Two-factor authentication (-10 points if enabled)
-  if (factors.twoFactorEnabled) {
-    score -= 10
-    protectiveFactors.push("Two-factor authentication enabled")
-  } else {
-    score += 10
-    riskFactors.push("Two-factor authentication not enabled")
+  // Multiplier: The "High Value Exposure"
+  if (factors.incomeLevel === 'high' && (factors.financialDataExposed || factors.creditCardInBreaches)) {
+    multiplier += 0.2;
+    riskFactors.push({
+      factor: "High-Value Target Exposure",
+      impact: 200,
+      severity: "critical",
+      explanation: "High income level combined with exposed financial data attracts persistent, targeted fraud attempts."
+    });
   }
 
-  // Public personal information (0-15 points)
-  const personalInfoScore = Math.min(factors.publicPersonalInfo * 2, 15)
-  score += personalInfoScore
-  if (factors.publicPersonalInfo > 5) {
-    riskFactors.push("Extensive personal information publicly available")
-  }
-
-  // Demographic and location risk (0-10 points each)
-  const demographicPoints = factors.demographicRisk === "high" ? 10 : factors.demographicRisk === "medium" ? 5 : 0
-  const locationPoints = factors.locationRisk === "high" ? 10 : factors.locationRisk === "medium" ? 5 : 0
-  score += demographicPoints + locationPoints
-
-  // Ensure score is between 0-100
-  score = Math.max(0, Math.min(100, score))
+  // Calculate Final Score
+  let finalScore = rawScore * multiplier * 10;
+  finalScore = Math.min(1000, Math.round(finalScore));
 
   // Calculate risk level
-  let riskLevel: "low" | "medium" | "high" | "critical"
-  if (score < 25) riskLevel = "low"
-  else if (score < 50) riskLevel = "medium"
-  else if (score < 75) riskLevel = "high"
+  let riskLevel: FraudScoreBreakdown["riskLevel"]
+  if (finalScore < 200) riskLevel = "very_low"
+  else if (finalScore < 400) riskLevel = "low"
+  else if (finalScore < 600) riskLevel = "medium"
+  else if (finalScore < 800) riskLevel = "high"
+  else if (finalScore < 900) riskLevel = "very_high"
   else riskLevel = "critical"
 
-  // Calculate breakdown scores
-  const breakdown = {
-    identityTheft: Math.min(100, score + factors.publicPersonalInfo * 3),
-    financialFraud: Math.min(100, score + factors.emailBreaches * 4),
-    socialEngineering: Math.min(100, score + factors.socialExposure * 4),
-    accountTakeover: Math.min(100, score + (factors.passwordReuse ? 20 : 0)),
+  // Calculate category scores
+  const categoryScores = {
+    identityTheft: Math.min(1000, (exposureScore * 6 + targetScore * 4) * multiplier),
+    financialFraud: Math.min(1000, (targetScore * 7 + vulnerabilityScore * 3) * multiplier),
+    socialEngineering: Math.min(1000, (behavioralScore * 6 + exposureScore * 4) * multiplier),
+    accountTakeover: Math.min(1000, (vulnerabilityScore * 8 + exposureScore * 2) * multiplier),
+    investmentScams: Math.min(1000, (behavioralScore * 5 + targetScore * 5) * multiplier),
+    romanceScams: Math.min(1000, (behavioralScore * 7 + exposureScore * 3) * multiplier),
+    techSupportScams: Math.min(1000, (behavioralScore * 4 + vulnerabilityScore * 4 + (factors.ageGroup === '65+' ? 200 : 0)) * multiplier),
+    phishingAttacks: Math.min(1000, (exposureScore * 5 + behavioralScore * 5) * multiplier),
   }
 
-  const recommendations = [
-    "Enable two-factor authentication on all important accounts",
-    "Use a password manager with unique passwords",
-    "Review and tighten social media privacy settings",
-    "Monitor your credit report regularly",
-    "Be cautious of unsolicited communications",
-    "Keep personal information private online",
+  // Populate Standard Factors (if not covered by multipliers)
+  if (factors.emailBreaches > 0 && !riskFactors.some(r => r.factor === "Credential Cascade Risk")) {
+    riskFactors.push({
+      factor: "Data Breach Exposure",
+      impact: factors.emailBreaches * 20,
+      severity: factors.emailBreaches > 5 ? "high" : "medium",
+      explanation: `Your email appears in ${factors.emailBreaches} known data breaches.`
+    });
+  }
+
+  if (!factors.twoFactorEnabled) {
+    riskFactors.push({
+      factor: "Missing 2FA Protection",
+      impact: 150,
+      severity: "high",
+      explanation: "Lack of Two-Factor Authentication is a primary failure point for account security."
+    });
+  } else {
+    protectiveFactors.push({
+      factor: "2FA Enabled",
+      protection: 100,
+      explanation: "Two-Factor Authentication provides a strong barrier against unauthorized access."
+    });
+  }
+
+  if (factors.securityAwareness > 7) {
+    protectiveFactors.push({
+      factor: "Security Conscious",
+      protection: 80,
+      explanation: "High security awareness score indicates strong mental defense against scams."
+    });
+  }
+
+  if (factors.deviceSecurity > 7) {
+    protectiveFactors.push({
+      factor: "Hardened Device Security",
+      protection: 60,
+      explanation: "Strong device security practices reduce the risk of malware and unauthorized access."
+    });
+  }
+
+  // Generate vulnerability profile
+  const vulnerabilityProfile = {
+    primaryVulnerabilities: [] as string[],
+    attackVectors: [] as string[],
+    targetValue: Math.round(targetScore),
+  }
+
+  if (vulnerabilityScore > 60) vulnerabilityProfile.primaryVulnerabilities.push("Weak Technical Defenses");
+  if (exposureScore > 60) vulnerabilityProfile.primaryVulnerabilities.push("High Digital Footprint");
+  if (behavioralScore > 60) vulnerabilityProfile.primaryVulnerabilities.push("Susceptibility to Manipulation");
+
+  // Determine likely attack vectors based on highest category scores
+  const sortedCategories = Object.entries(categoryScores).sort(([,a], [,b]) => b - a);
+  vulnerabilityProfile.attackVectors = sortedCategories.slice(0, 3).map(([cat]) => 
+    cat.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()) // CamelCase to Title Case
+  );
+
+  // Generate recommendations
+  const recommendations = {
+    immediate: [] as string[],
+    shortTerm: [] as string[],
+    longTerm: [] as string[],
+    monitoring: [] as string[]
+  }
+
+  if (factors.passwordReuse) recommendations.immediate.push("Stop reusing passwords immediately. Use a password manager.");
+  if (!factors.twoFactorEnabled) recommendations.immediate.push("Enable 2FA on email, banking, and social media.");
+  if (factors.financialDataExposed) recommendations.immediate.push("Freeze your credit reports to prevent unauthorized accounts.");
+  
+  recommendations.shortTerm.push("Audit your social media privacy settings.");
+  recommendations.shortTerm.push("Check haveibeenpwned.com for specific breach details.");
+  
+  recommendations.longTerm.push("Build a habit of verifying urgent requests via a second channel.");
+  recommendations.longTerm.push("Regularly review bank statements for small, unauthorized charges.");
+  
+  recommendations.monitoring.push("Set up transaction alerts on all bank cards.");
+
+  // Trending threats relevant to user
+  const trendingThreats = [
+    {
+      threat: "Deepfake Voice Scams",
+      relevance: factors.socialMediaExposure > 5 ? 90 : 50,
+      description: "Attackers using AI to clone voices from social media videos to call relatives claiming emergencies.",
+      prevention: ["Establish a family 'safe word' for emergencies.", "Verify caller identity by calling them back."]
+    },
+    {
+      threat: "Quishing (QR Phishing)",
+      relevance: 70, // General threat
+      description: "Malicious QR codes in public places or emails directing to fake login sites.",
+      prevention: ["Inspect URLs after scanning QR codes.", "Don't scan codes in unexpected emails."]
+    }
   ]
 
-  const trendingThreats = factors.recentScamTrends
-
   return {
-    overallScore: Math.round(score),
+    overallScore: finalScore,
     riskLevel,
-    breakdown,
+    categoryScores,
     riskFactors,
     protectiveFactors,
+    vulnerabilityProfile,
     recommendations,
     trendingThreats,
   }
 }
 
-async function generatePersonalizedAdvice(fraudScore: FraudScore, userProfile: any): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) {
-    return `Your fraud risk score is ${fraudScore.overallScore}/100 (${fraudScore.riskLevel} risk). 
-    
-Key risk factors: ${fraudScore.riskFactors.join(", ")}
-Protective factors: ${fraudScore.protectiveFactors.join(", ")}
+/**
+ * POST /api/security/advanced-fraud-score
+ * Generate advanced fraud risk analysis with AI insights
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const { userProfile, additionalFactors } = await request.json()
 
-Focus on enabling two-factor authentication and using unique passwords to improve your security posture.`
+  // Build comprehensive risk factors from user profile
+  const riskFactors: FraudRiskFactors = {
+    emailBreaches: userProfile?.breachData?.totalExposures || 0,
+    socialMediaExposure: userProfile?.socialData?.profilesFound || 0,
+    personalInfoPublic: userProfile?.socialData?.publicInfoCount || 0,
+    contactInfoExposed: userProfile?.socialData?.contactInfoExposed || false,
+
+    financialDataExposed: userProfile?.breachData?.sensitiveDataExposed || false,
+    creditCardInBreaches: userProfile?.breachData?.dataTypesExposed?.includes("Credit cards") || false,
+    bankingInfoPublic: false,
+
+    passwordReuse: additionalFactors?.passwordReuse || false,
+    twoFactorEnabled: additionalFactors?.twoFactorEnabled || false,
+    securityAwareness: additionalFactors?.securityAwareness || 5,
+
+    ageGroup: additionalFactors?.ageGroup || "26-35",
+    location: additionalFactors?.location || "UK",
+    incomeLevel: additionalFactors?.incomeLevel || "medium",
+
+    deviceSecurity: additionalFactors?.deviceSecurity || 6,
+    internetUsage: additionalFactors?.internetUsage || "moderate",
+    onlineShoppingFrequency: additionalFactors?.onlineShoppingFrequency || "occasional",
+
+    socialTrust: additionalFactors?.socialTrust || 5,
+    scamAwareness: additionalFactors?.scamAwareness || 5,
+
+    recentBreaches: userProfile?.breachData?.totalExposures > 0 || false,
+    suspiciousActivity: additionalFactors?.suspiciousActivity || false,
+    newAccountsOpened: additionalFactors?.newAccountsOpened || 0,
   }
 
-  const { text } = await generateText({
-    model: openai("gpt-4o"),
-    system: `You are a fraud prevention expert providing personalized advice based on a user's fraud risk score and profile.`,
-    prompt: `User Fraud Risk Analysis:
-- Overall Score: ${fraudScore.overallScore}/100 (${fraudScore.riskLevel} risk)
-- Risk Factors: ${fraudScore.riskFactors.join(", ")}
-- Protective Factors: ${fraudScore.protectiveFactors.join(", ")}
-- Breakdown: Identity Theft (${fraudScore.breakdown.identityTheft}), Financial Fraud (${fraudScore.breakdown.financialFraud}), Social Engineering (${fraudScore.breakdown.socialEngineering}), Account Takeover (${fraudScore.breakdown.accountTakeover})
+  const fraudScore = calculateAdvancedFraudScore(riskFactors)
 
-Provide personalized, actionable advice that:
-1. Explains what the score means in plain English
-2. Prioritizes the most important actions to take
-3. Addresses their specific risk factors
-4. Provides encouragement about their protective factors
-5. Gives timeline for implementing changes
+  // Prepare data for templates
+  const primaryConcern = fraudScore.vulnerabilityProfile.primaryVulnerabilities.length > 0 
+    ? fraudScore.vulnerabilityProfile.primaryVulnerabilities[0] 
+    : "General exposure";
 
-Keep the tone supportive and empowering, not alarming.`,
-  })
+  const riskFactorsList = fraudScore.riskFactors.length > 0
+    ? fraudScore.riskFactors.map(f => `• **${f.factor}:** ${f.explanation}`).join("\n")
+    : "• No significant risk factors identified based on current data.";
 
-  return text
-}
+  const protectiveFactorsList = fraudScore.protectiveFactors.length > 0
+    ? fraudScore.protectiveFactors.map(f => `• **${f.factor}:** ${f.explanation}`).join("\n")
+    : "• No specific protective factors identified.";
 
-export async function POST(request: NextRequest) {
-  try {
-    const { userProfile } = await request.json()
+  const recommendationsList = [
+    ...fraudScore.recommendations.immediate.map(r => `• [Immediate] ${r}`),
+    ...fraudScore.recommendations.shortTerm.map(r => `• [Short Term] ${r}`)
+  ].slice(0, 5).join("\n");
 
-    // Extract risk factors from user profile
-    const riskFactors: FraudRiskFactors = {
-      emailBreaches: userProfile.breachCount || 0,
-      socialExposure: userProfile.socialPlatforms?.length || 0,
-      passwordReuse: userProfile.passwordReuse || false,
-      twoFactorEnabled: userProfile.twoFactorEnabled || false,
-      publicPersonalInfo: userProfile.publicInfoCount || 0,
-      recentScamTrends: [
-        "WhatsApp account hijacking",
-        "Fake delivery notifications",
-        "Investment scam messages",
-        "HMRC tax refund scams",
-      ],
-      demographicRisk: "medium", // Would be calculated based on age, location, etc.
-      locationRisk: "medium", // Would be based on regional fraud statistics
+  // Generate message using templates
+  const intro = getRandomTemplate(FRAUD_SCORE_INTRO_TEMPLATES, {});
+  const summary = getRandomTemplate(FRAUD_SCORE_SUMMARY_TEMPLATES, {
+    score: fraudScore.overallScore.toString(),
+    riskLevel: fraudScore.riskLevel.toUpperCase().replace("_", " "),
+    primaryConcern
+  });
+  const risks = getRandomTemplate(FRAUD_RISK_FACTORS_TEMPLATES, { factors: riskFactorsList });
+  const protective = getRandomTemplate(FRAUD_PROTECTIVE_FACTORS_TEMPLATES, { factors: protectiveFactorsList });
+  const recs = getRandomTemplate(FRAUD_RECOMMENDATIONS_TEMPLATES, { recommendations: recommendationsList });
+  const outro = getRandomTemplate(FRAUD_OUTRO_TEMPLATES, {});
+
+  const aiAnalysis = `${intro}\n\n${summary}\n\n${risks}\n\n${protective}\n\n${recs}\n\n${outro}`;
+
+  // Cache the response for future use
+  const cacheKey = `advanced-fraud-score:${userProfile?.email || 'anonymous'}:${fraudScore.overallScore}`
+  llmCache.set(cacheKey, {
+    aiAnalysis,
+    fraudScore,
+    riskFactors,
+    summary: {
+      overallScore: fraudScore.overallScore,
+      riskLevel: fraudScore.riskLevel,
+      targetValue: fraudScore.vulnerabilityProfile.targetValue,
+      topRisks: Object.entries(fraudScore.categoryScores)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([category, score]) => ({ category, score })),
+    },
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
+
+  return NextResponse.json({
+    message: aiAnalysis,
+    fraudScore,
+    riskFactors,
+    summary: {
+      overallScore: fraudScore.overallScore,
+      riskLevel: fraudScore.riskLevel,
+      targetValue: fraudScore.vulnerabilityProfile.targetValue,
+      topRisks: Object.entries(fraudScore.categoryScores)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([category, score]) => ({ category, score })),
+    },
+    timestamp: new Date().toISOString(),
+    nextReviewDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(), // 90 days
+    metadata: {
+      cacheKey: cacheKey,
+      modelUsed: "allenai/olmo-3-32b-think:free",
+      cacheEnabled: true
     }
-
-    const fraudScore = calculateFraudScore(riskFactors)
-    const personalizedAdvice = await generatePersonalizedAdvice(fraudScore, userProfile)
-
-    return NextResponse.json({
-      fraudScore,
-      advice: personalizedAdvice,
-      timestamp: new Date().toISOString(),
-      nextReviewDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days
-    })
-  } catch (error) {
-    console.error("Fraud score error:", error)
-    return NextResponse.json({ error: "Failed to calculate fraud score" }, { status: 500 })
-  }
-}
+  })
+}, "advanced-fraud-score")

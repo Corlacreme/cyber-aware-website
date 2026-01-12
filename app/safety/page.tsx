@@ -1,15 +1,12 @@
-import Navigation from "@/components/navigation";
-import CTA from "@/components/cta";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import CTA from "@/src/components/cta";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 import { Shield, Users, Brain, Search, Lock, Key, Share2, Settings, ThumbsUp, ScanSearch, Clock, ShieldAlert, Globe, SmilePlus, Fish, Frown, EyeOff, Newspaper, Fingerprint, LifeBuoy, MessageSquareWarning, UserCheck, } from "lucide-react";
 
 export default function SafetyPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
+    <div className="min-h-screen bg-white">
       <section className="py-20 bg-gradient-to-br from-blue-50 to-green-50">
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto">
@@ -398,7 +395,6 @@ export default function SafetyPage() {
         buttonText2="Get Safety Tips"
         buttonLink2="/learn/bot"
       />
-      <Footer />
-    </main>
+    </div>
   );
 }

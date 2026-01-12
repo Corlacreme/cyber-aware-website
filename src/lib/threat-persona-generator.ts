@@ -1,0 +1,195 @@
+/* src/lib/threat-persona-generator.ts */
+import { PERSONA_TEMPLATES, getRandomTemplate } from "./chatbot/chat-templates"
+
+export interface ThreatPersona {
+  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
+  likelihood: "low" | "medium" | "high" | "critical"
+  attackVector: string
+  exploitableData: string[]
+  attackScenario: string
+  preventionSteps: string[]
+}
+
+/**
+ * Layer 1 & 2: Signal Extraction and Normalization
+ * Analyzes raw data to find specific vulnerability signals.
+ */
+class ThreatSignalAnalyzer {
+  constructor(private breaches: any[], private socialPlatforms: any[]) {}
+
+  getSignals() {
+    const breachDetails = this.breaches.flatMap(b => b.details || []);
+    const exposedDataTypes = new Set<string>();
+    
+    breachDetails.forEach(d => {
+      const classes = d.DataClasses || d.fields || d.types || [];
+      classes.forEach((c: string) => exposedDataTypes.add(c.toLowerCase()));
+    });
+
+    const socialProfiles = this.socialPlatforms.filter(p => p.profileFound);
+    
+    return {
+      hasPasswordLeak: Array.from(exposedDataTypes).some(t => t.includes('password') || t.includes('pwd')),
+      hasFinancialLeak: Array.from(exposedDataTypes).some(t => t.includes('credit') || t.includes('bank') || t.includes('finance')),
+      hasPhoneLeak: Array.from(exposedDataTypes).some(t => t.includes('phone') || t.includes('mobile')),
+      hasPhysicalAddress: Array.from(exposedDataTypes).some(t => t.includes('address') || t.includes('residence')),
+      hasProfessionalExposure: socialProfiles.some(p => p.category === 'Professional' || p.name === 'LinkedIn'),
+      hasLocationExposure: socialProfiles.some(p => p.exposureDetails?.locationData?.length > 0),
+      hasHighSocialVisibility: socialProfiles.length > 5,
+      hasDatingExposure: socialProfiles.some(p => p.category === 'Dating'),
+      breachCount: this.breaches.reduce((acc, b) => acc + (b.exposures || 0), 0),
+      exposedDataTypes: Array.from(exposedDataTypes)
+    };
+  }
+}
+
+/**
+ * Layer 3: Vector Scoring Engine
+ * Calculates risk scores for different attack vectors based on signals.
+ */
+class VectorScoringEngine {
+  calculateScores(signals: ReturnType<ThreatSignalAnalyzer['getSignals']>) {
+    return {
+      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0),
+      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0),
+      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0),
+      doxing: (signals.hasLocationExposure ? 50 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasDatingExposure ? 20 : 0),
+      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0)
+    };
+  }
+}
+
+function getRandomItems<T>(array: T[], count: number): T[] {
+  const shuffled = [...array].sort(() => 0.5 - Math.random());
+  return shuffled.slice(0, count);
+}
+
+/**
+ * Layer 4 & 5: Archetype Matching and Narrative Synthesis
+ * Generates detailed personas based on high scores.
+ */
+class PersonaGenerator {
+  generate(userData: { email: string, name: string }, signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, scores: ReturnType<VectorScoringEngine['calculateScores']>): ThreatPersona[] {
+    const personas: ThreatPersona[] = [];
+
+    const context = {
+      email: userData.email,
+      name: userData.name,
+      breachCount: signals.breachCount.toString(),
+      professionalContext: signals.hasProfessionalExposure ? ' on LinkedIn' : '',
+      socialCount: signals.hasHighSocialVisibility ? 'numerous' : 'your',
+      addressContext: signals.hasPhysicalAddress ? ' including your home address' : '',
+      socialVisibility: signals.hasHighSocialVisibility ? 'multiple social platforms' : 'social media'
+    };
+
+    // 1. The Credential Broker (Cybercriminal)
+    if (scores.credentialStuffing > 40) {
+      personas.push({
+        attackerType: "cybercriminal",
+        likelihood: scores.credentialStuffing > 70 ? "critical" : "high",
+        attackVector: "Credential Stuffing & Account Takeover",
+        exploitableData: ["Email", "Passwords", ...(signals.hasPhoneLeak ? ["Phone Number"] : [])],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.credentialStuffing.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.credentialStuffing.prevention, 3)
+      });
+    }
+
+    // 2. The Corporate Spy / Spear Phisher (Social Engineer)
+    if (scores.socialEngineering > 50) {
+      personas.push({
+        attackerType: "social_engineer",
+        likelihood: scores.socialEngineering > 70 ? "high" : "medium",
+        attackVector: "Spear Phishing (Whaling/BEC)",
+        exploitableData: ["Full Name", "Professional History", "Email", "Social Connections"],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.socialEngineering.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.socialEngineering.prevention, 3)
+      });
+    }
+
+    // 3. The Synthetic Identity Fraudster (Identity Thief)
+    if (scores.identityTheft > 40) {
+      personas.push({
+        attackerType: "identity_thief",
+        likelihood: scores.identityTheft > 70 ? "critical" : "medium",
+        attackVector: "Synthetic Identity Fraud",
+        exploitableData: ["Address", "Financial Data", "Phone", "Email"],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.identityTheft.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.identityTheft.prevention, 3)
+      });
+    }
+
+    // 4. The Digital Stalker (Stalker)
+    if (scores.doxing > 50) {
+      personas.push({
+        attackerType: "stalker",
+        likelihood: "medium",
+        attackVector: "Doxing & Physical Reconnaissance",
+        exploitableData: ["Location Data", "Photos", "Check-ins"],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.doxing.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.doxing.prevention, 3)
+      });
+    }
+
+    // 5. The Romance/Confidence Scammer (Scammer)
+    if (scores.scamming > 50 && signals.hasDatingExposure) {
+      personas.push({
+        attackerType: "scammer",
+        likelihood: "high",
+        attackVector: "Catfishing / Romance Scam",
+        exploitableData: ["Dating Profile", "Personal Interests", "Phone Number"],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.scamming.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.scamming.prevention, 3)
+      });
+    }
+
+    // Fallback Persona if no specific high risks found
+    if (personas.length === 0) {
+      personas.push({
+        attackerType: "cybercriminal",
+        likelihood: "low",
+        attackVector: "Opportunistic Phishing",
+        exploitableData: ["Email"],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.fallback.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.fallback.prevention, 3)
+      });
+    }
+
+    // Sort by likelihood (Critical > High > Medium > Low)
+    const severityMap = { critical: 4, high: 3, medium: 2, low: 1 };
+    return personas.sort((a, b) => severityMap[b.likelihood] - severityMap[a.likelihood]).slice(0, 3);
+  }
+}
+
+export async function generateThreatPersona(userData: {
+  email: string
+  name: string
+  breaches: any[]
+  socialPlatforms: any[]
+}): Promise<ThreatPersona[]> {
+  try {
+    // 1. Initialize the Signal Analyzer
+    const analyzer = new ThreatSignalAnalyzer(userData.breaches, userData.socialPlatforms);
+    const signals = analyzer.getSignals();
+
+    // 2. Calculate Vector Scores
+    const scoringEngine = new VectorScoringEngine();
+    const scores = scoringEngine.calculateScores(signals);
+
+    // 3. Generate Personas
+    const generator = new PersonaGenerator();
+    const personas = generator.generate(userData, signals, scores);
+
+    return personas;
+  } catch (error) {
+    console.error("Algorithmic threat analysis failed:", error);
+    // Fallback safe response
+    return [{
+      attackerType: "cybercriminal",
+      likelihood: "low",
+      attackVector: "General Data Exposure",
+      exploitableData: ["Email"],
+      attackScenario: "Standard automated attempts to access accounts using publicly available email lists.",
+      preventionSteps: ["Maintain good password hygiene", "Enable 2FA"]
+    }];
+  }
+}

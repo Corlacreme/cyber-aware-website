@@ -1,0 +1,139 @@
+{
+  "topics": [
+    {
+      "id": "password-security",
+      "name": "Password Security",
+      "description": "Fundamentals of creating and managing strong passwords",
+      "category": "fundamentals",
+      "level": "beginner",
+      "keywords": ["password", "security", "authentication", "credentials"],
+      "relatedTopics": ["authentication", "two-factor", "security"],
+      "file": "cybersecurity/fundamentals/password-security.md"
+    },
+    {
+      "id": "phishing-awareness",
+      "name": "Phishing Awareness",
+      "description": "Understanding and preventing phishing attacks",
+      "category": "fundamentals",
+      "level": "beginner",
+      "keywords": ["phishing", "email", "social engineering", "scam"],
+      "relatedTopics": ["social-engineering", "email-security"],
+      "file": "cybersecurity/fundamentals/phishing-awareness.md"
+    },
+    {
+      "id": "malware-identification",
+      "name": "Malware Identification",
+      "description": "Recognizing and protecting against malicious software",
+      "category": "threats",
+      "level": "beginner",
+      "keywords": ["malware", "virus", "trojan", "ransomware", "spyware"],
+      "relatedTopics": ["ransomware", "virus-protection"],
+      "file": "cybersecurity/threats/malware.md"
+    },
+    {
+      "id": "network-security",
+      "name": "Network Security",
+      "description": "Fundamentals of securing computer networks",
+      "category": "fundamentals",
+      "level": "beginner",
+      "keywords": ["network", "firewall", "router", "security"],
+      "relatedTopics": ["firewalls", "vpn", "encryption"],
+      "file": "cybersecurity/fundamentals/network-security.md"
+    },
+    {
+      "id": "social-engineering",
+      "name": "Social Engineering",
+      "description": "Understanding and preventing manipulation attacks",
+      "category": "threats",
+      "level": "intermediate",
+      "keywords": ["social", "engineering", "manipulation", "deception"],
+      "relatedTopics": ["phishing", "pretexting", "baiting"],
+      "file": "cybersecurity/threats/social-engineering.md"
+    },
+    {
+      "id": "two-factor-authentication",
+      "name": "Two-Factor Authentication",
+      "description": "Implementing multi-factor security measures",
+      "category": "best-practices",
+      "level": "beginner",
+      "keywords": ["two-factor", "2fa", "mfa", "authentication"],
+      "relatedTopics": ["authentication", "security-keys"],
+      "file": "cybersecurity/best-practices/two-factor.md"
+    },
+    {
+      "id": "data-privacy",
+      "name": "Data Privacy",
+      "description": "Protecting personal and sensitive information",
+      "category": "fundamentals",
+      "level": "beginner",
+      "keywords": ["data", "privacy", "protection", "personal"],
+      "relatedTopics": ["encryption", "gdpr"],
+      "file": "cybersecurity/fundamentals/data-privacy.md"
+    },
+    {
+      "id": "encryption-basics",
+      "name": "Encryption Basics",
+      "description": "Understanding encryption and its importance",
+      "category": "fundamentals",
+      "level": "intermediate",
+      "keywords": ["encryption", "cryptography", "ssl", "tls"],
+      "relatedTopics": ["ssl-tls", "end-to-end-encryption"],
+      "file": "cybersecurity/fundamentals/encryption.md"
+    },
+    {
+      "id": "vpn-security",
+      "name": "VPN Security",
+      "description": "Using VPNs for privacy and security",
+      "category": "tools",
+      "level": "beginner",
+      "keywords": ["vpn", "virtual", "private", "network"],
+      "relatedTopics": ["privacy", "encryption"],
+      "file": "cybersecurity/tools/vpn.md"
+    },
+    {
+      "id": "mobile-security",
+      "name": "Mobile Security",
+      "description": "Securing smartphones and mobile devices",
+      "category": "best-practices",
+      "level": "beginner",
+      "keywords": ["mobile", "smartphone", "app", "security"],
+      "relatedTopics": ["app-security", "device-security"],
+      "file": "cybersecurity/best-practices/mobile-security.md"
+    }
+  ],
+  "hierarchy": {
+    "fundamentals": {
+      "name": "Cybersecurity Fundamentals",
+      "description": "Basic concepts and principles",
+      "subtopics": [
+        "password-security",
+        "network-security", 
+        "data-privacy",
+        "encryption-basics"
+      ]
+    },
+    "threats": {
+      "name": "Threat Types",
+      "description": "Understanding different types of cyber threats",
+      "subtopics": [
+        "malware-identification",
+        "social-engineering"
+      ]
+    },
+    "best-practices": {
+      "name": "Best Practices",
+      "description": "Recommended security practices",
+      "subtopics": [
+        "two-factor-authentication",
+        "mobile-security"
+      ]
+    },
+    "tools": {
+      "name": "Security Tools",
+      "description": "Tools and technologies for security",
+      "subtopics": [
+        "vpn-security"
+      ]
+    }
+  }
+}

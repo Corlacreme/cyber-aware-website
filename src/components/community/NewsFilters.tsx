@@ -1,0 +1,60 @@
+import { Input } from "@/src/components/ui/input";
+import { Button } from "@/src/components/ui/button";
+import { Search } from "lucide-react";
+import { NewsFilter } from "@/src/lib/interfaces/community";
+import { useState } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/components/ui/select";
+
+interface NewsFiltersProps {
+  onFilterChange: (filters: NewsFilter) => void;
+}
+
+export function NewsFilters({ onFilterChange }: NewsFiltersProps) {
+  const [search, setSearch] = useState("");
+
+  const handleSearch = () => {
+    onFilterChange({ searchQuery: search });
+  };
+
+  const handleCategoryChange = (value: string) => {
+    onFilterChange({ category: value === "all" ? undefined : value });
+  };
+
+  return (
+    <div className="flex flex-col sm:flex-row gap-4 items-center bg-card p-4 rounded-lg border shadow-sm">
+      <div className="relative flex-1 w-full">
+        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search news & articles..."
+          className="pl-9"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+        />
+      </div>
+      <div className="flex gap-2 w-full sm:w-auto">
+        <Select onValueChange={handleCategoryChange} defaultValue="all">
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="threat">Threat Intel</SelectItem>
+            <SelectItem value="cloud">Cloud Security</SelectItem>
+            <SelectItem value="personal">Personal Safety</SelectItem>
+            <SelectItem value="ransomware">Ransomware</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button onClick={handleSearch} size="icon" variant="secondary">
+          <Search className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}

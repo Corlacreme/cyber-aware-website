@@ -1,8 +1,6 @@
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import CTA from "@/src/components/cta"
+import { Button } from "@/src/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Shield, BookOpen, BarChart, AlertTriangle, Users, ArrowRight } from "lucide-react"
 import Link from "next/link"
 
@@ -41,9 +39,7 @@ export default function ServicesPage() {
   ]
 
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -89,7 +85,6 @@ export default function ServicesPage() {
         buttonText2="View Our Programs"
         buttonLink2="/programs"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

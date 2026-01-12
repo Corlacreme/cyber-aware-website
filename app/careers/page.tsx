@@ -1,12 +1,10 @@
 'use client'
 
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
+import CTA from "@/src/components/cta"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Button } from "@/src/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Badge } from "@/src/components/ui/badge"
 import { GraduationCap, Users, Briefcase, Award, CheckCircle, ArrowRight, Calendar, MapPin, Clock } from "lucide-react"
 
 export default function CareersPage() {
@@ -17,9 +15,7 @@ export default function CareersPage() {
   };
 
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -383,7 +379,6 @@ export default function CareersPage() {
         buttonText1="Apply for Placement"
         buttonText2="Contact Us"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

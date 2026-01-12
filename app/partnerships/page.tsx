@@ -1,21 +1,17 @@
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import CTA from "@/src/components/cta"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Badge } from "@/src/components/ui/badge"
 import { Shield, Award, GraduationCap, Building2, Users, CheckCircle, Star, Rocket, Brain, } from "lucide-react"
 import Link from "next/link"
 
 export default function PartnershipsPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <Badge className="bg-purple-100 text-purple-600 mb-6">Our Ecosystem</Badge>
+            <Badge className="bg-purple-100 text-purple-700 mb-6">Our Ecosystem</Badge>
             <h1 className="text-5xl font-bold text-gray-900 mb-6">
               Partnerships & <span className="text-purple-600">Achievements</span>
             </h1>
@@ -433,12 +429,12 @@ export default function PartnershipsPage() {
 
           <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <Link
-                    href="https://www.linkedin.com/company/barclays-bank/" target="_blank" rel="noopener noreferrer"
+                    href="https://labs.uk.barclays" target="_blank" rel="noopener noreferrer"
                   >
             <Card className="text-center hover:shadow-lg transition-shadow">
               <img
                 src="/images/company/barclaysbank-logo.png"
-                alt="Barclays Bank Logo"
+                alt="Barclays Bank logo"
                 className="h-12 mx-auto object-contain"
               />
               <CardContent>
@@ -448,12 +444,12 @@ export default function PartnershipsPage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/cyblack/" target="_blank" rel="noopener noreferrer"
+                    href="https://cyblack.org" target="_blank" rel="noopener noreferrer"
                   >
             <Card className="text-center hover:shadow-lg transition-shadow">
               <img
                 src="/images/company/cyblack-logo.png"
-                alt="Cyblack Logo"
+                alt="CyBlack logo"
                 className="h-12 mx-auto object-contain"
               />
               <CardContent>
@@ -463,12 +459,12 @@ export default function PartnershipsPage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/plexal/" target="_blank" rel="noopener noreferrer"
+                    href="https://www.plexal.com" target="_blank" rel="noopener noreferrer"
                   >
             <Card className="text-center hover:shadow-lg transition-shadow">
               <img
                 src="/images/company/plexal-logo.png"
-                alt="Plexal Logo"
+                alt="Plexal logo"
                 className="h-12 mx-auto object-contain"
               />
               <CardContent>
@@ -486,7 +482,6 @@ export default function PartnershipsPage() {
         body="Join our growing network of partners committed to building a safer digital future for everyone"
         buttonText1="Explore Partnership Opportunities"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

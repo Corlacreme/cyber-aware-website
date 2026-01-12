@@ -1,20 +1,16 @@
 "use client"
 
-import Navigation from "@/components/navigation"
-import Footer from "@/components/footer"
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Shield, MessageCircle } from "lucide-react"
-import { useSpeechRecognition } from "@/hooks/useSpeechRecognition"
-import { useSpeechSynthesis } from "@/hooks/useSpeechSynthesis"
-import { UnsupportedBrowser } from "@/components/unsupported-browser"
-import { VoiceControls } from "@/components/voice-controls"
-import { StatusIndicators } from "@/components/status-indicators"
-import { ConversationHistory } from "@/components/conversation-history"
-import { QuickCommands } from "@/components/quick-commands"
-import { DemoModal } from "@/components/demo-modal"
-
-import { VoiceMessage } from "@/types"
+import { useSpeechRecognition } from "@/src/hooks/useSpeechRecognition"
+import { useSpeechSynthesis } from "@/src/hooks/useSpeechSynthesis"
+import { UnsupportedBrowser } from "@/src/components/unsupported-browser"
+import { VoiceControls } from "@/src/components/voice-controls"
+import { StatusIndicators } from "@/src/components/status-indicators"
+import { ConversationHistory } from "@/src/components/conversation-history"
+import { QuickCommands } from "@/src/components/quick-commands"
+import { VoiceMessage } from "@/src/types"
 
 export default function VoiceAssistant() {
   const [messages, setMessages] = useState<VoiceMessage[]>([
@@ -88,8 +84,7 @@ export default function VoiceAssistant() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <Navigation />
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="max-w-4xl mx-auto px-4 py-20">
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
@@ -133,9 +128,7 @@ export default function VoiceAssistant() {
           </Card>
 
           <QuickCommands />
-          <DemoModal />
         </div>
-        <Footer />
-    </main>
+    </div>
   )
 }

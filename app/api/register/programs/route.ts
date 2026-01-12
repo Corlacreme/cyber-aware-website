@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { forwardToGoogleSheet } from "@/lib/google-sheet";
+import { forwardToGoogleSheet } from "@/src/lib/google-sheet";
 
 export async function POST(request: Request) {
   try {

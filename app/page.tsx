@@ -1,20 +1,16 @@
 "use client";
 
-import Navigation from "@/components/navigation";
-import CTA from "@/components/cta";
-import Footer from "@/components/footer";
+import CTA from "../src/components/cta";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { AnimatedStat } from "@/components/animated-stat";
+import { Button } from "../src/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../src/components/ui/card";
+import { Badge } from "../src/components/ui/badge";
+import { AnimatedStat } from "../src/components/animated-stat";
 import { Shield, Users, Brain, Award, ArrowRight, CheckCircle, Briefcase, } from "lucide-react";
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -52,7 +48,7 @@ export default function HomePage() {
             <div className="relative">
               <img
                 src="/images/hero-community.png"
-                alt="Cyber security awareness professional"
+                alt="Cybersecurity awareness professional"
                 className="w-full h-auto rounded-2xl shadow-2xl"
                 loading="lazy"
               />
@@ -62,39 +58,57 @@ export default function HomePage() {
       </section>
 
       {/* Stats Section */}
-      <section className="py-16 bg-white">
+      <section className="py-24 bg-gradient-to-b from-white to-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="text-center">
-              <div className="flex justify-center items-center mb-2">
-                <Users className="h-8 w-8 text-purple-700" />
+          <div className="text-center mb-16 max-w-3xl mx-auto">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-black bg-gradient-to-r from-purple-600 via-purple-700 to-pink-600 bg-clip-text text-transparent mb-6">Our Impact</h2>
+            <p className="text-xl md:text-2xl text-gray-600">Key metrics demonstrating our cybersecurity impact</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <Card className="p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-2xl transition-all hover:bg-purple-50/30">
+              <div className="text-center">
+                <div className="mx-auto mb-6 p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl w-fit">
+                  <Users className="h-12 w-12 text-purple-700" />
+                </div>
+                <div className="text-5xl md:text-6xl font-black text-purple-700 mb-4">
+                  <AnimatedStat value={15000} plus />
+                </div>
+                <div className="text-xl md:text-2xl font-bold text-gray-900">People Protected</div>
               </div>
-              <div className="text-4xl font-bold text-purple-700 mb-2">
-                <AnimatedStat value={15000} plus />
+            </Card>
+            <Card className="p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-2xl transition-all hover:bg-purple-50/30">
+              <div className="text-center">
+                <div className="mx-auto mb-6 p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl w-fit">
+                  <Shield className="h-12 w-12 text-purple-700" />
+                </div>
+                <div className="text-5xl md:text-6xl font-black text-purple-700 mb-4">
+                  <AnimatedStat value={75} plus />
+                </div>
+                <div className="text-xl md:text-2xl font-bold text-gray-900">Community Programs</div>
               </div>
-              <div className="text-gray-600">People Protected</div>
-            </div>
-            <div className="text-center">
-              <div className="flex justify-center items-center mb-2">
-                <Shield className="h-8 w-8 text-purple-700" />
+            </Card>
+            <Card className="p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-2xl transition-all hover:bg-purple-50/30">
+              <div className="text-center">
+                <div className="mx-auto mb-6 p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl w-fit">
+                  <Award className="h-12 w-12 text-purple-700" />
+                </div>
+                <div className="text-5xl md:text-6xl font-black text-purple-700 mb-4">
+                  <AnimatedStat value={5} plus />
+                </div>
+                <div className="text-xl md:text-2xl font-bold text-gray-900">Major Programme Completions</div>
               </div>
-              <div className="text-4xl font-bold text-purple-700 mb-2"><AnimatedStat value={75} plus /></div>
-              <div className="text-gray-600">Community Programs</div>
-            </div>
-            <div className="text-center">
-              <div className="flex justify-center items-center mb-2">
-                <Award className="h-8 w-8 text-purple-700" />
+            </Card>
+            <Card className="p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-2xl transition-all hover:bg-purple-50/30">
+              <div className="text-center">
+                <div className="mx-auto mb-6 p-4 bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl w-fit">
+                  <Briefcase className="h-12 w-12 text-purple-700" />
+                </div>
+                <div className="text-5xl md:text-6xl font-black text-purple-700 mb-4">
+                  <AnimatedStat value={30} plus />
+                </div>
+                <div className="text-xl md:text-2xl font-bold text-gray-900">Strategic Partners</div>
               </div>
-              <div className="text-4xl font-bold text-purple-700 mb-2"><AnimatedStat value={5} plus /></div>
-              <div className="text-gray-600">Major Programme Completions</div>
-            </div>
-            <div className="text-center">
-              <div className="flex justify-center items-center mb-2">
-                <Briefcase className="h-8 w-8 text-purple-700" />
-              </div>
-              <div className="text-4xl font-bold text-purple-700 mb-2"><AnimatedStat value={30} plus /></div>
-              <div className="text-gray-600">Strategic Partners</div>
-            </div>
+            </Card>
           </div>
         </div>
       </section>
@@ -213,19 +227,6 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
-              <Badge className="bg-purple-100 text-purple-700 mb-6">
-                Featured Innovation
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Project */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
               <Badge className="bg-purple-100 text-purple-600 mb-6">
                 Featured Innovation
               </Badge>
@@ -296,7 +297,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 items-center opacity-60">
             <Link
-                    href="https://www.linkedin.com/company/cisco/" target="_blank" rel="noopener noreferrer"
+                    href="https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Cisco website"
                   >
             <div className="text-center">
@@ -311,7 +312,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/microsoft/" target="_blank" rel="noopener noreferrer"
+                    href="https://portal.startups.microsoft.com/signup" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Microsoft website"
                   >
             <div className="text-center">
@@ -326,7 +327,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/barclays-bank/" target="_blank" rel="noopener noreferrer"
+                    href="https://labs.uk.barclays" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Barclays website"
                   >
             <div className="text-center">
@@ -341,7 +342,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/cyblack/" target="_blank" rel="noopener noreferrer"
+                    href="https://cyblack.org" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the CyBlack website"
                   >
             <div className="text-center">
@@ -356,7 +357,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-                    href="https://www.linkedin.com/company/plexal/" target="_blank" rel="noopener noreferrer"
+                    href="https://www.plexal.com" target="_blank" rel="noopener noreferrer"
                     aria-label="Visit the Plexal website"
                   >
             <div className="text-center">
@@ -381,7 +382,6 @@ export default function HomePage() {
         buttonText2="Partner With Us"
         buttonLink2="/contact"
       />
-      <Footer />
     </main>
   );
 }

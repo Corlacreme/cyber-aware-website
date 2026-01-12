@@ -1,15 +1,11 @@
 "use client"
 
-import Navigation from "@/components/navigation";
-import Footer from "@/components/footer";
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DemoModal } from "@/components/demo-modal";
-import { cybercrimeData } from "@/lib/cybercrime-data";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
+import { Alert, AlertDescription } from "@/src/components/ui/alert";
+import { cybercrimeData } from "@/src/lib/cybercrime-data";
 import { Shield, AlertTriangle, TrendingUp, Users, Briefcase, CreditCard, ShoppingCart, Home, Scale, Plane, Heart, ArrowLeft, Calendar, Target, Eye, Brain } from "lucide-react";
 
 const getSeverityColor = (severity: string) => {
@@ -200,24 +196,11 @@ export default function CybercrimeTrends() {
   const [selectedCategory, setSelectedCategory] = useState("benefits");
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <Navigation />
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <TrendsHeader />
         <CategoryTabs selectedCategory={selectedCategory} onValueChange={setSelectedCategory} />
-        <div className="text-center mt-8">
-            <Button
-              onClick={() => (window.location.href = "/ai-shield")}
-              variant="outline"
-              className="border-white/20 text-white hover:bg-white/10 bg-transparent"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Security Check
-            </Button>
-        </div>
-        <DemoModal />
       </div>
-      <Footer />
-    </main>
+    </div>
   );
 }

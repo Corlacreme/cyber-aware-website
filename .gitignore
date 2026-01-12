@@ -28,3 +28,7 @@ next-env.d.ts
 
 # tests
 app/api/test-appscript/
+
+# mcp
+.roo/
+.roomodes

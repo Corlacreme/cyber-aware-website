@@ -1,15 +1,12 @@
-import Navigation from "@/components/navigation";
-import CTA from "@/components/cta";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import CTA from "@/src/components/cta";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 import { Shield, Users, Brain, Heart, GamepadIcon, Palette, Mic, Search, AlertTriangle, Lock, CreditCard, Phone, Key, Share2, Flag, Bitcoin, } from "lucide-react";
 
 export default function VulnerableGroupsPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
+    <div className="min-h-screen bg-white">
       <section className="py-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto">
@@ -452,7 +449,6 @@ export default function VulnerableGroupsPage() {
         buttonText3="Request a Workshop"
         buttonLink3="/register/training"
       />
-      <Footer />
-    </main>
+    </div>
   );
 }

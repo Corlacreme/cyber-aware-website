@@ -1,392 +1,138 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmCache } from "@/src/lib/cache"
+import { aggregateUserData } from "@/src/lib/data-aggregator"
+import { SecurityCalculator, DataValidator, errorManager, withErrorHandling } from "@/src/lib/security-utils"
+import type { SecurityProfile } from "@/src/lib/interfaces"
+import { 
+  getRandomTemplate,
+  ADVISOR_INTRO_TEMPLATES,
+  ADVISOR_SUMMARY_TEMPLATES,
+  ADVISOR_THREATS_TEMPLATES,
+  ADVISOR_RECOMMENDATIONS_TEMPLATES,
+  ADVISOR_OUTRO_TEMPLATES
+} from "@/src/lib/chatbot/chat-templates"
 
-interface SecurityProfile {
-  email: string
-  name: string
-  breachData?: any
-  socialData?: any
-  riskLevel: "low" | "medium" | "high" | "critical"
-  threatVectors: string[]
-  vulnerabilities: string[]
-  strengths: string[]
-}
+/**
+ * POST /api/security/ai-advisor
+ * Generate personalized AI security advice based on user profile and threat model
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  // Parse and validate request
+  const userProfile = await request.json()
+  const { email, name, breachData: providedBreachData, socialData: providedSocialData } = userProfile;
 
-interface AIRecommendation {
-  category: "immediate" | "short_term" | "long_term" | "ongoing"
-  priority: "critical" | "high" | "medium" | "low"
-  title: string
-  description: string
-  actionSteps: string[]
-  timeframe: string
-  difficulty: "easy" | "medium" | "hard"
-  impact: "low" | "medium" | "high"
-  resources?: string[]
-}
-
-interface PersonalizedThreatModel {
-  primaryThreats: string[]
-  attackScenarios: {
-    scenario: string
-    likelihood: "low" | "medium" | "high"
-    impact: "low" | "medium" | "high"
-    description: string
-    prevention: string[]
-  }[]
-  riskFactors: {
-    factor: string
-    severity: "low" | "medium" | "high" | "critical"
-    explanation: string
-    mitigation: string[]
-  }[]
-}
-
-async function generatePersonalizedThreatModel(profile: SecurityProfile): Promise<PersonalizedThreatModel> {
-  const threatModel: PersonalizedThreatModel = {
-    primaryThreats: [],
-    attackScenarios: [],
-    riskFactors: [],
+  // Validate input
+  if (!email || !DataValidator.isValidEmail(email)) {
+    throw errorManager.createValidationError("email", "Valid email is required")
   }
 
-  // Analyze breach data for threats
-  if (profile.breachData?.totalExposures > 0) {
-    threatModel.primaryThreats.push("Credential stuffing attacks", "Targeted phishing", "Identity theft")
+  // 1. Aggregate user data (use provided data or fetch if missing)
+  let breachData = providedBreachData;
+  let socialData = providedSocialData;
 
-    threatModel.attackScenarios.push({
-      scenario: "Credential Stuffing Attack",
-      likelihood: profile.breachData.totalExposures > 5 ? "high" : "medium",
-      impact: "high",
-      description: "Attackers use your exposed passwords to try accessing other accounts, banking on password reuse.",
-      prevention: [
-        "Use unique passwords for every account",
-        "Enable 2FA on all important accounts",
-        "Use a password manager",
-        "Monitor for unauthorized logins",
-      ],
-    })
-
-    if (profile.breachData.sensitiveDataExposed) {
-      threatModel.riskFactors.push({
-        factor: "Sensitive Data Exposure",
-        severity: "critical",
-        explanation: "Your sensitive personal information has been exposed in data breaches.",
-        mitigation: [
-          "Monitor credit reports regularly",
-          "Consider credit freezing",
-          "Set up fraud alerts",
-          "Be extra vigilant for identity theft",
-        ],
-      })
-    }
+  if (!breachData || !socialData) {
+    const aggregated = await aggregateUserData({ email, name });
+    if (!breachData) breachData = aggregated.breachData;
+    if (!socialData) socialData = aggregated.socialData;
   }
 
-  // Analyze social media exposure
-  if (profile.socialData?.profilesFound > 10) {
-    threatModel.primaryThreats.push("Social engineering", "Spear phishing", "Romance scams")
-
-    threatModel.attackScenarios.push({
-      scenario: "Personalized Social Engineering",
-      likelihood: "high",
-      impact: "medium",
-      description:
-        "Attackers use your public social media information to create convincing, personalized scam attempts.",
-      prevention: [
-        "Limit personal information sharing",
-        "Review privacy settings regularly",
-        "Be suspicious of unsolicited contact",
-        "Verify requests through alternative channels",
-      ],
-    })
+  // Build security profile using optimized calculator
+  const profile: SecurityProfile = {
+    email,
+    name: name || "User",
+    breachData: breachData,
+    socialData: socialData,
+    riskLevel: SecurityCalculator.calculateOverallRisk(breachData, socialData),
+    threatVectors: SecurityCalculator.identifyThreatVectors(breachData, socialData),
+    vulnerabilities: SecurityCalculator.identifyVulnerabilities(breachData, socialData),
+    strengths: SecurityCalculator.identifyStrengths(breachData, socialData),
   }
 
-  // Add AI-specific threats
-  if (profile.socialData?.profilesFound > 0) {
-    threatModel.primaryThreats.push("AI voice cloning", "Deepfake impersonation")
+  // Generate personalized threat model and recommendations
+  const threatModel = await SecurityCalculator.generatePersonalizedThreatModel(profile);
+  const recommendations = await SecurityCalculator.generatePersonalizedRecommendations(profile, threatModel);
 
-    threatModel.attackScenarios.push({
-      scenario: "AI Voice Cloning Scam",
-      likelihood: "medium",
-      impact: "high",
-      description: "Criminals use AI to clone your voice from social media videos to scam your family and friends.",
-      prevention: [
-        "Establish family code words",
-        "Verify emergency calls through known numbers",
-        "Limit video content with clear voice samples",
-        "Educate family about voice cloning scams",
-      ],
-    })
-  }
+  // Prepare data for templates
+  const riskLevel = profile.riskLevel.toUpperCase();
+  const vulnerabilities = profile.vulnerabilities.length > 0 ? profile.vulnerabilities.join(", ") : "None detected";
+  const strengths = profile.strengths.length > 0 ? profile.strengths.join(", ") : "None detected";
+  
+  const threatsList = threatModel.primaryThreats && threatModel.primaryThreats.length > 0 
+    ? threatModel.primaryThreats.map((t: any) => `• ${t}`).join("\n") 
+    : "• No specific threats identified based on current data.";
 
-  return threatModel
-}
+  const recommendationsList = recommendations.slice(0, 3).map((r: any) => `• **${r.title}:** ${r.description}`).join("\n");
 
-async function generatePersonalizedRecommendations(
-  profile: SecurityProfile,
-  threatModel: PersonalizedThreatModel,
-): Promise<AIRecommendation[]> {
-  const recommendations: AIRecommendation[] = []
+  // Generate AI advice using randomized templates
+  const intro = getRandomTemplate(ADVISOR_INTRO_TEMPLATES, {});
+  const summary = getRandomTemplate(ADVISOR_SUMMARY_TEMPLATES, { riskLevel, vulnerabilities, strengths });
+  const threats = getRandomTemplate(ADVISOR_THREATS_TEMPLATES, { threats: threatsList });
+  const recs = getRandomTemplate(ADVISOR_RECOMMENDATIONS_TEMPLATES, { recommendations: recommendationsList });
+  const outro = getRandomTemplate(ADVISOR_OUTRO_TEMPLATES, {});
 
-  // Critical immediate actions
-  if (profile.breachData?.totalExposures > 0) {
-    recommendations.push({
-      category: "immediate",
-      priority: "critical",
-      title: "Emergency Password Reset",
-      description: `Your email has been found in ${profile.breachData.totalExposures} data breaches. Immediate action required.`, 
-      actionSteps: [
-        "Change passwords for all accounts associated with this email",
-        "Start with banking, email, and social media accounts",
-        "Use strong, unique passwords for each account",
-        "Enable 2FA immediately on all changed accounts",
-      ],
-      timeframe: "Next 24 hours",
-      difficulty: "medium",
-      impact: "high",
-      resources: ["Password manager recommendations", "2FA setup guides"],
-    })
-  }
+  const aiAdvice = `${intro}\n\n${summary}\n\n${threats}\n\n${recs}\n\n${outro}`;
 
-  // Social media privacy
-  if (profile.socialData?.profilesFound > 5) {
-    recommendations.push({
-      category: "short_term",
-      priority: "high",
-      title: "Social Media Privacy Audit",
-      description: `Found profiles on ${profile.socialData.profilesFound} platforms with varying privacy levels.`, 
-      actionSteps: [
-        "Review privacy settings on all discovered platforms",
-        "Remove or limit personal information visibility",
-        "Disable location sharing where possible",
-        "Audit friend/connection lists",
-      ],
-      timeframe: "Next 7 days",
-      difficulty: "medium",
-      impact: "high",
-      resources: ["Platform-specific privacy guides", "Social media security checklist"],
-    })
-  }
+  // Calculate security score
+  const securityScore = SecurityCalculator.calculateSecurityScore(profile)
 
-  // Long-term security improvements
-  recommendations.push({
-    category: "long_term",
-    priority: "medium",
-    title: "Comprehensive Security Infrastructure",
-    description: "Build a robust personal cybersecurity framework.",
-    actionSteps: [
-      "Implement a password manager across all devices",
-      "Set up security monitoring for important accounts",
-      "Create a personal incident response plan",
-      "Regular security audits and updates",
-    ],
-    timeframe: "Next 30-90 days",
-    difficulty: "hard",
-    impact: "high",
-    resources: ["Security tool recommendations", "Personal security planning guides"],
-  })
+  // Cache the response for future use
+  const cacheKey = `ai-advisor:${email}:${profile.riskLevel}`
+  llmCache.set(cacheKey, {
+    aiAdvice,
+    profile,
+    threatModel,
+    recommendations,
+    securityScore,
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
 
-  // Ongoing monitoring
-  recommendations.push({
-    category: "ongoing",
-    priority: "medium",
-    title: "Continuous Security Monitoring",
-    description: "Maintain ongoing awareness of your digital security posture.",
-    actionSteps: [
-      "Monthly breach monitoring checks",
-      "Quarterly social media privacy audits",
-      "Annual comprehensive security reviews",
-      "Stay informed about emerging threats",
-    ],
-    timeframe: "Ongoing",
-    difficulty: "easy",
-    impact: "medium",
-    resources: ["Monitoring service recommendations", "Security news sources"],
-  })
-
-  return recommendations
-}
-
-async function generateAdvancedAIAdvice(
-  profile: SecurityProfile,
-  threatModel: PersonalizedThreatModel,
-  recommendations: AIRecommendation[],
-): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) {
-    return `PERSONALIZED CYBERSECURITY ADVISORY
-
-Based on your comprehensive security assessment, here's your personalized action plan:
-
-THREAT PROFILE:
-• Risk Level: ${profile.riskLevel.toUpperCase()}
-• Primary Threats: ${threatModel.primaryThreats.join(", ")}
-• Key Vulnerabilities: ${profile.vulnerabilities.join(", ")}
-
-IMMEDIATE ACTIONS (Next 24-48 hours):
-${recommendations
-  .filter((r) => r.category === "immediate")
-  .map((r) => `• ${r.title}: ${r.description}`)
-  .join("\n")}
-
-SHORT-TERM IMPROVEMENTS (Next 1-2 weeks):
-${recommendations
-  .filter((r) => r.category === "short_term")
-  .map((r) => `• ${r.title}: ${r.description}`)
-  .join("\n")}
-
-Your security posture requires immediate attention in key areas. Focus on password security and privacy settings first.`
-  }
-
-  const { text } = await generateText({
-    model: openai("gpt-4o"),
-    system: `You are an elite cybersecurity consultant providing personalized, actionable security advice. You have deep expertise in threat modeling, risk assessment, and practical security implementations. Provide comprehensive, professional advice that's both technical and accessible. IMPORTANT: Return only plain text, no JSON objects or structured data.`,
-    prompt: `COMPREHENSIVE SECURITY CONSULTATION for ${profile.name} (${profile.email})
-
-SECURITY PROFILE ANALYSIS:
-Risk Level: ${profile.riskLevel}
-Breach Exposures: ${profile.breachData?.totalExposures || 0}
-Social Platforms: ${profile.socialData?.profilesFound || 0}
-Threat Vectors: ${profile.threatVectors.join(", ")}
-Vulnerabilities: ${profile.vulnerabilities.join(", ")}
-Strengths: ${profile.strengths.join(", ")}
-
-PERSONALIZED THREAT MODEL:
-Primary Threats: ${threatModel.primaryThreats.join(", ")}
-
-Attack Scenarios:
-${threatModel.attackScenarios
-  .map(
-    (scenario) => `
-- ${scenario.scenario} (${scenario.likelihood} likelihood, ${scenario.impact} impact)
-  ${scenario.description}
-`,
-  )
-  .join("")}
-
-Risk Factors:
-${threatModel.riskFactors
-  .map(
-    (factor) => `
-- ${factor.factor} (${factor.severity} severity)
-  ${factor.explanation}
-`,
-  )
-  .join("")}
-
-PERSONALIZED RECOMMENDATIONS:
-Immediate Actions (Next 24-48 hours):
-${recommendations
-  .filter((rec) => rec.category === "immediate")
-  .map((rec) => `• ${rec.title}: ${rec.description}`)
-  .join("\n")}
-
-Short-term Improvements (Next 1-2 weeks):
-${recommendations
-  .filter((rec) => rec.category === "short_term")
-  .map((rec) => `• ${rec.title}: ${rec.description}`)
-  .join("\n")}
-
-Long-term Strategy (Next 30-90 days):
-${recommendations
-  .filter((rec) => rec.category === "long_term")
-  .map((rec) => `• ${rec.title}: ${rec.description}`)
-  .join("\n")}
-
-Ongoing Monitoring:
-${recommendations
-  .filter((rec) => rec.category === "ongoing")
-  .map((rec) => `• ${rec.title}: ${rec.description}`)
-  .join("\n")}
-
-Provide a comprehensive, personalized cybersecurity consultation that includes:
-
-1. **EXECUTIVE SUMMARY** - Your overall security posture and key concerns
-2. **PERSONALIZED THREAT LANDSCAPE** - Specific threats you face based on your profile
-3. **RISK PRIORITIZATION** - Which risks to address first and why
-4. **DETAILED ACTION PLAN** - Step-by-step implementation guide
-5. **ADVANCED SECURITY STRATEGIES** - Sophisticated protection measures
-6. **EMERGING THREAT AWARENESS** - Future risks to monitor
-7. **PERSONAL SECURITY PHILOSOPHY** - Long-term mindset and practices
-8. **INCIDENT RESPONSE PLANNING** - What to do if you're compromised
-
-Make this feel like a high-end security consultation with specific, actionable advice tailored to their unique risk profile. Include technical details where appropriate but keep it accessible. Return ONLY the consultation text, no JSON or structured objects.`,
-  })
-
-  return text
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const { email, name, breachData, socialData, query } = await request.json()
-
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 })
-    }
-
-    // Build security profile
-    const profile: SecurityProfile = {
-      email,
-      name: name || "User",
-      breachData,
-      socialData,
-      riskLevel: calculateOverallRisk(breachData, socialData),
-      threatVectors: identifyThreatVectors(breachData, socialData),
-      vulnerabilities: identifyVulnerabilities(breachData, socialData),
-      strengths: identifyStrengths(breachData, socialData),
-    }
-
-    // Generate personalized threat model
-    const threatModel = await generatePersonalizedThreatModel(profile)
-
-    // Generate personalized recommendations
-    const recommendations = await generatePersonalizedRecommendations(profile, threatModel)
-
-    // Generate advanced AI advice
-    const aiAdvice = await generateAdvancedAIAdvice(profile, threatModel, recommendations)
-
-    return NextResponse.json({
-      message: aiAdvice,
-      profile: {
-        email: profile.email,
-        name: profile.name,
-        riskLevel: profile.riskLevel,
-        threatVectors: profile.threatVectors,
-        vulnerabilities: profile.vulnerabilities,
-        strengths: profile.strengths,
-      },
-      threatModel: {
-        primaryThreats: threatModel.primaryThreats,
-        attackScenarios: threatModel.attackScenarios.map((scenario) => ({
-          scenario: scenario.scenario,
-          likelihood: scenario.likelihood,
-          impact: scenario.impact,
-          description: scenario.description,
-          prevention: scenario.prevention,
-        })),
-        riskFactors: threatModel.riskFactors.map((factor) => ({
-          factor: factor.factor,
-          severity: factor.severity,
-          explanation: factor.explanation,
-          mitigation: factor.mitigation,
-        })),
-      },
-      recommendations: recommendations.map((rec) => ({
-        category: rec.category,
-        priority: rec.priority,
-        title: rec.title,
-        description: rec.description,
-        timeframe: rec.timeframe,
-        difficulty: rec.difficulty,
-        impact: rec.impact,
-      })),
-      securityScore: calculateSecurityScore(profile),
-      nextSteps: recommendations.filter((r) => r.category === "immediate").map((r) => r.title),
+  // Prepare response
+  return NextResponse.json({
+    message: aiAdvice,
+    profile: {
+      email: profile.email,
+      name: profile.name,
       riskLevel: profile.riskLevel,
-    })
-  } catch (error) {
-    console.error("AI advisor error:", error)
-    return NextResponse.json({ error: "Failed to generate personalized security advice" }, { status: 500 })
-  }
-}
+      threatVectors: profile.threatVectors,
+      vulnerabilities: profile.vulnerabilities,
+      strengths: profile.strengths,
+    },
+    threatModel: {
+      primaryThreats: threatModel.primaryThreats,
+      attackScenarios: threatModel.attackScenarios.map((scenario: any) => ({
+        scenario: scenario.scenario,
+        likelihood: scenario.likelihood,
+        impact: scenario.impact,
+        description: scenario.description,
+        prevention: scenario.prevention,
+      })),
+      riskFactors: threatModel.riskFactors.map((factor: any) => ({
+        factor: factor.factor,
+        severity: factor.severity,
+        explanation: factor.explanation,
+        mitigation: factor.mitigation,
+      })),
+    },
+    recommendations: recommendations.map((rec: any) => ({
+      category: rec.category,
+      priority: rec.priority,
+      title: rec.title,
+      description: rec.description,
+      timeframe: rec.timeframe,
+      difficulty: rec.difficulty,
+      impact: rec.impact,
+    })),
+    securityScore,
+    nextSteps: recommendations.filter((r: any) => r.category === "immediate").map((r: any) => r.title),
+    riskLevel: profile.riskLevel,
+    metadata: {
+      timestamp: new Date().toISOString(),
+      cacheEnabled: true,
+      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      cacheKey: cacheKey
+    },
+  })
+}, "ai-advisor")
 
 function calculateOverallRisk(breachData: any, socialData: any): "low" | "medium" | "high" | "critical" {
   let riskScore = 0

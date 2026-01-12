@@ -1,12 +1,8 @@
-import Navigation from "@/components/navigation";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       <section className="pt-24 pb-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-6">Terms of Service</h1>
@@ -143,8 +139,6 @@ export default function TermsPage() {
           </Card>
         </div>
       </section>
-
-      <Footer />
-    </main>
+    </div>
   );
 }

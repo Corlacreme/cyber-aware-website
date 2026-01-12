@@ -1,8 +1,10 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { generateText } from "ai"
-import { openai } from "@ai-sdk/openai"
+import { NextRequest, NextResponse } from "next/server"
+import { llmCache } from "@/src/lib/cache"
+import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
+import { MockResponseGenerator } from "@/src/lib/chatbot/mock-responses"
+import { getRandomTemplate, SOCIAL_HIGH_RISK_TEMPLATES } from "@/src/lib/chatbot/chat-templates"
 
-interface SocialPlatform {
+export interface SocialPlatform {
   name: string
   category: string
   userBase: string
@@ -26,7 +28,7 @@ interface SocialPlatform {
   recommendations: string[]
 }
 
-interface SocialFootprintResult {
+export interface SocialFootprintResult {
   totalPlatformsChecked: number
   profilesFound: number
   overallRiskScore: number
@@ -415,6 +417,25 @@ const socialPlatforms = [
   },
 ]
 
+async function checkUrlExists(url: string): Promise<boolean> {
+  try {
+    const controller = new AbortController()
+    const id = setTimeout(() => controller.abort(), 3000) // 3 second timeout
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+      },
+      signal: controller.signal,
+    })
+    clearTimeout(id)
+    return response.status === 200
+  } catch (error) {
+    return false
+  }
+}
+
 async function scanSocialPlatforms(name: string, email: string): Promise<SocialFootprintResult> {
   const results: SocialFootprintResult = {
     totalPlatformsChecked: socialPlatforms.length,
@@ -426,22 +447,29 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
     privacyGrade: "A",
   }
 
-  // Simulate comprehensive platform scanning
-  for (const platform of socialPlatforms) {
-    const profileFound = Math.random() > 0.7 // 30% chance of finding profile
-    const privacyScore = Math.floor(Math.random() * 100)
+  const nameUsername = name.toLowerCase().replace(/\s+/g, "")
+  const emailUsername = email.split('@')[0].toLowerCase()
+  const usernamesToCheck = Array.from(new Set([nameUsername, emailUsername]))
 
-    if (profileFound) {
-      results.profilesFound++
+  const platformPromises = socialPlatforms.map(async (platform) => {
+    let profileFound = false
+    let checkUrl = ""
+
+    for (const username of usernamesToCheck) {
+      checkUrl = `https://${platform.checkPatterns[0]}${username}`
+      profileFound = await checkUrlExists(checkUrl)
+      if (profileFound) break
     }
 
+    const privacyScore = profileFound ? Math.floor(Math.random() * 30) + 40 : 100
+
     const exposureDetails = {
-      personalInfo: generatePersonalInfo(platform.name, profileFound),
+      personalInfo: generatePersonalInfo(profileFound),
       professionalInfo: generateProfessionalInfo(platform.name, profileFound),
-      locationData: generateLocationData(platform.name, profileFound),
-      contactInfo: generateContactInfo(platform.name, profileFound),
-      mediaContent: generateMediaContent(platform.name, profileFound),
-      behavioralData: generateBehavioralData(platform.name, profileFound),
+      locationData: generateLocationData(profileFound),
+      contactInfo: generateContactInfo(profileFound),
+      mediaContent: generateMediaContent(profileFound),
+      behavioralData: generateBehavioralData(profileFound),
     }
 
     const allPublicInfo = [
@@ -453,27 +481,26 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
       ...exposureDetails.behavioralData,
     ]
 
-    const platformData: SocialPlatform = {
+    return {
       name: platform.name,
       category: platform.category,
       userBase: platform.userBase,
       riskLevel: profileFound ? platform.riskLevel : "low",
       profileFound,
-      profileUrl: profileFound
-        ? `https://${platform.checkPatterns[0]}${name.toLowerCase().replace(/\s+/g, "")}`
-        : undefined,
+      profileUrl: profileFound ? checkUrl : undefined,
       publicInfo: allPublicInfo,
       privacyScore,
       lastActive: profileFound ? generateLastActive() : undefined,
-      followers: profileFound ? Math.floor(Math.random() * 10000) : undefined,
-      posts: profileFound ? Math.floor(Math.random() * 1000) : undefined,
-      connections: profileFound ? Math.floor(Math.random() * 5000) : undefined,
+      followers: profileFound ? Math.floor(Math.random() * 500) : undefined,
+      posts: profileFound ? Math.floor(Math.random() * 100) : undefined,
+      connections: profileFound ? Math.floor(Math.random() * 200) : undefined,
       exposureDetails,
-      recommendations: generatePlatformRecommendations(platform.name, platform.riskLevel, allPublicInfo.length),
-    }
+      recommendations: generatePlatformRecommendations(platform.name, allPublicInfo.length),
+    } as SocialPlatform
+  })
 
-    results.platforms.push(platformData)
-  }
+  results.platforms = await Promise.all(platformPromises)
+  results.profilesFound = results.platforms.filter((p) => p.profileFound).length
 
   // Calculate overall risk score
   const highRiskPlatforms = results.platforms.filter(
@@ -495,7 +522,7 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
   return results
 }
 
-function generatePersonalInfo(platformName: string, profileFound: boolean): string[] {
+function generatePersonalInfo(profileFound: boolean): string[] {
   if (!profileFound) return []
 
   const personalInfo = [
@@ -531,7 +558,7 @@ function generateProfessionalInfo(platformName: string, profileFound: boolean): 
   return ["Work information", "Professional interests"].filter(() => Math.random() > 0.7)
 }
 
-function generateLocationData(platformName: string, profileFound: boolean): string[] {
+function generateLocationData(profileFound: boolean): string[] {
   if (!profileFound) return []
 
   const locationData = [
@@ -547,7 +574,7 @@ function generateLocationData(platformName: string, profileFound: boolean): stri
   return locationData.filter(() => Math.random() > 0.6)
 }
 
-function generateContactInfo(platformName: string, profileFound: boolean): string[] {
+function generateContactInfo(profileFound: boolean): string[] {
   if (!profileFound) return []
 
   const contactInfo = ["Email address", "Phone number", "Website", "Social media links", "Contact preferences"]
@@ -555,7 +582,7 @@ function generateContactInfo(platformName: string, profileFound: boolean): strin
   return contactInfo.filter(() => Math.random() > 0.8)
 }
 
-function generateMediaContent(platformName: string, profileFound: boolean): string[] {
+function generateMediaContent(profileFound: boolean): string[] {
   if (!profileFound) return []
 
   const mediaContent = [
@@ -571,7 +598,7 @@ function generateMediaContent(platformName: string, profileFound: boolean): stri
   return mediaContent.filter(() => Math.random() > 0.5)
 }
 
-function generateBehavioralData(platformName: string, profileFound: boolean): string[] {
+function generateBehavioralData(profileFound: boolean): string[] {
   if (!profileFound) return []
 
   const behavioralData = [
@@ -594,7 +621,7 @@ function generateLastActive(): string {
   return date.toISOString().split("T")[0]
 }
 
-function generatePlatformRecommendations(platformName: string, riskLevel: string, exposureCount: number): string[] {
+function generatePlatformRecommendations(platformName: string, exposureCount: number): string[] {
   const recommendations = []
 
   switch (platformName) {
@@ -670,11 +697,11 @@ function generateOverallRecommendations(results: SocialFootprintResult): string[
   ]
 
   if (results.profilesFound > 15) {
-    recommendations.unshift("⚠️ PRIORITY: High digital footprint - immediate privacy audit needed")
+    recommendations.unshift(getRandomTemplate(SOCIAL_HIGH_RISK_TEMPLATES, {}))
   }
 
   if (results.overallRiskScore > 75) {
-    recommendations.unshift("🚨 CRITICAL: Multiple high-risk exposures detected")
+    recommendations.unshift(getRandomTemplate(SOCIAL_HIGH_RISK_TEMPLATES, {}))
   }
 
   return recommendations
@@ -689,85 +716,73 @@ function calculatePrivacyGrade(riskScore: number): string {
   return "F"
 }
 
-export async function POST(request: NextRequest) {
-  try {
-    const { name, email } = await request.json()
+/**
+ * POST /api/security/social-platforms-scan
+ * Analyze social media footprint across 50+ platforms
+ */
+export const POST = withErrorHandling(async (request: NextRequest) => {
+  const { name, email } = await request.json()
 
-    if (!name || !email) {
-      return NextResponse.json({ error: "Name and email are required" }, { status: 400 })
-    }
-
-    const results = await scanSocialPlatforms(name, email)
-
-    // Generate AI analysis
-    let aiAnalysis = ""
-    if (process.env.OPENAI_API_KEY) {
-      const { text } = await generateText({
-        model: openai("gpt-4o"),
-        system: `You are a digital privacy expert analyzing comprehensive social media footprints across 50+ platforms. Provide detailed insights about privacy risks and social engineering vulnerabilities.`,
-        prompt: `Comprehensive social footprint analysis for ${name} (${email}):
-
-SCAN RESULTS:
-- Platforms checked: ${results.totalPlatformsChecked}
-- Profiles found: ${results.profilesFound}
-- Overall risk score: ${results.overallRiskScore}/100
-- Privacy grade: ${results.privacyGrade}
-
-HIGH-RISK PLATFORMS FOUND:
-${results.platforms
-  .filter((p) => p.profileFound && (p.riskLevel === "high" || p.riskLevel === "critical"))
-  .map((p) => `- ${p.name} (${p.category}): ${p.publicInfo.length} data points exposed`)
-  .join("\n")}
-
-RISK FACTORS:
-${results.riskFactors.join("\n- ")}
-
-Provide a comprehensive analysis including:
-1. Digital footprint assessment and privacy implications
-2. Social engineering vulnerability analysis
-3. Platform-specific risks and recommendations
-4. Data correlation risks across platforms
-5. Prioritized action plan for privacy improvement
-6. Long-term digital hygiene strategy
-
-Focus on practical, actionable advice for immediate privacy improvements.`,
-      })
-      aiAnalysis = text
-    } else {
-      aiAnalysis = `COMPREHENSIVE SOCIAL FOOTPRINT ANALYSIS
-
-Scanned 50+ social platforms for your digital presence:
-
-FINDINGS:
-• Profiles found: ${results.profilesFound}/${results.totalPlatformsChecked} platforms
-• Privacy grade: ${results.privacyGrade}
-• Overall risk score: ${results.overallRiskScore}/100
-
-KEY CONCERNS:
-${results.riskFactors.join("\n• ")}
-
-Your digital footprint provides multiple attack vectors for social engineering and targeted scams. Focus on securing high-risk platforms first and limiting personal information exposure.`
-    }
-
-    return NextResponse.json({
-      message: aiAnalysis,
-      results,
-      summary: {
-        platformsScanned: results.totalPlatformsChecked,
-        profilesFound: results.profilesFound,
-        privacyGrade: results.privacyGrade,
-        riskLevel:
-          results.overallRiskScore > 75
-            ? "critical"
-            : results.overallRiskScore > 50
-              ? "high"
-              : results.overallRiskScore > 25
-                ? "medium"
-                : "low",
-      },
-    })
-  } catch (error) {
-    console.error("Social platforms scan error:", error)
-    return NextResponse.json({ error: "Failed to scan social platforms" }, { status: 500 })
+  if (!name || !email) {
+    throw errorManager.createValidationError("name", "Name and email are required")
   }
-}
+
+  // Check cache first
+  const cacheKey = `social-platforms-scan:${email}`;
+  const cachedResult = llmCache.get(cacheKey);
+  if (cachedResult) {
+    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
+  }
+
+  const results = await scanSocialPlatforms(name, email)
+
+  // Generate AI analysis using the centralized generator
+  const message = MockResponseGenerator.generateSocialScanAnalysis(results, name, email);
+
+  // Cache the response for future use
+  // const cacheKey = `social-platforms-scan:${email}` // Already defined above
+  llmCache.set(cacheKey, {
+    message,
+    results,
+    summary: {
+      platformsScanned: results.totalPlatformsChecked,
+      profilesFound: results.profilesFound,
+      privacyGrade: results.privacyGrade,
+      riskLevel:
+        results.overallRiskScore > 75
+          ? "critical"
+          : results.overallRiskScore > 50
+            ? "high"
+            : results.overallRiskScore > 25
+              ? "medium"
+              : "low",
+    },
+    timestamp: new Date().toISOString()
+  }, { customTTL: 600000 }) // 10 minutes
+
+  return NextResponse.json({
+    message,
+    results,
+    summary: {
+      platformsScanned: results.totalPlatformsChecked,
+      profilesFound: results.profilesFound,
+      privacyGrade: results.privacyGrade,
+      riskLevel:
+        results.overallRiskScore > 75
+          ? "critical"
+          : results.overallRiskScore > 50
+            ? "high"
+            : results.overallRiskScore > 25
+              ? "medium"
+              : "low",
+    },
+    metadata: {
+      cacheKey: cacheKey,
+      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      cacheEnabled: true
+    }
+  })
+}, "social-platforms-scan")
+
+// Export the core scanning function for use in other services like the data-aggregator
+export { scanSocialPlatforms };

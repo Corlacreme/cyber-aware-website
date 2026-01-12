@@ -1,22 +1,18 @@
-import Navigation from "@/components/navigation"
-import CTA from "@/components/cta"
-import Footer from "@/components/footer"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import CTA from "@/src/components/cta"
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Badge } from "@/src/components/ui/badge"
 import Image from "next/image"
 import { Brain, Calendar, Users, } from "lucide-react"
 import Link from "next/link"
 
 export default function ProjectsPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <Badge className="bg-purple-100 text-purple-600 mb-6">Innovation in Action</Badge>
+            <Badge className="bg-purple-100 text-purple-700 mb-6">Innovation in Action</Badge>
             <h1 className="text-5xl font-bold text-gray-900 mb-6">
               Our <span className="text-purple-600">Projects</span>
             </h1>
@@ -32,7 +28,7 @@ export default function ProjectsPage() {
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-12">
-            <Badge className="bg-purple-100 text-purple-600 mb-4">Featured Project</Badge>
+            <Badge className="bg-purple-100 text-purple-700 mb-4">Featured Project</Badge>
             <h2 className="text-4xl font-bold text-gray-900 mb-4">AI-Powered Property Consultant</h2>
           </div>
 
@@ -42,7 +38,7 @@ export default function ProjectsPage() {
                 <CardHeader>
                   <div className="flex items-center space-x-3 mb-4">
                     <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                      <Brain className="h-6 w-6 text-purple-600" />
+                      <Brain className="h-6 w-6 text-purple-700" />
                     </div>
                     <div>
                       <CardTitle className="text-2xl">Project Overview</CardTitle>
@@ -89,7 +85,7 @@ export default function ProjectsPage() {
                       >
                         <Image
                           src="/images/company/creatingai-logo.png"
-                          alt="CreatingAI Logo"
+                          alt="CreatingAI logo"
                           width={75}
                           height={50}
                         /> 
@@ -108,7 +104,7 @@ export default function ProjectsPage() {
                       >
                         <Image
                           src="/images/company/cyberaware-logo.png"
-                          alt="Cyber Aware Logo"
+                          alt="CyberAware Group logo"
                           width={75}
                           height={50}
                         />
@@ -234,7 +230,6 @@ export default function ProjectsPage() {
         body="Let's collaborate to bring your innovative cybersecurity or AI project to life"
         buttonText1="Start a Conversation"
       />
-      <Footer />
-    </main>
+    </div>
   )
 }

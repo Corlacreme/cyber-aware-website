@@ -1,19 +1,15 @@
 "use client";
 
-import Navigation from "@/components/navigation";
-import CTA from "@/components/cta";
-import Footer from "@/components/footer";
+import CTA from "@/src/components/cta";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
+import { Badge } from "@/src/components/ui/badge";
 import { Shield, Users, Brain, Heart, Award, ArrowRight, } from "lucide-react";
 
 export default function AboutPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <Navigation />
-
+    <div className="min-h-screen bg-white">
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -55,15 +51,15 @@ export default function AboutPage() {
       {/* Mission & Vision */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <Card className="border-0 bg-gradient-to-br from-purple-50 to-pink-50 p-8">
               <CardHeader>
-                <CardTitle className="text-2xl text-purple-700">
+                <CardTitle className="text-2xl text-primary">
                   Our Mission
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-lg text-gray-700">
+                <p className="text-lg text-foreground">
                   To raise awareness, educate, and protect communities from
                   cybercrime and fraud using innovation, partnerships, and
                   people‑first solutions.
@@ -73,12 +69,12 @@ export default function AboutPage() {
 
             <Card className="border-0 bg-gradient-to-br from-purple-50 to-pink-50 p-8">
               <CardHeader>
-                <CardTitle className="text-2xl text-purple-700">
+                <CardTitle className="text-2xl text-primary">
                   Our Vision
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-lg text-gray-700">
+                <p className="text-lg text-foreground">
                   A world where everyone is cyber‑resilient, regardless of age,
                   income, or background.
                 </p>
@@ -112,10 +108,10 @@ export default function AboutPage() {
                 </Badge>
               </CardHeader>
               <CardContent className="text-center">
-                <p className="text-gray-600 mb-4">
+                <p className="text-muted-foreground mb-4">
                   Certified to UK Government-backed Cyber Essentials standard
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Certificate Date: 16 May 2025
                 </p>
               </CardContent>
@@ -123,19 +119,19 @@ export default function AboutPage() {
 
             <Card className="border-2 border-purple-200">
               <CardHeader className="text-center">
-                <Award className="h-12 w-12 text-purple-700 mx-auto mb-4" />
-                <CardTitle className="text-xl text-purple-700">
+                <Award className="h-12 w-12 text-primary mx-auto mb-4" />
+                <CardTitle className="text-xl text-primary">
                   Companies House Registered
                 </CardTitle>
-                <Badge className="bg-purple-100 text-purple-700 mt-2">
+                <Badge className="bg-purple-100 text-primary mt-2">
                   15818492
                 </Badge>
               </CardHeader>
               <CardContent className="text-center">
-                <p className="text-gray-600 mb-4">
+                <p className="text-muted-foreground mb-4">
                   Registered Private Limited Company in England & Wales
                 </p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Incorporation: 3 July 2024
                 </p>
               </CardContent>
@@ -160,12 +156,12 @@ export default function AboutPage() {
             <Card className="text-center hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader>
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Shield className="h-8 w-8 text-purple-700" />
+                  <Shield className="h-8 w-8 text-primary" />
                 </div>
                 <CardTitle>Trust</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600">
+                <p className="text-muted-foreground">
                   Building confidence in digital safety through transparent,
                   reliable solutions
                 </p>
@@ -175,12 +171,12 @@ export default function AboutPage() {
             <Card className="text-center hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader>
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Brain className="h-8 w-8 text-purple-700" />
+                  <Brain className="h-8 w-8 text-primary" />
                 </div>
                 <CardTitle>Innovation</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600">
+                <p className="text-muted-foreground">
                   Delivering AI‑driven, forward‑thinking solutions for modern
                   cyber challenges
                 </p>
@@ -190,12 +186,12 @@ export default function AboutPage() {
             <Card className="text-center hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader>
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Users className="h-8 w-8 text-purple-700" />
+                  <Users className="h-8 w-8 text-primary" />
                 </div>
                 <CardTitle>Inclusion</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600">
+                <p className="text-muted-foreground">
                   Supporting vulnerable and underrepresented groups in our
                   digital society
                 </p>
@@ -205,12 +201,12 @@ export default function AboutPage() {
             <Card className="text-center hover:shadow-lg transition-shadow border-0 bg-white">
               <CardHeader>
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Heart className="h-8 w-8 text-purple-700" />
+                  <Heart className="h-8 w-8 text-primary" />
                 </div>
                 <CardTitle>Resilience</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600">
+                <p className="text-muted-foreground">
                   Strengthening communities against cybercrime through education
                   and support
                 </p>
@@ -236,22 +232,24 @@ export default function AboutPage() {
             {[
               { name: "Kolawole Abolarin", role: "Co-Founder", qualification: "Cyber Security Analyst & Consultant | Member Plexal Cyber Runway '23 | Member Plexal and DiSH Accelerator '24 | Cisco Academy Partner/ Instructor", link: "https://www.linkedin.com/in/kolawole-abolarin/", image: "/images/team/member-kolawole-abolarin.png" },
               // { name: "Moses Ayua", role: "Cofounder", qualification: "Technology Risk and Assurance | AI Assurance | Cybersecurity | Digital Audit | Data Analysis", link:"https://www.linkedin.com/in/mosesayua/", image: "/images/team/member-moses-ayua.png" },
-              { name: "Adesola Jolaoso", role: "Co-Founder/Chief Technical Officer", qualification: "GRC Analyst | IT Risk & Compliance | NIST, ISO 27001 | Risk Mitigation | Security Policies | Audit Readiness", link: "https://www.linkedin.com/in/adesola-jolaoso/", image: "/images/team/member-adesola-jolaoso.png" },
+              // { name: "Adesola Jolaoso", role: "Co-Founder/Chief Technical Officer", qualification: "GRC Analyst | IT Risk & Compliance | NIST, ISO 27001 | Risk Mitigation | Security Policies | Audit Readiness", link: "https://www.linkedin.com/in/adesola-jolaoso/", image: "/images/team/member-adesola-jolaoso.png" },
               { name: "Kodjo Boaz Agnigbagno", role: "Application Security Specialist and Penetration Tester", qualification: "Mandela Washington Fellow 2025 | Cyber security Awareness | CyBlack and VTFoundation Alumni", link: "https://www.linkedin.com/in/boazak/", image: "/images/team/member-kodjo-boaz-agnigbagno.png" },
               { name: "Samuel Akerele", role: "Technical Manager", qualification: "Cybersecurity Analyst | SysOps Engineer | Tech Support | GRC | Innovating Education with Technology", link:"https://www.linkedin.com/in/samuel-akerele-43949082/", image: "/images/team/member-samuel-akerele.png" },
               { name: "Victor Atolagbe", role: "UI/UX Specialist", qualification: " User Research | Wireframing | Prototyping | Usability Testing | Design Tools | Design Principles", link: "https://www.linkedin.com/in/vatolagbe/", image: "/images/team/member-victor-atolagbe.png" },
             ].map((member: any) => (
-              <div key={member.name} className="text-center">
-                <a href={member.link} target="_blank" rel="noopener noreferrer">
-                  <img src={member.image} alt={`Portrait of ${member.name}`} 
-                    className="w-40 h-40 rounded-full mx-auto mb-4 object-cover shadow-lg"
-                    loading="lazy"
-                  />
-                  <h3 className="text-xl font-semibold text-gray-900">{member.name}</h3>
-                  <p className="text-purple-700">{member.role}</p>
-                  <p className="text-gray-500">{member.qualification}</p>
-                </a>
-              </div>
+              <Card key={member.name} className="text-center hover:shadow-lg transition-shadow border-0 bg-white">
+                <CardHeader>
+                  <a href={member.link} target="_blank" rel="noopener noreferrer">
+                    <img src={member.image} alt={`Portrait of ${member.name}`}
+                      className="w-40 h-40 rounded-full mx-auto mb-4 object-cover shadow-lg"
+                      loading="lazy"
+                    />
+                    <CardTitle className="text-xl font-semibold">{member.name}</CardTitle>
+                    <p className="text-primary">{member.role}</p>
+                    <p className="text-muted-foreground text-sm">{member.qualification}</p>
+                  </a>
+                </CardHeader>
+              </Card>
             ))}
           </div>
         </div>
@@ -272,42 +270,42 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="text-center">
               <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Award className="h-10 w-10 text-purple-700" />
+                <Award className="h-10 w-10 text-primary" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 Cyber Essentials Plus
               </h3>
-              <p className="text-gray-600">Certified cybersecurity standards</p>
+              <p className="text-muted-foreground">Certified cybersecurity standards</p>
             </div>
 
             <div className="text-center">
               <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Award className="h-10 w-10 text-purple-700" />
+                <Award className="h-10 w-10 text-primary" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 Cisco Academy Award
               </h3>
-              <p className="text-gray-600">1 Year of Service Recognition</p>
+              <p className="text-muted-foreground">1 Year of Service Recognition</p>
             </div>
 
             <div className="text-center">
               <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Award className="h-10 w-10 text-purple-700" />
+                <Award className="h-10 w-10 text-primary" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 Professional Bronze
               </h3>
-              <p className="text-gray-600">Salford Students Volunteering</p>
+              <p className="text-muted-foreground">Salford Students Volunteering</p>
             </div>
 
             <div className="text-center">
               <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Award className="h-10 w-10 text-purple-700" />
+                <Award className="h-10 w-10 text-primary" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 Keynote Speaker
               </h3>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 Salford University Graduation 2024
               </p>
             </div>
@@ -320,7 +318,6 @@ export default function AboutPage() {
         body="Be part of building a more cyber-resilient world. Whether you're an individual, organization, or potential partner, there's a place for you in our mission."
         buttonText1="Get Involved"
       />
-      <Footer />
-    </main>
+    </div>
   );
 }
