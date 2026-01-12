@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
 import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
 import { aggregateUserData, ThreatPersona } from "@/src/lib/data-aggregator"
@@ -156,6 +157,12 @@ interface DashboardData {
     }
   }
   threatPersonas?: ThreatPersona[]
+}
+
+function buildDashboardCacheKey(email: string) {
+  const cacheSecret = process.env.CACHE_SECRET || "dashboard-cache"
+  const digest = createHmac("sha256", cacheSecret).update(email).digest("hex")
+  return `comprehensive-dashboard:${digest}`
 }
 
 async function generateComprehensiveDashboard(userProfile: any): Promise<DashboardData> {
@@ -712,7 +719,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   // Check cache first
-  const cacheKey = `comprehensive-dashboard:${userProfile.email}`;
+  const cacheKey = buildDashboardCacheKey(userProfile.email);
   const cachedResult = llmCache.get(cacheKey);
   if (cachedResult) {
     return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });

@@ -980,19 +980,24 @@ function DashboardContent() {
 
           if (response.ok) {
             const data = await response.json()
-            const dashboard = data.dashboard
-            
-            setMetrics(dashboard.metrics)
+            const dashboard = data?.dashboard ?? data?.dashboardData
+
+            if (!dashboard) {
+              console.error("Dashboard data missing from response:", data)
+              return
+            }
+
+            setMetrics(dashboard.metrics || [])
             setAlerts(
-              dashboard.alerts.map((alert: any) => ({
+              (dashboard.alerts || []).map((alert: any) => ({
                 ...alert,
                 timestamp: new Date(alert.timestamp),
               })),
             )
             setAssets(dashboard.assets || [])
             setActivities((dashboard.activities || []).map((activity: any) => ({
-                ...activity,
-                timestamp: new Date(activity.timestamp)
+              ...activity,
+              timestamp: new Date(activity.timestamp)
             })))
             setScores(dashboard.scores || { overall: 0, email: 0, social: 0 })
             setRecommendations(dashboard.recommendations || [])

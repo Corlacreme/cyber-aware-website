@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
+import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
 import { MockResponseGenerator } from "@/src/lib/chatbot/mock-responses"
+import { fetchHudsonRock, mapHudsonRockFindings } from "@/src/lib/hudson-rock"
 
 interface BreachDatabase {
   name: string
@@ -25,6 +27,12 @@ export interface ComprehensiveBreachResult {
   newestBreach: string | null
   sensitiveDataExposed: boolean
   recommendations: string[]
+}
+
+function buildBreachCacheKey(email: string) {
+  const cacheSecret = process.env.CACHE_SECRET || "breach-cache"
+  const digest = createHmac("sha256", cacheSecret).update(email).digest("hex")
+  return `comprehensive-breach-check:${digest}`
 }
 
 // 15+ billion records across major breach databases
@@ -233,40 +241,21 @@ const breachDatabases: BreachDatabase[] = [
       }
     },
   },
-  // {
-  //   name: "Hudson Rock",
-  //   description: "Checks for compromises in malware stealer logs",
-  //   recordCount: "Unknown",
-  //   checkFunction: async (email: string) => {
-  //     try {
-  //       const response = await fetch(
-  //         `https://cavalier.hudsonrock.com/api/json/v2/osint/check-email?email=${encodeURIComponent(email)}`,
-  //         { headers: { "User-Agent": "CyberAware-Security-Check" } }
-  //       )
-
-  //       if (response.ok) {
-  //         const data = await response.json()
-  //         if (data.stealers && Array.isArray(data.stealers) && data.stealers.length > 0) {
-  //           return data.stealers.map((s: any) => ({
-  //             Name: "Stealer Log Infection",
-  //             DataClasses: [
-  //               `Computer: ${s.computer_name}`,
-  //               `OS: ${s.operating_system}`,
-  //               `Malware: ${s.malware_path}`,
-  //             ],
-  //             BreachDate: s.date_compromised,
-  //             Description:
-  //               "Email found in malware stealer logs (e.g. RedLine, Raccoon). This indicates a device infection.",
-  //           }))
-  //         }
-  //       }
-  //       return []
-  //     } catch (error) {
-  //       console.error("Hudson Rock error:", error)
-  //       return []
-  //     }
-  //   },
-  // },
+  {
+    name: "Hudson Rock",
+    description: "OSINT stealer log search for compromised identities",
+    recordCount: "Unknown",
+    checkFunction: async (email: string) => {
+      try {
+        const result = await fetchHudsonRock("email", email)
+        if (!result.ok) return []
+        return mapHudsonRockFindings(result.data, "email", email)
+      } catch (error) {
+        console.error("Hudson Rock error:", error)
+        return []
+      }
+    },
+  },
   {
     name: "EmailRep.io",
     description: "Email reputation and breach status",
@@ -589,7 +578,7 @@ function buildSuccessResponse(email: string, results: ComprehensiveBreachResult,
     },
   };
 
-  const cacheKey = `comprehensive-breach-check:${email}`;
+  const cacheKey = buildBreachCacheKey(email);
   llmCache.set(cacheKey, responseData, { customTTL: 600000 }); // 10 minutes
 
   return NextResponse.json({ ...responseData, metadata: { cacheKey, modelUsed: process.env.OPEN_ROUTER_MODEL, cacheEnabled: true } });
@@ -612,7 +601,7 @@ export const POST = async (request: NextRequest) => {
     }
 
     // Check cache first
-    const cacheKey = `comprehensive-breach-check:${email}`;
+    const cacheKey = buildBreachCacheKey(email);
     const cachedResult = llmCache.get(cacheKey);
     if (cachedResult) {
       return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
