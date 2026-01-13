@@ -1,8 +1,8 @@
 // components/audit/DependencyGraph.tsx
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
 import { 
   Network, 
   ArrowRight, 
@@ -11,7 +11,7 @@ import {
   Diamond,
   Triangle
 } from 'lucide-react';
-import { sampleDependencyRelationships, sampleArtifacts } from '@/lib/data/audit-data';
+import { sampleDependencyRelationships, sampleArtifacts } from '@/src/lib/data/audit-data';
 
 interface DependencyGraphProps {
   artifacts: any[];

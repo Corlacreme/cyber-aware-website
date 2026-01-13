@@ -1,8 +1,8 @@
 // components/audit/ArtifactUsageAnalysis.tsx
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
 import { 
   TrendingUp, 
   BarChart3, 
@@ -11,7 +11,7 @@ import {
   Clock,
   Activity
 } from 'lucide-react';
-import { sampleArtifacts } from '@/lib/data/audit-data';
+import { sampleArtifacts } from '@/src/lib/data/audit-data';
 
 interface ArtifactUsageAnalysisProps {
   artifacts: any[];
@@ -94,7 +94,7 @@ export function ArtifactUsageAnalysis({ artifacts }: ArtifactUsageAnalysisProps)
   return (
     <div className="space-y-6">
       {/* Usage Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

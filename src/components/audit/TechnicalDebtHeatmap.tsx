@@ -1,8 +1,8 @@
 // components/audit/TechnicalDebtHeatmap.tsx
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
 import { 
   AlertTriangle, 
   TrendingUp, 
@@ -11,7 +11,7 @@ import {
   FileText,
   Users
 } from 'lucide-react';
-import { sampleTechnicalDebt, sampleArtifacts } from '@/lib/data/audit-data';
+import { sampleTechnicalDebt, sampleArtifacts } from '@/src/lib/data/audit-data';
 
 interface TechnicalDebtHeatmapProps {
   artifacts: any[];
@@ -104,7 +104,7 @@ export function TechnicalDebtHeatmap({ artifacts }: TechnicalDebtHeatmapProps) {
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -170,7 +170,7 @@ export function TechnicalDebtHeatmap({ artifacts }: TechnicalDebtHeatmapProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             {[
               { severity: 'critical', count: sampleTechnicalDebt.filter(d => d.severity === 'critical').length, color: 'bg-red-500', text: 'Critical' },
               { severity: 'high', count: sampleTechnicalDebt.filter(d => d.severity === 'high').length, color: 'bg-orange-500', text: 'High' },
@@ -307,7 +307,10 @@ export function TechnicalDebtHeatmap({ artifacts }: TechnicalDebtHeatmapProps) {
                       </div>
                     </div>
                   </div>
-                  <Badge variant="destructive" className={getRiskText(item.riskLevel)}>
+                  <Badge
+                    variant="outline"
+                    className={`${getRiskColor(item.riskLevel)} ${item.riskLevel === "medium" ? "text-slate-900" : "text-white"} border-transparent`}
+                  >
                     {item.riskLevel.toUpperCase()}
                   </Badge>
                 </div>

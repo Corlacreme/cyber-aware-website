@@ -1,12 +1,12 @@
 // app/audit-dashboard/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Button } from '@/src/components/ui/button';
+import { Input } from '@/src/components/ui/input';
+import { Badge } from '@/src/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/src/components/ui/tabs';
 import { 
   Search, 
   Filter, 
@@ -24,14 +24,14 @@ import {
 } from 'lucide-react';
 
 // Import dashboard components
-import { OverviewMetrics } from '@/components/audit/OverviewMetrics';
-import { DependencyGraph } from '@/components/audit/DependencyGraph';
-import { TechnicalDebtHeatmap } from '@/components/audit/TechnicalDebtHeatmap';
-import { OptimizationPrioritization } from '@/components/audit/OptimizationPrioritization';
-import { ArtifactUsageAnalysis } from '@/components/audit/ArtifactUsageAnalysis';
-import { ProgressTracking } from '@/components/audit/ProgressTracking';
-import { ArtifactExplorer } from '@/components/audit/ArtifactExplorer';
-import { ExportModal } from '@/components/audit/ExportModal';
+import { OverviewMetrics } from '@/src/components/audit/OverviewMetrics';
+import { DependencyGraph } from '@/src/components/audit/DependencyGraph';
+import { TechnicalDebtHeatmap } from '@/src/components/audit/TechnicalDebtHeatmap';
+import { OptimizationPrioritization } from '@/src/components/audit/OptimizationPrioritization';
+import { ArtifactUsageAnalysis } from '@/src/components/audit/ArtifactUsageAnalysis';
+import { ProgressTracking } from '@/src/components/audit/ProgressTracking';
+import { ArtifactExplorer } from '@/src/components/audit/ArtifactExplorer';
+import { ExportModal } from '@/src/components/audit/ExportModal';
 
 // Import data
 import { 
@@ -44,7 +44,7 @@ import {
   calculateTechnicalDebtMetrics,
   calculateOptimizationMetrics,
   calculateArtifactMetrics
-} from '@/lib/data/audit-data';
+} from '@/src/lib/data/audit-data';
 
 export default function AuditDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -95,113 +95,144 @@ export default function AuditDashboard() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Audit Dashboard</h1>
-          <p className="text-muted-foreground">
-            Interactive visualization of technical debt, dependencies, and optimization opportunities
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button 
-            variant="outline" 
-            onClick={() => setIsExportModalOpen(true)}
-            disabled={isLoading}
-          >
-            <Download className="mr-2 h-4 w-4" />
-            Export Report
-          </Button>
-          <Button 
-            variant="outline" 
-            onClick={refreshData}
-            disabled={isLoading}
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh Data
-          </Button>
-        </div>
-      </div>
-
-      {/* Global Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            Global Filters
-          </CardTitle>
-          <CardDescription>
-            Filter artifacts and analysis across all dashboard views
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div className="min-h-screen bg-muted/30">
+      <div className="container mx-auto px-4 pb-10 pt-24 space-y-10">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium">Search Artifacts</label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                placeholder="Search by name, path, or tags..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
-            </div>
+            <h1 className="text-3xl font-bold tracking-tight">Audit Dashboard</h1>
+            <p className="text-muted-foreground max-w-2xl">
+              Interactive visualization of technical debt, dependencies, and optimization opportunities.
+            </p>
           </div>
-          
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Artifact Type</label>
-            <select
-              value={selectedArtifactType}
-              onChange={(e) => setSelectedArtifactType(e.target.value)}
-              className="w-full p-2 border rounded-md bg-background"
+          <div className="flex flex-wrap gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setIsExportModalOpen(true)}
+              disabled={isLoading}
             >
-              <option value="all">All Types</option>
-              <option value="component">Components</option>
-              <option value="service">Services</option>
-              <option value="utility">Utilities</option>
-              <option value="hook">Hooks</option>
-              <option value="type">Types</option>
-              <option value="style">Styles</option>
-              <option value="test">Tests</option>
-              <option value="config">Config</option>
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Status</label>
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full p-2 border rounded-md bg-background"
+              <Download className="mr-2 h-4 w-4" />
+              Export Report
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={refreshData}
+              disabled={isLoading}
             >
-              <option value="all">All Statuses</option>
-              <option value="active">Active</option>
-              <option value="deprecated">Deprecated</option>
-              <option value="experimental">Experimental</option>
-              <option value="legacy">Legacy</option>
-            </select>
+              <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              Refresh Data
+            </Button>
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Quick Actions</label>
-            <div className="flex gap-2">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedArtifactType('all');
-                  setSelectedStatus('all');
-                }}
-              >
-                Clear Filters
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-8 items-start">
+          {/* Filters */}
+          <aside className="space-y-8 lg:sticky lg:top-24">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Filter className="h-5 w-5" />
+                  Filters
+                </CardTitle>
+                <CardDescription>
+                  Narrow results across the dashboard views.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Search Artifacts</label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <Input
+                      placeholder="Search by name, path, or tags..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Artifact Type</label>
+                  <select
+                    value={selectedArtifactType}
+                    onChange={(e) => setSelectedArtifactType(e.target.value)}
+                    className="w-full p-2 border rounded-md bg-background"
+                  >
+                    <option value="all">All Types</option>
+                    <option value="component">Components</option>
+                    <option value="service">Services</option>
+                    <option value="utility">Utilities</option>
+                    <option value="hook">Hooks</option>
+                    <option value="type">Types</option>
+                    <option value="style">Styles</option>
+                    <option value="test">Tests</option>
+                    <option value="config">Config</option>
+                  </select>
+                </div>
 
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Status</label>
+                  <select
+                    value={selectedStatus}
+                    onChange={(e) => setSelectedStatus(e.target.value)}
+                    className="w-full p-2 border rounded-md bg-background"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="deprecated">Deprecated</option>
+                    <option value="experimental">Experimental</option>
+                    <option value="legacy">Legacy</option>
+                  </select>
+                </div>
+
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedArtifactType('all');
+                    setSelectedStatus('all');
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="h-5 w-5" />
+                  Scope Snapshot
+                </CardTitle>
+                <CardDescription>
+                  Current artifact counts in view.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Artifacts</span>
+                  <span className="font-medium">{artifactsByStatus.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Dependencies</span>
+                  <span className="font-medium">{sampleAuditMetrics.totalDependencies}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Open Debt</span>
+                  <span className="font-medium">{debtMetrics.open}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Optimization Items</span>
+                  <span className="font-medium">{optimizationMetrics.total}</span>
+                </div>
+              </CardContent>
+            </Card>
+          </aside>
+
+          <div className="space-y-8">
       {/* Overview Metrics */}
       <OverviewMetrics 
         metrics={sampleAuditMetrics}
@@ -211,8 +242,8 @@ export default function AuditDashboard() {
       />
 
       {/* Main Dashboard Tabs */}
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-6 lg:grid-cols-8">
+      <Tabs defaultValue="overview" className="space-y-5">
+        <TabsList className="w-full flex flex-wrap justify-start gap-3 h-auto p-2">
           <TabsTrigger value="overview">
             <BarChart3 className="mr-2 h-4 w-4" />
             Overview
@@ -248,42 +279,30 @@ export default function AuditDashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Database className="h-5 w-5" />
-                  Artifact Overview
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ArtifactUsageAnalysis artifacts={artifactsByStatus} />
-              </CardContent>
-            </Card>
+          <div className="space-y-8">
+            <section className="space-y-3">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Database className="h-5 w-5" />
+                Artifact Overview
+              </h3>
+              <ArtifactUsageAnalysis artifacts={artifactsByStatus} />
+            </section>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  Debt Distribution
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <TechnicalDebtHeatmap artifacts={artifactsByStatus} />
-              </CardContent>
-            </Card>
+            <section className="space-y-3">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5" />
+                Debt Distribution
+              </h3>
+              <TechnicalDebtHeatmap artifacts={artifactsByStatus} />
+            </section>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Target className="h-5 w-5" />
-                  Optimization Status
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <OptimizationPrioritization artifacts={artifactsByStatus} />
-              </CardContent>
-            </Card>
+            <section className="space-y-3">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Target className="h-5 w-5" />
+                Optimization Status
+              </h3>
+              <OptimizationPrioritization artifacts={artifactsByStatus} />
+            </section>
           </div>
         </TabsContent>
 
@@ -458,15 +477,18 @@ export default function AuditDashboard() {
             </Card>
           </div>
         </TabsContent>
-      </Tabs>
+          </Tabs>
+        </div>
+      </div>
 
-      {/* Export Modal */}
-      <ExportModal 
-        isOpen={isExportModalOpen}
-        onClose={() => setIsExportModalOpen(false)}
-        onExport={handleExport}
-        isLoading={isLoading}
-      />
+        {/* Export Modal */}
+        <ExportModal 
+          isOpen={isExportModalOpen}
+          onClose={() => setIsExportModalOpen(false)}
+          onExport={handleExport}
+          isLoading={isLoading}
+        />
+      </div>
     </div>
   );
 }

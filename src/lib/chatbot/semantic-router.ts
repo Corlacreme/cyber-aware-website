@@ -12,9 +12,9 @@ import {
   QueryIntentType,
   BreachAnalysisRequest,
   SecurityProfile
-} from '@/lib/interfaces/chatbot';
-import { ChatbotMessage } from '@/lib/interfaces/data';
-import { SecurityProfile as SecurityProfileInterface } from '@/lib/interfaces/security';
+} from '@/src/lib/interfaces/chatbot';
+import { ChatbotMessage } from '@/src/lib/interfaces/data';
+import { SecurityProfile as SecurityProfileInterface } from '@/src/lib/interfaces/security';
 
 export class SemanticRouter {
   private queryAnalyzer: QueryAnalyzer;

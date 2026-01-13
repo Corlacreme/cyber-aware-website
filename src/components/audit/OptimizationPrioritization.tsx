@@ -1,8 +1,8 @@
 // components/audit/OptimizationPrioritization.tsx
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
 import { 
   Target, 
   TrendingUp, 
@@ -11,7 +11,7 @@ import {
   Zap,
   BarChart3
 } from 'lucide-react';
-import { sampleOptimizationOpportunities, sampleArtifacts } from '@/lib/data/audit-data';
+import { sampleOptimizationOpportunities, sampleArtifacts } from '@/src/lib/data/audit-data';
 
 interface OptimizationPrioritizationProps {
   artifacts: any[];
@@ -129,7 +129,7 @@ export function OptimizationPrioritization({ artifacts }: OptimizationPrioritiza
   return (
     <div className="space-y-6">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
