@@ -8,12 +8,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
+import { Badge } from '@/src/components/ui/badge';
+import { Progress } from '@/src/components/ui/progress';
+import { Alert, AlertDescription, AlertTitle } from '@/src/components/ui/alert';
+import { ScrollArea } from '@/src/components/ui/scroll-area';
+import { Separator } from '@/src/components/ui/separator';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -38,8 +38,8 @@ import {
   Pie,
   Cell
 } from 'recharts';
-import { performanceMonitor, PERFORMANCE_BUDGETS } from '@/lib/performance-monitor';
-import { BenchmarkResult, PerformanceAlert, PerformanceMetrics } from '@/lib/interfaces/performance';
+import { performanceMonitor, PERFORMANCE_BUDGETS } from '@/src/lib/performance-monitor';
+import { BenchmarkResult, PerformanceAlert, PerformanceMetrics } from '@/src/lib/interfaces/performance';
 
 interface PerformanceDashboardProps {
   className?: string;

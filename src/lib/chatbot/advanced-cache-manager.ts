@@ -2,8 +2,8 @@
 // Advanced caching system with semantic hashing and multi-tier storage
 
 import { createHash } from 'crypto';
-import { SemanticCacheEntry, ChatbotCacheConfig, CacheMetrics } from '@/lib/interfaces/ai';
-import { QueryAnalysis } from '@/lib/interfaces/chatbot';
+import { SemanticCacheEntry, ChatbotCacheConfig, CacheMetrics } from '@/src/lib/interfaces/ai';
+import { QueryAnalysis } from '@/src/lib/interfaces/chatbot';
 
 export class AdvancedCacheManager {
   private memoryCache: Map<string, SemanticCacheEntry>;

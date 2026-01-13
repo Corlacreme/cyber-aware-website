@@ -16,8 +16,8 @@ import {
   QueryAnalysis,
   ResponseResult,
   BreachAnalysisRequest
-} from '@/lib/interfaces/chatbot';
-import { SecurityProfile } from '@/lib/interfaces/security';
+} from '@/src/lib/interfaces/chatbot';
+import { SecurityProfile } from '@/src/lib/interfaces/security';
 import { Badge } from '@/src/components/ui/badge';
 import { Shield, AlertTriangle, CheckCircle, Eye, Bot, Brain, Database, Zap } from 'lucide-react';
 

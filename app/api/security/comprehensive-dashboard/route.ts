@@ -713,6 +713,7 @@ function generateAlertTrends(seed: string): { date: string; count: number; sever
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = await request.json();
   const userProfile = body.userProfile || body;
+  const forceRefresh = Boolean(body.refresh);
 
   if (!userProfile || !userProfile.email || !userProfile.name) {
     throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
@@ -721,7 +722,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   // Check cache first
   const cacheKey = buildDashboardCacheKey(userProfile.email);
   const cachedResult = llmCache.get(cacheKey);
-  if (cachedResult) {
+  if (cachedResult && !forceRefresh) {
     return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
   }
 

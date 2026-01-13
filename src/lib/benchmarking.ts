@@ -15,7 +15,7 @@ import {
   RegressionTestConfig,
   RegressionTestResult,
   PerformanceBudget
-} from '@/lib/interfaces/performance';
+} from '@/src/lib/interfaces/performance';
 
 // Performance budgets for different test scenarios
 const BENCHMARK_BUDGETS = {

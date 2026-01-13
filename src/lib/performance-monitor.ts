@@ -5,7 +5,7 @@
  * metrics collection, benchmarking, and performance validation.
  */
 
-import { PerformanceMetrics, PerformanceAlert } from '@/lib/interfaces/performance';
+import { PerformanceMetrics, PerformanceAlert } from '@/src/lib/interfaces/performance';
 
 // Performance thresholds and budgets
 export const PERFORMANCE_BUDGETS = {

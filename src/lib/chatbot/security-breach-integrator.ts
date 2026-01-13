@@ -1,8 +1,8 @@
 // src/lib/chatbot/security-breach-integrator.ts
 // Security breach analysis integration with existing services
 
-import { BreachAnalysisRequest, BreachAnalysisResult, BreachDetail } from '@/lib/interfaces/chatbot';
-import { SecurityProfile, AIRecommendation, PersonalizedThreatModel } from '@/lib/interfaces/security';
+import { BreachAnalysisRequest, BreachAnalysisResult, BreachDetail } from '@/src/lib/interfaces/chatbot';
+import { SecurityProfile, AIRecommendation, PersonalizedThreatModel } from '@/src/lib/interfaces/security';
 import { chatbotErrorHandler } from './error-handler';
 
 export class SecurityBreachIntegrator {
