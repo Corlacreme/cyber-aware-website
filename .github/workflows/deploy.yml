@@ -71,6 +71,7 @@ jobs:
           protocol: ftps
           port: 21 # Use your correct FTP/FTPS port
           local-dir: './'
+          parallel: 1
           exclude: |
             **/.git*
             **/.github/
