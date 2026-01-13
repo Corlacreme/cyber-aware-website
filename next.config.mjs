@@ -22,7 +22,9 @@ const nextConfig = {
       }
       return config
     },
-    turbopack: {},
+    turbopack: {
+      root: path.resolve(process.cwd()),
+    },
     async headers() {
       return [
         {
