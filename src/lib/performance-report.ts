@@ -12,10 +12,10 @@ import {
   RegressionTestResult,
   PerformanceAlert,
   PerformanceBudget
-} from '@/lib/interfaces/performance';
-import { performanceMonitor, PERFORMANCE_BUDGETS } from '@/lib/performance-monitor';
-import { benchmarkingSystem, BENCHMARK_BUDGETS } from '@/lib/benchmarking';
-import { loadTestingUtility } from '@/lib/load-testing';
+} from '@/src/lib/interfaces/performance';
+import { performanceMonitor, PERFORMANCE_BUDGETS } from '@/src/lib/performance-monitor';
+import { benchmarkingSystem, BENCHMARK_BUDGETS } from '@/src/lib/benchmarking';
+import { loadTestingUtility } from '@/src/lib/load-testing';
 
 interface PerformanceReport {
   id: string;

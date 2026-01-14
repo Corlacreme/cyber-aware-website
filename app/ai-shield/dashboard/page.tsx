@@ -1,9 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useId, useRef, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
 import { Badge } from "@/src/components/ui/badge"
 import { Alert, AlertDescription } from "@/src/components/ui/alert"
@@ -11,6 +11,7 @@ import {
   Shield,
   AlertTriangle,
   CheckCircle,
+  Clock,
   Eye,
   Mail,
   Globe,
@@ -58,6 +59,9 @@ interface SecurityAlert {
   severity: "low" | "medium" | "high" | "critical"
   timestamp: Date
   actionRequired: boolean
+  status?: "new" | "acknowledged" | "resolved"
+  affectedAssets?: string[]
+  recommendations?: string[]
 }
 
 interface MonitoredAsset {
@@ -132,6 +136,16 @@ interface ThreatPersona {
   exploitableData: string[]
   attackScenario: string
   preventionSteps: string[]
+}
+
+type ScanStage = "idle" | "collecting" | "analyzing" | "summarizing" | "complete"
+
+interface DeltaSummary {
+  scoreDelta: number
+  alertDelta: number
+  recommendationDelta: number
+  darkWebDelta: number
+  lastScan: string
 }
 
 interface UserInfoModalProps {
@@ -263,6 +277,7 @@ const getSeverityIcon = (severity: string) => {
 
 const ExplanationTooltip = ({ text }: { text: string }) => {
   const [isVisible, setIsVisible] = useState(false)
+  const tooltipId = useId()
   return (
     <div className="relative inline-flex items-center ml-2">
       <button
@@ -270,13 +285,26 @@ const ExplanationTooltip = ({ text }: { text: string }) => {
         className="text-gray-400 hover:text-purple-600 transition-colors focus:outline-none"
         onMouseEnter={() => setIsVisible(true)}
         onMouseLeave={() => setIsVisible(false)}
+        onFocus={() => setIsVisible(true)}
+        onBlur={() => setIsVisible(false)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setIsVisible(false)
+          }
+        }}
         onClick={(e) => { e.stopPropagation(); setIsVisible(!isVisible); }}
         aria-label="Show explanation"
+        aria-expanded={isVisible}
+        aria-describedby={isVisible ? tooltipId : undefined}
       >
         <Info className="h-3.5 w-3.5" />
       </button>
       {isVisible && (
-        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-72 p-3 bg-white text-xs text-gray-600 rounded-lg border border-gray-200 shadow-xl z-50 leading-relaxed">
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-72 p-3 bg-white text-xs text-gray-600 rounded-lg border border-gray-200 shadow-xl z-50 leading-relaxed"
+        >
           {text}
           <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-white"></div>
         </div>
@@ -295,6 +323,140 @@ const getMetricExplanation = (name: string) => {
     "Password Strength": "An aggregate assessment of your password hygiene based on exposed password hashes. 'Compromised' means your actual passwords have been found in plain text.",
   }
   return explanations[name] || "A key performance indicator for your security posture."
+}
+
+const getAlertStatusBadgeClass = (status?: SecurityAlert["status"]) => {
+  switch (status) {
+    case "resolved":
+      return "border-green-200 bg-green-50 text-green-700"
+    case "acknowledged":
+      return "border-yellow-200 bg-yellow-50 text-yellow-700"
+    case "new":
+      return "border-gray-200 bg-gray-50 text-gray-600"
+    default:
+      return "border-gray-200 bg-gray-50 text-gray-600"
+  }
+}
+
+const renderInlineMarkdown = (text: string) => {
+  const parts: Array<string | ReactNode> = []
+  const regex = /\*\*(.+?)\*\*/g
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index))
+    }
+    parts.push(<strong key={`strong-${match.index}`}>{match[1]}</strong>)
+    lastIndex = regex.lastIndex
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex))
+  }
+
+  return parts
+}
+
+const parseInsightBlocks = (text: string) => {
+  return text
+    .split(/\n{2,}/)
+    .map((section) => section.split("\n").map((line) => line.trim()).filter(Boolean))
+    .filter((lines) => lines.length > 0)
+    .map((lines) => {
+      let heading: string | undefined
+      const hasHeading = lines[0].startsWith("**") && lines[0].endsWith("**")
+      const remainingLines = hasHeading ? lines.slice(1) : lines
+
+      if (hasHeading) {
+        heading = lines[0].replace(/^\*\*|\*\*$/g, "").trim()
+      }
+
+      const items = remainingLines.filter((line) => line.startsWith("- "))
+      const paragraphLines = remainingLines.filter((line) => !line.startsWith("- "))
+
+      return {
+        heading,
+        items: items.length ? items.map((line) => line.replace(/^- /, "").trim()) : undefined,
+        paragraph: paragraphLines.length ? paragraphLines.join(" ") : undefined,
+      }
+    })
+}
+
+const getThreatPriorityDot = (text: string) => {
+  const upper = text.toUpperCase()
+  if (upper.includes("CRITICAL")) return "bg-red-500"
+  if (upper.includes("HIGH")) return "bg-orange-500"
+  if (upper.includes("MEDIUM")) return "bg-yellow-500"
+  if (upper.includes("LOW")) return "bg-green-500"
+  return "bg-purple-400"
+}
+
+const getThreatPriorityText = (text: string) => {
+  const upper = text.toUpperCase()
+  if (upper.includes("CRITICAL")) return "text-red-600"
+  if (upper.includes("HIGH")) return "text-orange-600"
+  if (upper.includes("MEDIUM")) return "text-yellow-700"
+  if (upper.includes("LOW")) return "text-green-600"
+  return "text-gray-600"
+}
+
+const renderThreatItem = (item: string) => {
+  const match = item.match(/\b(CRITICAL|HIGH|MEDIUM|LOW)\b/i)
+  if (!match || match.index === undefined) {
+    return renderInlineMarkdown(item)
+  }
+
+  const start = match.index
+  const end = start + match[0].length
+  const before = item.slice(0, start)
+  const after = item.slice(end)
+
+  return (
+    <>
+      {renderInlineMarkdown(before)}
+      <span className={getThreatPriorityText(match[0])}>{match[0]}</span>
+      {renderInlineMarkdown(after)}
+  </>
+  )
+}
+
+const normalizeHeading = (heading?: string) => {
+  if (!heading) return undefined
+  if (/executive summary|security snapshot/i.test(heading)) {
+    return "Security Snapshot"
+  }
+  return heading
+}
+
+const computeInsightConfidence = (dashboard: {
+  metrics?: any[]
+  alerts?: any[]
+  assets?: any[]
+  darkWebHits?: any[]
+  inferredAnalysis?: any
+  threatPersonas?: any[]
+}) => {
+  let score = 50
+
+  if (dashboard.metrics?.length) score += 10
+  if (dashboard.alerts?.length) score += 5
+  if (dashboard.assets?.length) score += 5
+  if (dashboard.darkWebHits?.length) score += 5
+  if (dashboard.inferredAnalysis) score += 15
+  if (dashboard.threatPersonas?.length) score += 10
+
+  score = Math.min(95, score)
+
+  const label = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low"
+  return { score, label }
+}
+
+const getConfidenceBadgeClass = (score: number) => {
+  if (score >= 80) return "border-green-200 bg-green-50 text-green-700"
+  if (score >= 60) return "border-yellow-200 bg-yellow-50 text-yellow-700"
+  return "border-red-200 bg-red-50 text-red-700"
 }
 
 const DashboardHeader = ({ onScan, isScanning }: { onScan: () => void; isScanning: boolean }) => (
@@ -325,8 +487,8 @@ const MetricsGrid = ({ metrics }: { metrics: SecurityMetric[] }) => (
       initial="hidden"
       animate="visible"
     >
-        {metrics.map((metric, index) => (
-            <motion.div key={index} variants={itemVariants} whileHover={{ y: -5, transition: { duration: 0.2 } }}>
+        {metrics.map((metric) => (
+            <motion.div key={metric.name} variants={itemVariants} whileHover={{ y: -5, transition: { duration: 0.2 } }}>
             <Card className="bg-white border-purple-100 hover:shadow-md transition-all duration-300 shadow-sm h-full">
                 <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-4">
@@ -337,7 +499,7 @@ const MetricsGrid = ({ metrics }: { metrics: SecurityMetric[] }) => (
                             <Badge variant="outline" className={`${
                                 metric.trend === 'up' ? 'text-red-600 border-red-200 bg-red-50' : 
                                 metric.trend === 'down' ? 'text-green-600 border-green-200 bg-green-50' : 'text-gray-600 border-gray-200 bg-gray-50'
-                            } bg-transparent`}>
+                            }`}>
                                 {metric.change}
                             </Badge>
                         )}
@@ -371,7 +533,17 @@ const MetricsGrid = ({ metrics }: { metrics: SecurityMetric[] }) => (
     </motion.div>
 )
 
-const AlertsSection = ({ alerts, onDismiss }: { alerts: SecurityAlert[], onDismiss: (id: string) => void }) => (
+const AlertsSection = ({
+  alerts,
+  onDismiss,
+  onView,
+  onResolve,
+}: {
+  alerts: SecurityAlert[]
+  onDismiss: (id: string) => void
+  onView: (alert: SecurityAlert) => void
+  onResolve: (id: string) => void
+}) => (
     <Card className="bg-white border-purple-100 shadow-sm h-full">
             <CardHeader>
                 <CardTitle className="text-gray-900 flex items-center">
@@ -406,9 +578,37 @@ const AlertsSection = ({ alerts, onDismiss }: { alerts: SecurityAlert[], onDismi
                                                         Action Required
                                                     </Badge>
                                                 )}
+                                                <Badge
+                                                  variant="outline"
+                                                  className={`whitespace-nowrap ${getAlertStatusBadgeClass(alert.status)}`}
+                                                >
+                                                  {(alert.status
+                                                    ? alert.status.replace("_", " ")
+                                                    : "New")}
+                                                </Badge>
                                             </div>
                                             <p className="text-sm mt-1 break-words whitespace-normal text-gray-700">{alert.description}</p>
                                             <p className="text-xs mt-2 opacity-70 text-gray-500">{alert.timestamp.toLocaleString()}</p>
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                <Button
+                                                  variant="outline"
+                                                  size="sm"
+                                                  onClick={() => onView(alert)}
+                                                  className="text-xs border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                                >
+                                                  View details
+                                                </Button>
+                                                {alert.status !== "resolved" && (
+                                                  <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => onResolve(alert.id)}
+                                                    className="text-xs border-green-200 text-green-700 hover:bg-green-50"
+                                                  >
+                                                    Mark resolved
+                                                  </Button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                     <Button 
@@ -520,8 +720,16 @@ const IdentityMonitoringSection = ({ assets }: { assets: MonitoredAsset[] }) => 
                 <p className="text-xs text-gray-500">Last scan: {asset.lastScan}</p>
               </div>
             </div>
-            <Badge variant={asset.status === 'secure' ? 'default' : 'destructive'}
-                   className={asset.status === 'secure' ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30 border-green-500/50' : ''}>
+            <Badge
+              variant="outline"
+              className={`capitalize ${
+                asset.status === 'secure'
+                  ? 'bg-green-50 text-green-700 border-green-200'
+                  : asset.status === 'warning'
+                    ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
+              }`}
+            >
               {asset.status}
             </Badge>
           </div>
@@ -531,7 +739,13 @@ const IdentityMonitoringSection = ({ assets }: { assets: MonitoredAsset[] }) => 
   </Card>
 )
 
-const SecurityRecommendations = ({ recommendations, onAction }: { recommendations: Recommendation[], onAction: (id: string, action: 'complete' | 'ignore') => void }) => (
+const SecurityRecommendations = ({ recommendations, onAction }: { recommendations: Recommendation[], onAction: (id: string, action: 'complete' | 'ignore') => void }) => {
+    const impactWeight = { high: 3, medium: 2, low: 1 }
+    const pendingRecommendations = recommendations
+      .filter(r => r.status === 'pending')
+      .sort((a, b) => (impactWeight[b.impact] ?? 0) - (impactWeight[a.impact] ?? 0))
+
+    return (
     <Card className="bg-white border-purple-100 mb-8 shadow-sm">
         <CardHeader>
             <CardTitle className="text-gray-900 flex items-center">
@@ -541,18 +755,21 @@ const SecurityRecommendations = ({ recommendations, onAction }: { recommendation
         </CardHeader>
         <CardContent>
             <div className="space-y-4">
-                {recommendations.filter(r => r.status === 'pending').length === 0 ? (
+                {pendingRecommendations.length === 0 ? (
                     <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-gray-100">
                         <CheckCircle className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
                         <p className="text-lg font-medium text-gray-900">All Clear!</p>
                         <p className="text-sm">You've completed all recommended security actions.</p>
                     </div>
                 ) : (
-                    recommendations.filter(r => r.status === 'pending').map((rec) => (
+                    pendingRecommendations.map((rec, index) => (
                         <div key={rec.id} className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-purple-50 transition-colors">
                             <div>
                                 <div className="flex items-center gap-3 mb-1">
                                     <h4 className="font-semibold text-gray-900 text-lg">{rec.title}</h4>
+                                    <Badge variant="outline" className="text-xs border-purple-200 bg-purple-50 text-purple-700">
+                                        Priority {index + 1}
+                                    </Badge>
                                     <Badge variant="outline" className={`${
                                         rec.impact === 'high' ? 'text-red-600 border-red-200 bg-red-50' : 
                                         rec.impact === 'medium' ? 'text-yellow-600 border-yellow-200 bg-yellow-50' : 'text-blue-600 border-blue-200 bg-blue-50'
@@ -576,7 +793,8 @@ const SecurityRecommendations = ({ recommendations, onAction }: { recommendation
             </div>
         </CardContent>
     </Card>
-)
+  )
+}
 
 const DarkWebMonitoringBoard = ({ hits }: { hits: DarkWebHit[] }) => (
     <Card className="bg-white border-purple-100 mb-8 shadow-sm">
@@ -640,7 +858,15 @@ const RecentActivitySection = ({ activities }: { activities: ActivityLog[] }) =>
                 {activities.map((activity) => (
                     <div key={activity.id} className="flex items-center justify-between border-b border-gray-100 pb-3 last:border-0 last:pb-0 hover:bg-gray-50 p-2 rounded-lg transition-colors -mx-2 px-2">
                         <div className="flex items-center space-x-3">
-                            <div className={`w-2 h-2 rounded-full ${activity.status === 'completed' ? 'bg-green-500' : 'bg-yellow-500'}`} />
+                            <div
+                              className={`w-2 h-2 rounded-full ${
+                                activity.status === 'completed'
+                                  ? 'bg-green-500'
+                                  : activity.status === 'failed'
+                                    ? 'bg-red-500'
+                                    : 'bg-yellow-500'
+                              }`}
+                            />
                             <span className="text-gray-700 text-sm">{activity.action}</span>
                         </div>
                         <span className="text-xs text-gray-500">{activity.timestamp.toLocaleString()}</span>
@@ -748,7 +974,15 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
                             <div key={idx} className="bg-gray-50 p-3 rounded-lg border border-gray-100">
                                 <div className="flex justify-between items-start mb-1">
                                     <h4 className="text-gray-900 font-medium">{vector.vector}</h4>
-                                    <Badge className={vector.severity === 'Critical' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-orange-50 text-orange-600 border-orange-200'}>
+                                    <Badge className={
+                                        vector.severity === 'Critical'
+                                            ? 'bg-red-50 text-red-600 border-red-200'
+                                            : vector.severity === 'High'
+                                                ? 'bg-orange-50 text-orange-600 border-orange-200'
+                                                : vector.severity === 'Medium'
+                                                    ? 'bg-yellow-50 text-yellow-600 border-yellow-200'
+                                                    : 'bg-gray-50 text-gray-600 border-gray-200'
+                                    }>
                                         {Math.round(vector.probability * 100)}% Prob.
                                     </Badge>
                                 </div>
@@ -954,67 +1188,159 @@ const ThreatPersonaSection = ({ personas }: { personas: ThreatPersona[] }) => (
 function DashboardContent() {
   const { userEmail, userName, setUserEmail, setUserName } = useUser()
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isAlertModalOpen, setIsAlertModalOpen] = useState(false)
+  const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null)
   const [metrics, setMetrics] = useState<SecurityMetric[]>([])
   const [alerts, setAlerts] = useState<SecurityAlert[]>([])
   const [assets, setAssets] = useState<MonitoredAsset[]>([])
   const [activities, setActivities] = useState<ActivityLog[]>([])
   const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0 })
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
+  const [aiInsights, setAiInsights] = useState<string | null>(null)
+  const [aiConfidence, setAiConfidence] = useState<{ score: number; label: string } | null>(null)
   const [darkWebHits, setDarkWebHits] = useState<DarkWebHit[]>([])
   const [inferredAnalysis, setInferredAnalysis] = useState<InferredAnalysis | null>(null)
   const [threatPersonas, setThreatPersonas] = useState<ThreatPersona[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isScanning, setIsScanning] = useState(false)
+  const [scanStage, setScanStage] = useState<ScanStage>("idle")
+  const [scanStartedAt, setScanStartedAt] = useState<string | null>(null)
+  const [deltaSummary, setDeltaSummary] = useState<DeltaSummary | null>(null)
+  const scanTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const lastSnapshotRef = useRef<{
+    scores: ScoreData
+    alerts: number
+    recommendations: number
+    darkWeb: number
+  } | null>(null)
+  const insightBlocks = aiInsights ? parseInsightBlocks(aiInsights) : []
+  const visibleInsightBlocks =
+    insightBlocks.length > 0 && !insightBlocks[insightBlocks.length - 1].heading
+      ? insightBlocks.slice(0, -1)
+      : insightBlocks
+  const scanSteps = [
+    { key: "collecting", label: "Collecting breach and social signals" },
+    { key: "analyzing", label: "Analyzing risk profile" },
+    { key: "summarizing", label: "Refreshing AI insights" },
+  ]
+  const scanStageIndex =
+    scanStage === "complete"
+      ? scanSteps.length
+      : scanSteps.findIndex((step) => step.key === scanStage)
+
+  const fetchDashboardData = async (options: { forceRefresh?: boolean } = {}) => {
+    if (!userEmail || !userName) {
+      return
+    }
+
+    try {
+      setIsLoading(true)
+      setLoadError(null)
+      const response = await fetch("/api/security/comprehensive-dashboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: userEmail, name: userName, refresh: options.forceRefresh }),
+      })
+
+      if (!response.ok) {
+        setLoadError("Unable to load dashboard data. Please try again.")
+        return
+      }
+
+      const data = await response.json()
+      const dashboard = data?.dashboard ?? data?.dashboardData
+      const insights = data?.message ?? data?.aiInsights ?? null
+
+      if (!dashboard) {
+        console.error("Dashboard data missing from response:", data)
+        setLoadError("Dashboard data missing from response.")
+        return
+      }
+
+      setAiInsights(typeof insights === "string" ? insights : null)
+      setAiConfidence(computeInsightConfidence(dashboard))
+      setMetrics(dashboard.metrics || [])
+      setAlerts(
+        (dashboard.alerts || []).map((alert: any) => ({
+          ...alert,
+          timestamp: new Date(alert.timestamp),
+        })),
+      )
+      setAssets(dashboard.assets || [])
+      setActivities((dashboard.activities || []).map((activity: any) => ({
+        ...activity,
+        timestamp: new Date(activity.timestamp)
+      })))
+      const nextScores = dashboard.scores || { overall: 0, email: 0, social: 0 }
+      const nextRecommendations = dashboard.recommendations || []
+      const nextDarkWebHits = dashboard.darkWebHits || []
+      const pendingRecommendations = nextRecommendations.filter((rec: Recommendation) => rec.status === "pending").length
+
+      setScores(nextScores)
+      setRecommendations(nextRecommendations)
+      setDarkWebHits(nextDarkWebHits)
+      setInferredAnalysis(dashboard.inferredAnalysis || null)
+      setThreatPersonas(dashboard.threatPersonas || [])
+
+      if (lastSnapshotRef.current) {
+        setDeltaSummary({
+          scoreDelta: nextScores.overall - lastSnapshotRef.current.scores.overall,
+          alertDelta: (dashboard.alerts || []).length - lastSnapshotRef.current.alerts,
+          recommendationDelta: pendingRecommendations - lastSnapshotRef.current.recommendations,
+          darkWebDelta: nextDarkWebHits.length - lastSnapshotRef.current.darkWeb,
+          lastScan: new Date().toLocaleTimeString(),
+        })
+      } else {
+        setDeltaSummary(null)
+      }
+
+      lastSnapshotRef.current = {
+        scores: nextScores,
+        alerts: (dashboard.alerts || []).length,
+        recommendations: pendingRecommendations,
+        darkWeb: nextDarkWebHits.length,
+      }
+    } catch (error) {
+      console.error("Failed to fetch dashboard data:", error)
+      setLoadError("Failed to fetch dashboard data. Please try again.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (!userEmail || !userName) {
       setIsModalOpen(true)
+      setIsLoading(false)
+      setLoadError(null)
+      setAiInsights(null)
+      setAiConfidence(null)
+      setDeltaSummary(null)
+      lastSnapshotRef.current = null
     } else {
       setIsModalOpen(false)
-      const fetchData = async () => {
-        try {
-          const response = await fetch("/api/security/comprehensive-dashboard", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: userEmail, name: userName }),
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            const dashboard = data?.dashboard ?? data?.dashboardData
-
-            if (!dashboard) {
-              console.error("Dashboard data missing from response:", data)
-              return
-            }
-
-            setMetrics(dashboard.metrics || [])
-            setAlerts(
-              (dashboard.alerts || []).map((alert: any) => ({
-                ...alert,
-                timestamp: new Date(alert.timestamp),
-              })),
-            )
-            setAssets(dashboard.assets || [])
-            setActivities((dashboard.activities || []).map((activity: any) => ({
-              ...activity,
-              timestamp: new Date(activity.timestamp)
-            })))
-            setScores(dashboard.scores || { overall: 0, email: 0, social: 0 })
-            setRecommendations(dashboard.recommendations || [])
-            setDarkWebHits(dashboard.darkWebHits || [])
-            setInferredAnalysis(dashboard.inferredAnalysis || null)
-            setThreatPersonas(dashboard.threatPersonas || [])
-          }
-        } catch (error) {
-          console.error("Failed to fetch dashboard data:", error)
-        }
-      }
-      fetchData()
+      fetchDashboardData()
     }
   }, [userEmail, userName])
 
   const handleDismissAlert = (id: string) => {
     setAlerts(prev => prev.filter(alert => alert.id !== id))
+  }
+
+  const handleResolveAlert = (id: string) => {
+    setAlerts(prev =>
+      prev.map(alert =>
+        alert.id === id
+          ? { ...alert, status: "resolved", actionRequired: false }
+          : alert
+      )
+    )
+  }
+
+  const handleViewAlert = (alert: SecurityAlert) => {
+    setSelectedAlert(alert)
+    setIsAlertModalOpen(true)
   }
 
   const handleRecommendationAction = (id: string, action: 'complete' | 'ignore') => {
@@ -1024,32 +1350,30 @@ function DashboardContent() {
   }
 
   const handleScan = async () => {
-    setIsScanning(true)
-    // Simulate scan delay
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    // Update metrics with "new" data
-    setMetrics(prev => prev.map(m => ({
-        ...m,
-        value: m.name === "Last Scan" ? "Just now" : m.value,
-        description: "Updated after recent scan"
-    })))
-    
-    setScores(prev => ({
-        overall: Number(Math.min(10, prev.overall + 0.5).toFixed(1)),
-        email: Number(Math.min(10, prev.email + 0.8).toFixed(1)),
-        social: prev.social
-    }))
+    if (!userEmail || !userName) {
+      setIsModalOpen(true)
+      return
+    }
 
-    // Add activity log
-    setActivities(prev => [{
-        id: Date.now().toString(),
-        action: "Manual Security Scan",
-        timestamp: new Date(),
-        status: "completed"
-    }, ...prev])
-    
-    setIsScanning(false)
+    setIsScanning(true)
+    scanTimersRef.current.forEach((timer) => clearTimeout(timer))
+    scanTimersRef.current = []
+    setScanStartedAt(new Date().toLocaleTimeString())
+    setScanStage("collecting")
+    scanTimersRef.current.push(setTimeout(() => setScanStage("analyzing"), 700))
+    scanTimersRef.current.push(setTimeout(() => setScanStage("summarizing"), 1400))
+    try {
+      await fetchDashboardData({ forceRefresh: true })
+      setScanStage("complete")
+    } finally {
+      setIsScanning(false)
+      scanTimersRef.current.push(
+        setTimeout(() => {
+          setScanStage("idle")
+          setScanStartedAt(null)
+        }, 1400),
+      )
+    }
   }
 
   return (
@@ -1061,6 +1385,126 @@ function DashboardContent() {
         variants={containerVariants}
       >
         <DashboardHeader onScan={handleScan} isScanning={isScanning} />
+
+        {scanStage !== "idle" && (
+          <Card className="bg-white border-purple-100 shadow-sm">
+            <CardContent className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm text-gray-700">
+                  {scanStage === "complete" ? (
+                    <CheckCircle className="h-4 w-4 text-green-500" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4 animate-spin text-purple-500" />
+                  )}
+                  <span className="font-medium">
+                    {scanStage === "complete" ? "Scan complete" : "Scan in progress"}
+                  </span>
+                  {scanStartedAt && (
+                    <span className="text-xs text-muted-foreground">Started at {scanStartedAt}</span>
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground">Estimated time: ~5s</div>
+              </div>
+              <div className="mt-3 grid gap-2 text-xs text-gray-600 sm:grid-cols-3">
+                {scanSteps.map((step, index) => {
+                  const isDone = scanStage === "complete" || index < scanStageIndex
+                  const isActive = scanStage !== "complete" && index === scanStageIndex
+                  return (
+                    <div key={step.key} className="flex items-center gap-2">
+                      {isDone ? (
+                        <CheckCircle className="h-3.5 w-3.5 text-green-500" />
+                      ) : isActive ? (
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin text-purple-500" />
+                      ) : (
+                        <Clock className="h-3.5 w-3.5 text-gray-400" />
+                      )}
+                      <span className={isActive ? "text-gray-900" : "text-gray-600"}>{step.label}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {(isLoading || loadError) && (
+          <div className="space-y-3 mb-6" aria-live="polite">
+            {isLoading && (
+              <div className="flex items-center gap-2 rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-600 shadow-sm">
+                <RefreshCw className="h-4 w-4 animate-spin text-purple-500" />
+                Loading latest dashboard data...
+              </div>
+            )}
+            {loadError && (
+              <Alert className="border-red-200 bg-red-50 text-red-700">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>{loadError}</AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
+
+        {deltaSummary && (
+          <Card className="bg-white border-purple-100 shadow-sm">
+            <CardContent className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs text-muted-foreground">
+                  Changes since last scan ({deltaSummary.lastScan})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge
+                    variant="outline"
+                    className={
+                      deltaSummary.scoreDelta > 0
+                        ? "border-green-200 bg-green-50 text-green-700"
+                        : deltaSummary.scoreDelta < 0
+                          ? "border-red-200 bg-red-50 text-red-700"
+                          : "border-gray-200 bg-gray-50 text-gray-600"
+                    }
+                  >
+                    Score {deltaSummary.scoreDelta > 0 ? `+${deltaSummary.scoreDelta}` : deltaSummary.scoreDelta}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className={
+                      deltaSummary.alertDelta > 0
+                        ? "border-red-200 bg-red-50 text-red-700"
+                        : deltaSummary.alertDelta < 0
+                          ? "border-green-200 bg-green-50 text-green-700"
+                          : "border-gray-200 bg-gray-50 text-gray-600"
+                    }
+                  >
+                    Alerts {deltaSummary.alertDelta > 0 ? `+${deltaSummary.alertDelta}` : deltaSummary.alertDelta}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className={
+                      deltaSummary.recommendationDelta > 0
+                        ? "border-orange-200 bg-orange-50 text-orange-700"
+                        : deltaSummary.recommendationDelta < 0
+                          ? "border-green-200 bg-green-50 text-green-700"
+                          : "border-gray-200 bg-gray-50 text-gray-600"
+                    }
+                  >
+                    Actions {deltaSummary.recommendationDelta > 0 ? `+${deltaSummary.recommendationDelta}` : deltaSummary.recommendationDelta}
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className={
+                      deltaSummary.darkWebDelta > 0
+                        ? "border-red-200 bg-red-50 text-red-700"
+                        : deltaSummary.darkWebDelta < 0
+                          ? "border-green-200 bg-green-50 text-green-700"
+                          : "border-gray-200 bg-gray-50 text-gray-600"
+                    }
+                  >
+                    Dark Web {deltaSummary.darkWebDelta > 0 ? `+${deltaSummary.darkWebDelta}` : deltaSummary.darkWebDelta}
+                  </Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
         
         <Tabs defaultValue="overview" className="space-y-8">
           <TabsList className="bg-white border border-purple-100 p-1 w-full justify-start overflow-x-auto shadow-sm rounded-xl">
@@ -1076,13 +1520,93 @@ function DashboardContent() {
                 <MetricsGrid metrics={metrics} />
               </div>
               <div className="lg:col-span-1">
-                <AlertsSection alerts={alerts} onDismiss={handleDismissAlert} />
+                <AlertsSection
+                  alerts={alerts}
+                  onDismiss={handleDismissAlert}
+                  onView={handleViewAlert}
+                  onResolve={handleResolveAlert}
+                />
               </div>
             </div>
             <ScoreBreakdown scores={scores} />
           </TabsContent>
 
           <TabsContent value="intelligence" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
+            {aiInsights ? (
+              <Card className="bg-white border-purple-200/60 shadow-sm overflow-hidden">
+                <div className="h-1 w-full bg-gradient-to-r from-purple-500 via-pink-400 to-amber-300" />
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-gray-900 flex items-center">
+                      <BrainCircuit className="h-5 w-5 mr-2 text-purple-400" />
+                      AI Insights Summary
+                    </CardTitle>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline" className="border-purple-200 bg-purple-50 text-purple-700">
+                        AI-generated
+                      </Badge>
+                      {aiConfidence && (
+                        <Badge variant="outline" className={getConfidenceBadgeClass(aiConfidence.score)}>
+                          Confidence {aiConfidence.score}% ({aiConfidence.label})
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <CardDescription className="text-xs text-muted-foreground">
+                    Executive summary of your security posture and immediate priorities.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {visibleInsightBlocks.map((block, index) => {
+                      const normalizedHeading = normalizeHeading(block.heading);
+                      return (
+                        <Card
+                          key={`${block.heading ?? "section"}-${index}`}
+                          className={`border border-purple-100 bg-white/80 shadow-sm ${index === 0 ? "lg:col-span-2" : ""}`}
+                        >
+                          {normalizedHeading && (
+                            <CardHeader className="pb-2">
+                              <div className="text-xs font-semibold uppercase tracking-wide text-purple-600">
+                                {renderInlineMarkdown(normalizedHeading)}
+                              </div>
+                            </CardHeader>
+                          )}
+                          <CardContent className="text-sm text-gray-600 space-y-2">
+                            {block.paragraph && (
+                              <p className="leading-relaxed">
+                                {renderThreatItem(block.paragraph)}
+                              </p>
+                            )}
+                            {block.items && (
+                              <ul className="space-y-1.5">
+                                {block.items.map((item, itemIndex) => (
+                                  <li key={`${index}-${itemIndex}`} className="flex gap-2">
+                                    <span
+                                      className={`mt-2 h-1.5 w-1.5 rounded-full flex-shrink-0 ${getThreatPriorityDot(item)}`}
+                                    />
+                                    <span className="leading-relaxed">
+                                      {renderThreatItem(item)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-4 border-t border-purple-100 pt-3 text-xs text-muted-foreground">
+                    Regularly reviewing this dashboard will help you stay ahead of emerging threats.
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="text-center py-8 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
+                AI insights will appear after a scan.
+              </div>
+            )}
             {inferredAnalysis ? (
                 <AIInferenceSection data={inferredAnalysis} />
             ) : (
@@ -1116,6 +1640,80 @@ function DashboardContent() {
             setIsModalOpen(false)
           }}
         />
+
+        <Dialog open={isAlertModalOpen} onOpenChange={setIsAlertModalOpen}>
+          <DialogContent className="sm:max-w-[560px] bg-white text-gray-900">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-orange-500" />
+                Alert Details
+              </DialogTitle>
+              <DialogDescription>
+                Review the alert context and recommended next steps.
+              </DialogDescription>
+            </DialogHeader>
+            {selectedAlert && (
+              <div className="space-y-4 text-sm text-gray-700">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-semibold text-gray-900">{selectedAlert.title}</h3>
+                    {selectedAlert.actionRequired && (
+                      <Badge variant="destructive">Action Required</Badge>
+                    )}
+                    <Badge
+                      variant="outline"
+                      className={`whitespace-nowrap ${getAlertStatusBadgeClass(selectedAlert.status)}`}
+                    >
+                      {(selectedAlert.status
+                        ? selectedAlert.status.replace("_", " ")
+                        : "New")}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-gray-600">{selectedAlert.description}</p>
+                  <p className="text-xs text-muted-foreground">{selectedAlert.timestamp.toLocaleString()}</p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-purple-600">
+                    Affected Assets
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedAlert.affectedAssets?.map((asset) => (
+                      <Badge key={asset} variant="outline" className="border-purple-100 bg-purple-50 text-purple-700">
+                        {asset}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-purple-600">
+                    Recommended Actions
+                  </div>
+                  <ul className="space-y-1 text-sm text-gray-700">
+                  {selectedAlert.recommendations?.map((rec, index) => (
+                      <li key={index} className="flex gap-2">
+                        <span className="mt-2 h-1.5 w-1.5 rounded-full bg-purple-400 flex-shrink-0" />
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {selectedAlert.status !== "resolved" && (
+                    <Button onClick={() => handleResolveAlert(selectedAlert.id)} className="bg-purple-600 hover:bg-purple-700">
+                      Mark resolved
+                    </Button>
+                  )}
+                  <Button variant="outline" onClick={() => setIsAlertModalOpen(false)}>
+                    Close
+                  </Button>
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </motion.div>
     </div>
   )
