@@ -42,27 +42,12 @@ jobs:
         # Creates the /tmp directory required for the Passenger restart file.
         run: mkdir -p tmp
 
-      - name: 🗑️ Clean Up Excluded Files
+      - name: 🤐 Zip Files for Deployment
         run: |
-          # The 'node_modules' folder is large and should not be deployed
-          echo "Removing non-essential directories before deployment..."
-
-          # 1. Remove large dependency folder
-          rm -rf node_modules
-
-          # 2. Remove version control and CI folders
-          rm -rf .git
-          rm -rf .github
-
-          # 3. Remove local config and environment files
-          rm -rf .vscode
-          rm -rf .env
-
-          # 4. Remove development cache files (if present)
-          rm -rf .next/cache
+          zip -r deploy.zip . -x ".git/*" ".github/*" "node_modules/*" ".next/cache/*"
 
       # 2. Deployment Phase (Using FTP-Deploy-Action)
-      - name: 🚀 Deploy Files to cPanel via FTP
+      - name: 🚀 Upload Zip via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.0
         with:
           server: ${{ secrets.CPANEL_HOST }}
@@ -72,16 +57,13 @@ jobs:
           port: 21 # Use your correct FTP/FTPS port
           local-dir: './'
           exclude: |
-            **/.git*
-            **/.github/
-            **/node_modules/
-            **/.vscode/
-            **/.env
+            **/*
+            !deploy.zip
           server-dir: ${{ secrets.DEPLOY_PATH }}
           dangerous-clean-slate: true
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
-      - name: 🔄 Restart Node.js Application on cPanel
+      - name: 🔄 Unzip and Restart on cPanel
         uses: appleboy/ssh-action@v1.0.1
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -90,14 +72,19 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           # Command to stop and restart the app using the cPanel script
           script: |
-            # 1. Enter the isolated Node.js environment AND navigate to the app root
+            cd ${{ secrets.DEPLOY_PATH }}
+            # Unzip (overwrite existing files)
+            unzip -o deploy.zip
+            # Clean up the zip file
+            rm deploy.zip
+            
+            # Enter the isolated Node.js environment AND navigate to the app root
             echo "Activating Node.js environment and changing directory..."
             source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
-
-            # 2. Re-install dependencies
+            # Re-install dependencies
             echo "Installing dependencies on cPanel server..."
             npm install 
 
-            # 3. Trigger Passenger restart by touching restart.txt
+            # Trigger Passenger restart by touching restart.txt
             echo "Touching restart.txt to trigger mod_passenger restart..."
             touch tmp/restart.txt
