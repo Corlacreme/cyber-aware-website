@@ -61,8 +61,12 @@ jobs:
           # 4. Remove development cache files (if present)
           rm -rf .next/cache
 
+      - name: 🤐 Zip Files for Deployment
+        run: |
+          zip -r deploy.zip .
+
       # 2. Deployment Phase (Using FTP-Deploy-Action)
-      - name: 🚀 Deploy Files to cPanel via FTP
+      - name: 🚀 Upload Zip via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.0
         with:
           server: ${{ secrets.CPANEL_HOST }}
@@ -71,18 +75,14 @@ jobs:
           protocol: ftps
           port: 21 # Use your correct FTP/FTPS port
           local-dir: './'
-          parallel: 1
           exclude: |
-            **/.git*
-            **/.github/
-            **/node_modules/
-            **/.vscode/
-            **/.env
+            **/*
+            !deploy.zip
           server-dir: ${{ secrets.DEPLOY_PATH }}
           dangerous-clean-slate: true
 
       # 3. Remote Command Phase (Requires SSH setup to run commands)
-      - name: 🔄 Restart Node.js Application on cPanel
+      - name: 🔄 Unzip and Restart on cPanel
         uses: appleboy/ssh-action@v1.0.1
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -91,14 +91,17 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           # Command to stop and restart the app using the cPanel script
           script: |
-            # 1. Enter the isolated Node.js environment AND navigate to the app root
+            # Unzip (overwrite existing files)
+            unzip -o deploy.zip
+            # Clean up the zip file
+            rm deploy.zip
+            
+            # Now run your existing Node.js setup and re-install dependencies
             echo "Activating Node.js environment and changing directory..."
             source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
-
-            # 2. Re-install dependencies
             echo "Installing dependencies on cPanel server..."
             npm install 
 
-            # 3. Trigger Passenger restart by touching restart.txt
+            # Trigger Passenger restart by touching restart.txt
             echo "Touching restart.txt to trigger mod_passenger restart..."
             touch tmp/restart.txt
