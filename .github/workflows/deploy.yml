@@ -42,28 +42,9 @@ jobs:
         # Creates the /tmp directory required for the Passenger restart file.
         run: mkdir -p tmp
 
-      - name: 🗑️ Clean Up Excluded Files
-        run: |
-          # The 'node_modules' folder is large and should not be deployed
-          echo "Removing non-essential directories before deployment..."
-
-          # 1. Remove large dependency folder
-          rm -rf node_modules
-
-          # 2. Remove version control and CI folders
-          rm -rf .git
-          rm -rf .github
-
-          # 3. Remove local config and environment files
-          rm -rf .vscode
-          rm -rf .env
-
-          # 4. Remove development cache files (if present)
-          rm -rf .next/cache
-
       - name: 🤐 Zip Files for Deployment
         run: |
-          zip -r deploy.zip .
+          zip -r deploy.zip . -x ".git/*" ".github/*" "node_modules/*" ".next/cache/*"
 
       # 2. Deployment Phase (Using FTP-Deploy-Action)
       - name: 🚀 Upload Zip via FTP
@@ -91,14 +72,16 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           # Command to stop and restart the app using the cPanel script
           script: |
+            cd ${{ secrets.DEPLOY_PATH }}
             # Unzip (overwrite existing files)
             unzip -o deploy.zip
             # Clean up the zip file
             rm deploy.zip
             
-            # Now run your existing Node.js setup and re-install dependencies
+            # Enter the isolated Node.js environment AND navigate to the app root
             echo "Activating Node.js environment and changing directory..."
             source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
+            # Re-install dependencies
             echo "Installing dependencies on cPanel server..."
             npm install 
 
