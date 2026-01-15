@@ -7,19 +7,19 @@ This document defines the unified design system for the CyberAware website, ensu
 ## Color Palette
 
 ### Primary Colors
-- **Primary**: `oklch(0.205 0 0)` (Dark theme: `oklch(0.985 0 0)`)
+- **Primary**: `oklch(0.558 0.288 302.321)` (Dark theme: `oklch(0.985 0 0)`)
 - **Primary Foreground**: `oklch(0.985 0 0)` (Dark theme: `oklch(0.205 0 0)`)
-- **Purple**: `oklch(0.205 0 0)` - Used for primary actions and accents
-- **Pink**: `oklch(0.205 0 0)` - Used for gradients and highlights
+- **Purple**: `oklch(0.558 0.288 302.321)` - Used for primary actions and accents
+- **Pink**: `oklch(0.592 0.249 0.584)` - Used for gradients and highlights
 
 ### Secondary Colors
 - **Secondary**: `oklch(0.97 0 0)` (Dark theme: `oklch(0.269 0 0)`)
 - **Secondary Foreground**: `oklch(0.205 0 0)` (Dark theme: `oklch(0.985 0 0)`)
 
 ### Semantic Colors
-- **Success**: `oklch(0.646 0.222 41.116)` (Chart-1)
-- **Info**: `oklch(0.6 0.118 184.704)` (Chart-2)
-- **Warning**: `oklch(0.398 0.07 227.392)` (Chart-3)
+- **Success**: `oklch(0.627 0.194 149.214)` (Green-600)
+- **Info**: `oklch(0.546 0.245 262.881)` (Blue-600)
+- **Warning**: `oklch(0.646 0.222 41.116)` (Orange-600)
 - **Error**: `oklch(0.577 0.245 27.325)` (Destructive)
 
 ### Neutral Colors
