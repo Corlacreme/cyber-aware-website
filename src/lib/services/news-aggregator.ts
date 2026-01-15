@@ -1,9 +1,9 @@
 // src/lib/services/news-aggregator.ts
 
-import { NewsArticle, NewsAggregationResponse, NewsSource } from '@/src/lib/interfaces/community';
+import { Article, NewsAggregationResponse } from '@/src/lib/interfaces/community';
 import { RSSParserService } from './rss-parser';
 import { CacheManager } from './cache-manager';
-import { newsSources } from '@/src/lib/data/news-sources';
+import { newsSources, NewsSource } from '@/src/lib/data/news-sources';
 
 export class NewsAggregatorService {
   private rssParser: RSSParserService;
@@ -15,7 +15,7 @@ export class NewsAggregatorService {
   }
   
   async aggregateNews(sources: NewsSource[] = newsSources): Promise<NewsAggregationResponse> {
-    const articles: NewsArticle[] = [];
+    const articles: Article[] = [];
     const failedSources: string[] = [];
     
     // Process sources in parallel with concurrency limit
@@ -39,18 +39,20 @@ export class NewsAggregatorService {
     const uniqueArticles = this.deduplicateArticles(articles);
     
     // Sort by publication date (newest first)
-    uniqueArticles.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
+    uniqueArticles.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
     
     return {
       articles: uniqueArticles,
-      sources,
-      lastUpdated: new Date(),
-      totalSources: sources.length,
-      totalArticles: uniqueArticles.length
+      pagination: {
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: uniqueArticles.length,
+        itemsPerPage: uniqueArticles.length
+      }
     };
   }
   
-  private async fetchSourceNews(source: NewsSource): Promise<NewsArticle[]> {
+  private async fetchSourceNews(source: NewsSource): Promise<Article[]> {
     const cacheKey = `rss_${source.id}`;
     
     // Check cache first
@@ -68,19 +70,19 @@ export class NewsAggregatorService {
     return this.transformRSSItems(feed.items, source);
   }
   
-  private transformRSSItems(items: any[], source: NewsSource): NewsArticle[] {
+  private transformRSSItems(items: any[], source: NewsSource): Article[] {
     return items.map(item => ({
       id: item.guid || `${source.id}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       title: item.title || '',
       description: item.description || '',
       content: item.content || '',
       url: item.link || '',
-      imageUrl: this.extractImageUrl(item),
-      source: source.name,
+      imageUrl: this.extractImageUrl(item) || '',
+      source: { name: source.name, id: source.id },
       category: source.category,
-      publishedAt: item.pubDate ? new Date(item.pubDate) : new Date(),
+      publishedAt: item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
       author: item.author,
-      readTime: this.calculateReadTime(item.content || item.description || '')
+      type: source.type || 'news'
     }));
   }
   
@@ -99,7 +101,7 @@ export class NewsAggregatorService {
     return Math.ceil(wordCount / wordsPerMinute);
   }
   
-  private deduplicateArticles(articles: NewsArticle[]): NewsArticle[] {
+  private deduplicateArticles(articles: Article[]): Article[] {
     const seenUrls = new Set<string>();
     return articles.filter(article => {
       if (seenUrls.has(article.url)) {
@@ -123,7 +125,7 @@ export class NewsAggregatorService {
     return this.aggregateNews([source]);
   }
 
-  async refreshSource(sourceId: string): Promise<NewsArticle[]> {
+  async refreshSource(sourceId: string): Promise<Article[]> {
     const source = newsSources.find(s => s.id === sourceId);
     if (!source) {
       throw new Error(`Source with ID ${sourceId} not found`);

@@ -13,10 +13,12 @@ import {
 
 interface NewsFiltersProps {
   onFilterChange: (filters: NewsFilter) => void;
+  categories: string[];
+  filters: NewsFilter;
 }
 
-export function NewsFilters({ onFilterChange }: NewsFiltersProps) {
-  const [search, setSearch] = useState("");
+export function NewsFilters({ onFilterChange, categories, filters }: NewsFiltersProps) {
+  const [search, setSearch] = useState(filters.searchQuery || "");
 
   const handleSearch = () => {
     onFilterChange({ searchQuery: search });
@@ -39,18 +41,21 @@ export function NewsFilters({ onFilterChange }: NewsFiltersProps) {
         />
       </div>
       <div className="flex gap-2 w-full sm:w-auto">
-        <Select onValueChange={handleCategoryChange} defaultValue="all">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="threat">Threat Intel</SelectItem>
-            <SelectItem value="cloud">Cloud Security</SelectItem>
-            <SelectItem value="personal">Personal Safety</SelectItem>
-            <SelectItem value="ransomware">Ransomware</SelectItem>
-          </SelectContent>
-        </Select>
+        {categories.length > 1 && (
+          <Select onValueChange={handleCategoryChange} value={filters.category || "all"}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {category}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <Button onClick={handleSearch} size="icon" variant="secondary">
           <Search className="h-4 w-4" />
         </Button>

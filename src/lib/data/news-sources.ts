@@ -15,7 +15,7 @@ export const newsSources: NewsSource[] = [
   {
     id: 'ncsc-uk',
     name: 'NCSC (UK)',
-    url: 'https://www.ncsc.gov.uk/feed/all',
+    url: 'https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml',
     category: 'government',
     priority: 10,
     active: true
@@ -47,10 +47,10 @@ export const newsSources: NewsSource[] = [
   {
     id: 'sc-media-uk',
     name: 'SC Media UK',
-    url: 'https://www.scmagazineuk.com/rss',
+    url: 'https://www.scmagazine.com/feed',
     category: 'security',
     priority: 7,
-    active: true
+    active: false
   },
 
   // European Sources
