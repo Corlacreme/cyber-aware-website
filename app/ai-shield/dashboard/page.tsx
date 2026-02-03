@@ -38,6 +38,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/src/components/ui/dialog"
+import { FeedbackButton } from "@/src/components/feedback-button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs"
@@ -233,7 +234,7 @@ function UserInfoModal({ isOpen, onClose, onSubmit }: UserInfoModalProps) {
           </div>
         </div>
         <div className="flex justify-center gap-3">
-          <Button variant="outline" onClick={() => router.back()} disabled={isLoading}>
+          <Button variant="outline" onClick={() => router.push('/ai-shield')} disabled={isLoading}>
             Back
           </Button>
           <Button onClick={handleSubmit} disabled={!email || !name || isLoading}>
@@ -1186,6 +1187,7 @@ const ThreatPersonaSection = ({ personas }: { personas: ThreatPersona[] }) => (
 )
 
 function DashboardContent() {
+  const router = useRouter()
   const { userEmail, userName, setUserEmail, setUserName } = useUser()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false)
@@ -1632,7 +1634,11 @@ function DashboardContent() {
         <UserInfoModal
           isOpen={isModalOpen}
           onClose={() => {
-            if (userEmail && userName) setIsModalOpen(false)
+            if (userEmail && userName) {
+              setIsModalOpen(false)
+            } else {
+              router.push('/ai-shield')
+            }
           }}
           onSubmit={async (email, name) => {
             setUserEmail(email)
@@ -1715,6 +1721,7 @@ function DashboardContent() {
           </DialogContent>
         </Dialog>
       </motion.div>
+      <FeedbackButton />
     </div>
   )
 }

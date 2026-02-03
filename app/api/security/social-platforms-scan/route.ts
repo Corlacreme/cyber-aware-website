@@ -11,6 +11,7 @@ export interface SocialPlatform {
   riskLevel: "low" | "medium" | "high" | "critical"
   profileFound: boolean
   profileUrl?: string
+  verificationConfidence?: number
   publicInfo: string[]
   privacyScore: number
   lastActive?: string
@@ -417,22 +418,131 @@ const socialPlatforms = [
   },
 ]
 
-async function checkUrlExists(url: string): Promise<boolean> {
+const USER_AGENTS = [
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/121.0",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15",
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36 Edg/121.0.0.0"
+];
+
+const getRandomUserAgent = () => USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+interface VerificationResult {
+  isMatch: boolean;
+  confidence: number;
+}
+
+async function verifyUserProfile(url:string, user: { name: string; email: string }, retryCount = 0): Promise<VerificationResult> {
   try {
+    // Random delay between 500ms and 1500ms to mimic human behavior
+    await delay(Math.floor(Math.random() * 1000) + 500);
+
     const controller = new AbortController()
-    const id = setTimeout(() => controller.abort(), 3000) // 3 second timeout
+    const id = setTimeout(() => controller.abort(), 8000) // 8 second timeout
+
+    const headers: HeadersInit = {
+      "User-Agent": getRandomUserAgent(),
+      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      "Accept-Encoding": "gzip, deflate, br",
+      "Connection": "keep-alive",
+      "Upgrade-Insecure-Requests": "1",
+      "Sec-Fetch-Dest": "document",
+      "Sec-Fetch-Mode": "navigate",
+      "Sec-Fetch-Site": "none",
+      "Sec-Fetch-User": "?1",
+      "Cache-Control": "max-age=0",
+    };
 
     const response = await fetch(url, {
       method: "GET",
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-      },
+      headers,
       signal: controller.signal,
+      redirect: 'follow',
     })
     clearTimeout(id)
-    return response.status === 200
+    
+    // Handle rate limiting and temporary server errors with exponential backoff
+    if ((response.status === 429 || response.status === 503) && retryCount < 2) {
+      await delay(2000 * (retryCount + 1));
+      return verifyUserProfile(url, user, retryCount + 1);
+    }
+
+    if (response.status !== 200) return { isMatch: false, confidence: 0 };
+
+    const text = await response.text()
+    const lowerText = text.toLowerCase()
+
+    // Soft 404 checks - sites that return 200 but say "User not found"
+    const notFoundPhrases = [
+      "page not found",
+      "user not found",
+      "profile not found",
+      "this page isn't available",
+      "content unavailable",
+      "account suspended"
+    ]
+
+    if (notFoundPhrases.some(phrase => lowerText.includes(phrase))) {
+      return { isMatch: false, confidence: 0 };
+    }
+
+    // Multi-factor verification scoring
+    let confidence = 0;
+    const lowerName = user.name.toLowerCase();
+    const nameParts = lowerName.split(' ').filter(p => p.length > 1); // Ignore single letters
+    const emailUsername = user.email.split('@')[0].toLowerCase();
+
+    // Extract key content for analysis
+    const titleMatch = text.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const pageTitle = titleMatch ? titleMatch[1].toLowerCase() : "";
+
+    const ogTitleMatch = text.match(/<meta[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["'][^>]*>/i) ||
+                         text.match(/<meta[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["'][^>]*>/i);
+    const ogTitle = ogTitleMatch ? ogTitleMatch[1].toLowerCase() : "";
+
+    const h1Match = text.match(/<h1[^>]*>([^<]+)<\/h1>/i);
+    const h1Content = h1Match ? h1Match[1].toLowerCase().replace(/<[^>]+>/g, '') : ""; // Strip inner tags from h1
+
+    // 1. High-confidence name match in titles (Weight: 50)
+    if (pageTitle.includes(lowerName) || ogTitle.includes(lowerName) || h1Content.includes(lowerName)) {
+      confidence += 50;
+    } else if (nameParts.length > 1 && nameParts.every(part => pageTitle.includes(part) || ogTitle.includes(part) || h1Content.includes(part))) {
+      // If full name isn't there, check for all parts of the name (e.g., "John" and "Smith")
+      confidence += 35;
+    }
+
+    // 2. Email username match (strong indicator) (Weight: 30)
+    // Check if the email username appears in the URL itself or in titles
+    if (url.toLowerCase().includes(`/${emailUsername}`)) {
+        confidence += 30;
+    }
+    if (pageTitle.includes(emailUsername) || ogTitle.includes(emailUsername)) {
+        confidence += 20;
+    }
+
+    // 3. Full email address match (very strong indicator) (Weight: 90)
+    if (lowerText.includes(user.email.toLowerCase())) {
+      confidence += 90;
+    }
+
+    // 4. Body content check for name (low weight to avoid false positives) (Weight: 5)
+    if (lowerText.includes(lowerName)) {
+        confidence += 5;
+    }
+      
+    const finalConfidence = Math.min(100, confidence);
+    const MATCH_THRESHOLD = 60;
+
+    return {
+      isMatch: finalConfidence >= MATCH_THRESHOLD,
+      confidence: finalConfidence,
+    };
   } catch (error) {
-    return false
+    return { isMatch: false, confidence: 0 };
   }
 }
 
@@ -451,55 +561,77 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
   const emailUsername = email.split('@')[0].toLowerCase()
   const usernamesToCheck = Array.from(new Set([nameUsername, emailUsername]))
 
-  const platformPromises = socialPlatforms.map(async (platform) => {
-    let profileFound = false
-    let checkUrl = ""
+  // Process platforms in batches to avoid triggering rate limits
+  const BATCH_SIZE = 5;
+  const processedPlatforms: SocialPlatform[] = [];
 
-    for (const username of usernamesToCheck) {
-      checkUrl = `https://${platform.checkPatterns[0]}${username}`
-      profileFound = await checkUrlExists(checkUrl)
-      if (profileFound) break
+  for (let i = 0; i < socialPlatforms.length; i += BATCH_SIZE) {
+    const batch = socialPlatforms.slice(i, i + BATCH_SIZE);
+    
+    const batchPromises = batch.map(async (platform) => {
+      let profileFound = false
+      let checkUrl = "";
+      let verificationConfidence = 0;
+
+      for (const username of usernamesToCheck) {
+        checkUrl = `https://${platform.checkPatterns[0]}${username}`
+        const verification = await verifyUserProfile(checkUrl, { name, email });
+        if (verification.isMatch) {
+          profileFound = true;
+          verificationConfidence = verification.confidence;
+          break;
+        }
+      }
+
+      const privacyScore = profileFound ? Math.floor(Math.random() * 30) + 40 : 100
+
+      const exposureDetails = {
+        personalInfo: generatePersonalInfo(profileFound),
+        professionalInfo: generateProfessionalInfo(platform.name, profileFound),
+        locationData: generateLocationData(profileFound),
+        contactInfo: generateContactInfo(profileFound),
+        mediaContent: generateMediaContent(profileFound),
+        behavioralData: generateBehavioralData(profileFound),
+      }
+
+      const allPublicInfo = [
+        ...exposureDetails.personalInfo,
+        ...exposureDetails.professionalInfo,
+        ...exposureDetails.locationData,
+        ...exposureDetails.contactInfo,
+        ...exposureDetails.mediaContent,
+        ...exposureDetails.behavioralData,
+      ]
+
+      return {
+        name: platform.name,
+        category: platform.category,
+        userBase: platform.userBase,
+        riskLevel: profileFound ? platform.riskLevel : "low",
+        profileFound,
+        profileUrl: profileFound ? checkUrl : undefined,
+        verificationConfidence: profileFound ? verificationConfidence : undefined,
+        publicInfo: allPublicInfo,
+        privacyScore,
+        lastActive: profileFound ? generateLastActive() : undefined,
+        followers: profileFound ? Math.floor(Math.random() * 500) : undefined,
+        posts: profileFound ? Math.floor(Math.random() * 100) : undefined,
+        connections: profileFound ? Math.floor(Math.random() * 200) : undefined,
+        exposureDetails,
+        recommendations: generatePlatformRecommendations(platform.name, allPublicInfo.length),
+      } as SocialPlatform
+    })
+
+    const batchResults = await Promise.all(batchPromises);
+    processedPlatforms.push(...batchResults);
+
+    // Add delay between batches
+    if (i + BATCH_SIZE < socialPlatforms.length) {
+      await delay(1000);
     }
+  }
 
-    const privacyScore = profileFound ? Math.floor(Math.random() * 30) + 40 : 100
-
-    const exposureDetails = {
-      personalInfo: generatePersonalInfo(profileFound),
-      professionalInfo: generateProfessionalInfo(platform.name, profileFound),
-      locationData: generateLocationData(profileFound),
-      contactInfo: generateContactInfo(profileFound),
-      mediaContent: generateMediaContent(profileFound),
-      behavioralData: generateBehavioralData(profileFound),
-    }
-
-    const allPublicInfo = [
-      ...exposureDetails.personalInfo,
-      ...exposureDetails.professionalInfo,
-      ...exposureDetails.locationData,
-      ...exposureDetails.contactInfo,
-      ...exposureDetails.mediaContent,
-      ...exposureDetails.behavioralData,
-    ]
-
-    return {
-      name: platform.name,
-      category: platform.category,
-      userBase: platform.userBase,
-      riskLevel: profileFound ? platform.riskLevel : "low",
-      profileFound,
-      profileUrl: profileFound ? checkUrl : undefined,
-      publicInfo: allPublicInfo,
-      privacyScore,
-      lastActive: profileFound ? generateLastActive() : undefined,
-      followers: profileFound ? Math.floor(Math.random() * 500) : undefined,
-      posts: profileFound ? Math.floor(Math.random() * 100) : undefined,
-      connections: profileFound ? Math.floor(Math.random() * 200) : undefined,
-      exposureDetails,
-      recommendations: generatePlatformRecommendations(platform.name, allPublicInfo.length),
-    } as SocialPlatform
-  })
-
-  results.platforms = await Promise.all(platformPromises)
+  results.platforms = processedPlatforms
   results.profilesFound = results.platforms.filter((p) => p.profileFound).length
 
   // Calculate overall risk score

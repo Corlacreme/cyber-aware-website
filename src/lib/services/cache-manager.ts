@@ -1,6 +1,11 @@
 // src/lib/services/cache-manager.ts
 
-import { CacheEntry } from '@/src/lib/interfaces/community';
+interface CacheEntry {
+  key: string;
+  data: any;
+  timestamp: number;
+  ttl: number;
+}
 
 export class CacheManager {
   private cache: Map<string, CacheEntry> = new Map();
@@ -65,7 +70,7 @@ export class CacheManager {
     return {
       size: this.cache.size,
       maxSize: this.maxSize,
-      keys: Array.from(this.cache.keys())
+      keys: Array.from(this.cache.keys()) as string[]
     };
   }
 }

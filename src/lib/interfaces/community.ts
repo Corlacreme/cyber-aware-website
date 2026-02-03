@@ -26,6 +26,7 @@ export interface Pagination {
 export interface NewsAggregationResponse {
   articles: Article[];
   pagination: Pagination;
+  categories?: string[];
 }
 
 export interface NewsFilter {
@@ -34,4 +35,34 @@ export interface NewsFilter {
   searchQuery?: string;
   page?: number;
   type?: 'news' | 'blog' | 'all';
+}
+
+export interface RSSFeedItem {
+  title: string;
+  link: string;
+  description: string;
+  content?: string;
+  pubDate: string;
+  author?: string;
+  guid?: string;
+  categories?: string[];
+  enclosure?: {
+    url: string;
+    type?: string;
+    length?: number;
+  };
+}
+
+export interface RSSFeed {
+  title: string;
+  description: string;
+  link: string;
+  items: RSSFeedItem[];
+  lastBuildDate?: string;
+  language?: string;
+  image?: {
+    url: string;
+    title: string;
+    link: string;
+  };
 }

@@ -38,10 +38,6 @@ jobs:
           # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
 
-      - name: 📁 Ensure tmp Directory Exists
-        # Creates the /tmp directory required for the Passenger restart file.
-        run: mkdir -p tmp
-
       - name: 🤐 Zip Files for Deployment
         run: |
           zip -r deploy.zip . -x ".git/*" ".github/*" "node_modules/*" ".next/cache/*"
@@ -72,19 +68,30 @@ jobs:
           port: ${{ secrets.SSH_PORT }}
           # Command to stop and restart the app using the cPanel script
           script: |
-            cd ${{ secrets.DEPLOY_PATH }}
-            # Unzip (overwrite existing files)
-            unzip -o deploy.zip
-            # Clean up the zip file
-            rm deploy.zip
+            # 1. Navigate to the deployment folder using ABSOLUTE path
+            pwd
+            cd /home/cybevtle/public_html/cyber-aware-website
+            pwd
             
-            # Enter the isolated Node.js environment AND navigate to the app root
+            # 2. List files to debug
+            ls -la
+            
+            # 3. Unzip and clean up
+            if [ -f "deploy.zip" ]; then
+                unzip -o deploy.zip
+                rm deploy.zip
+            else
+                echo "ERROR: deploy.zip not found in $(pwd)"
+                exit 1
+            fi
+            
+            # 4. Activate Node and Install
             echo "Activating Node.js environment and changing directory..."
             source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
             # Re-install dependencies
             echo "Installing dependencies on cPanel server..."
             npm install 
 
-            # Trigger Passenger restart by touching restart.txt
+            # 5. Restart Passenger
             echo "Touching restart.txt to trigger mod_passenger restart..."
-            touch tmp/restart.txt
+            mkdir -p tmp && touch tmp/restart.txt

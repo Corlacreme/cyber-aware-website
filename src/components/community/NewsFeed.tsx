@@ -12,7 +12,7 @@ interface NewsFeedProps {
   onRefresh: () => void;
 }
 
-export function NewsFeed({ articles, pagination, onRefresh }: NewsFeedProps) {
+export function NewsFeed({ articles, onRefresh }: NewsFeedProps) {
   if (!articles?.length) {
     return (
       <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed">

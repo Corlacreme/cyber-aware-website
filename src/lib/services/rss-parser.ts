@@ -1,108 +1,94 @@
-// src/lib/services/rss-parser.ts
-
+import Parser from 'rss-parser';
 import { RSSFeed, RSSFeedItem } from '@/src/lib/interfaces/community';
 
 export class RSSParserService {
-  private parser: any; // rss-parser library instance
+  private parser: Parser;
   
   constructor() {
-    // Note: In a real implementation, you would import the rss-parser library
-    // import Parser from 'rss-parser';
-    // this.parser = new Parser();
-    this.parser = null; // Placeholder for now
+    this.parser = new Parser({
+      customFields: {
+        item: [
+          ['media:content', 'mediaContent'],
+          ['content:encoded', 'contentEncoded'],
+        ],
+      },
+    });
   }
   
   async parseFeed(url: string): Promise<RSSFeed> {
     try {
-      // In a real implementation, this would use the rss-parser library
-      // const feed = await this.parser.parseURL(url);
-      // return this.normalizeFeed(feed);
-      
-      // For now, return mock data structure
-      return this.getMockFeed(url);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+          'Accept': 'application/rss+xml, application/xml, text/xml, */*; q=0.1'
+        },
+        signal: controller.signal,
+        next: { revalidate: 3600 }
+      }).finally(() => clearTimeout(timeoutId));
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const xml = await response.text();
+      const feed = await this.parser.parseString(xml);
+      return this.normalizeFeed(feed);
     } catch (error) {
       console.error(`Failed to parse RSS feed from ${url}:`, error);
-      throw new Error(`RSS parsing failed for ${url}`);
+      
+      let errorMessage = 'Unable to fetch feed content';
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          errorMessage = 'Request timed out';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+
+      // Return empty feed structure on error to prevent page crash
+      return {
+        title: 'Feed Unavailable',
+        description: errorMessage,
+        link: url,
+        items: []
+      };
     }
   }
-  
+
   private normalizeFeed(feed: any): RSSFeed {
     return {
-      title: feed.title,
-      description: feed.description,
-      link: feed.link,
-      items: feed.items.map(this.normalizeItem),
+      title: feed.title || '',
+      description: feed.description || '',
+      link: feed.link || '',
+      items: (feed.items || []).map((item: any) => this.normalizeItem(item)),
       lastBuildDate: feed.lastBuildDate,
       language: feed.language,
-      image: feed.image
+      image: feed.image ? {
+        url: feed.image.url,
+        title: feed.image.title,
+        link: feed.image.link
+      } : undefined
     };
   }
-  
+
   private normalizeItem(item: any): RSSFeedItem {
     return {
-      title: item.title,
-      link: item.link,
-      description: item.description,
-      content: item.content || item.contentSnippet,
-      pubDate: item.pubDate,
-      author: item.author,
-      guid: item.guid,
+      title: item.title || '',
+      link: item.link || '',
+      description: item.description || item.contentSnippet || '',
+      content: item.contentEncoded || item.content || item.description || '',
+      pubDate: item.pubDate || item.isoDate || new Date().toISOString(),
+      author: item.creator || item.author,
+      guid: item.guid || item.id || item.link,
       categories: item.categories || [],
-      enclosure: item.enclosure
+      enclosure: item.enclosure ? {
+        url: item.enclosure.url,
+        type: item.enclosure.type,
+        length: item.enclosure.length ? Number(item.enclosure.length) : undefined
+      } : undefined
     };
-  }
-
-  // Mock implementation for development
-  private getMockFeed(url: string): RSSFeed {
-    const sourceName = this.getSourceNameFromUrl(url);
-    
-    return {
-      title: `${sourceName} - Latest News`,
-      description: `Latest cybersecurity news from ${sourceName}`,
-      link: url,
-      items: [
-        {
-          title: 'Breaking: New Cybersecurity Threat Detected',
-          link: `${url}/article-1`,
-          description: 'A new cybersecurity threat has been identified that could affect millions of users worldwide.',
-          content: 'Detailed content about the cybersecurity threat...',
-          pubDate: new Date(Date.now() - 3600000).toISOString(), // 1 hour ago
-          author: 'Security Team',
-          guid: `${sourceName}-article-1-${Date.now()}`,
-          categories: ['security', 'threats'],
-          enclosure: {
-            url: 'https://example.com/image.jpg',
-            type: 'image/jpeg'
-          }
-        },
-        {
-          title: 'Best Practices for Password Security',
-          link: `${url}/article-2`,
-          description: 'Learn the latest best practices for creating and managing strong passwords.',
-          content: 'Detailed content about password security...',
-          pubDate: new Date(Date.now() - 7200000).toISOString(), // 2 hours ago
-          author: 'Security Expert',
-          guid: `${sourceName}-article-2-${Date.now()}`,
-          categories: ['security', 'best-practices'],
-          enclosure: undefined
-        }
-      ],
-      lastBuildDate: new Date().toISOString(),
-      language: 'en',
-      image: {
-        url: 'https://example.com/logo.png',
-        title: sourceName,
-        link: url
-      }
-    };
-  }
-
-  private getSourceNameFromUrl(url: string): string {
-    try {
-      const urlObj = new URL(url);
-      return urlObj.hostname.replace('www.', '').replace('.com', '').replace('.org', '');
-    } catch {
-      return 'Unknown Source';
-    }
   }
 }
