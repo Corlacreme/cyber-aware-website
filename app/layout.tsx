@@ -4,8 +4,8 @@ import { Inter } from "next/font/google";
 import { Toaster } from "@/src/components/ui/sonner";
 import { PwaInstaller } from '@/src/components/pwa-installer';
 import { Providers } from "@/src/components/providers";
-import Navigation from "@/src/components/Navigation";
-import Footer from "@/src/components/Footer"; 
+import Navigation from "@/src/components/navigation";
+import Footer from "@/src/components/footer"; 
 import "./globals.css";
 
 const inter = Inter({

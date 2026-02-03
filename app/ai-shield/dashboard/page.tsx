@@ -38,6 +38,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/src/components/ui/dialog"
+import { FeedbackButton } from "@/src/components/feedback-button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs"
@@ -1720,6 +1721,7 @@ function DashboardContent() {
           </DialogContent>
         </Dialog>
       </motion.div>
+      <FeedbackButton />
     </div>
   )
 }

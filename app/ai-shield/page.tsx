@@ -30,6 +30,7 @@ import {
     Star,
 } from 'lucide-react';
 import { fetchLiveThreats, type LiveThreat } from '@/src/lib/cybercrime-data';
+import { FeedbackButton } from "@/src/components/feedback-button";
 
 interface UserInfoModalProps {
     isOpen: boolean;
@@ -620,6 +621,7 @@ function AIShieldPageContentWrapper() {
                     </div>
                 </div>
             </section>
+            <FeedbackButton />
         </div>
     );
 }

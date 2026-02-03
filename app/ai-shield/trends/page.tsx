@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/ta
 import { Alert, AlertDescription } from "@/src/components/ui/alert";
 import { cybercrimeData } from "@/src/lib/cybercrime-data";
 import { Shield, AlertTriangle, TrendingUp, Users, Briefcase, CreditCard, ShoppingCart, Home, Scale, Plane, Heart, ArrowLeft, Calendar, Target, Eye, Brain } from "lucide-react";
+import { FeedbackButton } from "@/src/components/feedback-button";
 
 const getSeverityColor = (severity: string) => {
     switch (severity) {
@@ -201,6 +202,7 @@ export default function CybercrimeTrends() {
         <TrendsHeader />
         <CategoryTabs selectedCategory={selectedCategory} onValueChange={setSelectedCategory} />
       </div>
+      <FeedbackButton />
     </div>
   );
 }

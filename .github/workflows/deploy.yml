@@ -69,7 +69,9 @@ jobs:
           # Command to stop and restart the app using the cPanel script
           script: |
             # 1. Navigate to the deployment folder using ABSOLUTE path
+            pwd
             cd /home/cybevtle/public_html/cyber-aware-website
+            pwd
             
             # 2. List files to debug
             ls -la

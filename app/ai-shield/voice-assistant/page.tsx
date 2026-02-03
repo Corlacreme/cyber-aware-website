@@ -11,6 +11,7 @@ import { StatusIndicators } from "@/src/components/status-indicators"
 import { ConversationHistory } from "@/src/components/conversation-history"
 import { QuickCommands } from "@/src/components/quick-commands"
 import { VoiceMessage } from "@/src/types"
+import { FeedbackButton } from "@/src/components/feedback-button"
 
 export default function VoiceAssistant() {
   const [messages, setMessages] = useState<VoiceMessage[]>([
@@ -129,6 +130,7 @@ export default function VoiceAssistant() {
 
           <QuickCommands />
         </div>
+      <FeedbackButton />
     </div>
   )
 }
