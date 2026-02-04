@@ -75,7 +75,7 @@ export default function ContactForm() {
 
       const result = await response.json();
 
-      if (response.ok && result.result === "success") {
+      if (response.ok && (result.result === "success" || result.success === true)) {
         setIsSubmitted(true);
         form.reset();
       } else {
