@@ -69,14 +69,9 @@ jobs:
           # Command to stop and restart the app using the cPanel script
           script: |
             # 1. Navigate to the deployment folder using ABSOLUTE path
-            pwd
             cd /home/cybevtle/public_html/cyber-aware-website
-            pwd
             
-            # 2. List files to debug
-            ls -la
-            
-            # 3. Unzip and clean up
+            # 2. Unzip and clean up
             if [ -f "deploy.zip" ]; then
                 unzip -o deploy.zip
                 rm deploy.zip
@@ -85,13 +80,13 @@ jobs:
                 exit 1
             fi
             
-            # 4. Activate Node and Install
+            # 3. Activate Node and Install
             echo "Activating Node.js environment and changing directory..."
             source /home/cybevtle/nodevenv/public_html/cyber-aware-website/22/bin/activate && cd /home/cybevtle/public_html/cyber-aware-website
             # Re-install dependencies
             echo "Installing dependencies on cPanel server..."
             npm install 
 
-            # 5. Restart Passenger
+            # 4. Restart Passenger
             echo "Touching restart.txt to trigger mod_passenger restart..."
             mkdir -p tmp && touch tmp/restart.txt
