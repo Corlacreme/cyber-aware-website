@@ -434,7 +434,6 @@ const ExplanationTooltip = ({ text }: { text: string }) => {
         onClick={(e) => { e.stopPropagation(); setIsVisible(!isVisible); }}
         aria-label="Show explanation"
         aria-expanded={isVisible}
-        aria-expanded={isVisible}
         aria-describedby={isVisible ? tooltipId : undefined}
       >
         <Info className="h-3.5 w-3.5" />
