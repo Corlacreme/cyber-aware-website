@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useId, useRef, type ReactNode } from "react"
+import { useState, useId, type ReactNode, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card"
@@ -28,9 +28,18 @@ import {
   User,
   Info,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Settings,
+  Server,
+  Shuffle,
+  Calculator,
+  ListChecks,
+  Key,
+  Zap,
+  Target
 } from "lucide-react"
-import { UserProvider, useUser } from "@/src/context/UserContext"
+import { UserProvider, useUser, type ConfirmedSocialProfile } from "@/src/context/UserContext"
+import type { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 import {
   Dialog,
   DialogContent,
@@ -42,117 +51,25 @@ import { FeedbackButton } from "@/src/components/feedback-button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs"
-
-interface SecurityMetric {
-  name: string
-  value: string
-  trend: "up" | "down" | "stable"
-  severity: "low" | "medium" | "high" | "critical"
-  description?: string
-  change?: string
-}
-
-interface SecurityAlert {
-  id: string
-  type: string
-  title: string
-  description: string
-  severity: "low" | "medium" | "high" | "critical"
-  timestamp: Date
-  actionRequired: boolean
-  status?: "new" | "acknowledged" | "resolved"
-  affectedAssets?: string[]
-  recommendations?: string[]
-}
-
-interface MonitoredAsset {
-  id: string
-  name: string
-  type: "email" | "financial" | "social" | "personal"
-  status: "secure" | "warning" | "breached"
-  lastScan: string
-}
-
-interface ActivityLog {
-  id: string
-  action: string
-  timestamp: Date
-  status: "completed" | "failed" | "in-progress"
-}
-
-interface ScoreData {
-  overall: number
-  email: number
-  social: number
-}
-
-interface Recommendation {
-  id: string
-  title: string
-  description: string
-  impact: "high" | "medium" | "low"
-  status: "pending" | "completed" | "ignored"
-}
-
-interface DarkWebHit {
-  id: string
-  source: string
-  dataType: string
-  date: string
-  severity: "critical" | "high" | "medium"
-}
-
-interface InferredAnalysis {
-  identityCompleteness: number
-  riskAppetite: number
-  privacyConsciousness: number
-  technicalSophistication: string
-  forecastedVectors: {
-    vector: string
-    probability: number
-    severity: string
-    reasoning: string
-  }[]
-  temporalDynamics: {
-    breachVelocity: number
-    exposureWindowYears: number
-    dormancyStatus: "Active" | "Dormant" | "Sporadic"
-  }
-  attackSurfaceTopology: {
-    attackSurfaceScore: number
-    criticalPathways: string[]
-    vectorDiversity: number
-  }
-  socioTechnicalGraph: {
-    influencePotential: number
-    targetValue: "Low" | "Medium" | "High" | "Critical"
-    socialGraphDensity: number
-  }
-}
-
-interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
-  likelihood: "low" | "medium" | "high" | "critical"
-  attackVector: string
-  exploitableData: string[]
-  attackScenario: string
-  preventionSteps: string[]
-}
-
-type ScanStage = "idle" | "collecting" | "analyzing" | "summarizing" | "complete"
-
-interface DeltaSummary {
-  scoreDelta: number
-  alertDelta: number
-  recommendationDelta: number
-  darkWebDelta: number
-  lastScan: string
-}
+import { useDashboardLogic } from "@/src/hooks/useDashboardLogic"
+import type {
+  SecurityMetric,
+  SecurityAlert,
+  MonitoredAsset,
+  ActivityLog,
+  ScoreData,
+  Recommendation,
+  DarkWebHit,
+  InferredAnalysis,
+  ThreatPersona,
+  ScanStage,
+  DeltaSummary
+} from "@/src/hooks/useDashboardLogic"
 
 interface UserInfoModalProps {
   isOpen: boolean
   onClose: () => void
-  onSubmit: (email: string, name: string) => Promise<void>
+  onSubmit: (email: string, name: string) => void
 }
 
 const containerVariants = {
@@ -172,22 +89,20 @@ const itemVariants = {
 
 function UserInfoModal({ isOpen, onClose, onSubmit }: UserInfoModalProps) {
   const router = useRouter()
+  const { userEmail, userName } = useUser()
   const [email, setEmail] = useState("")
   const [name, setName] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState("")
 
-  const handleSubmit = async () => {
+  useEffect(() => {
+    if (isOpen) {
+      setEmail(userEmail || "")
+      setName(userName || "")
+    }
+  }, [isOpen, userEmail, userName])
+
+  const handleSubmit = () => {
     if (email && name) {
-      setIsLoading(true)
-      setError("")
-      try {
-        await onSubmit(email, name)
-      } catch (err) {
-        setError("The service is unavailable at this time and the user should try again later")
-      } finally {
-        setIsLoading(false)
-      }
+      onSubmit(email, name)
     }
   }
 
@@ -200,11 +115,10 @@ function UserInfoModal({ isOpen, onClose, onSubmit }: UserInfoModalProps) {
             An email and full name are required to access the dashboard. Please provide them below.
           </DialogDescription>
         </DialogHeader>
-        {error && (
-          <Alert className="text-red-600 bg-red-50 border-red-200 border mb-4">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+        {userEmail && userName && isOpen && (
+          <div className="text-sm text-gray-500 bg-purple-50 border border-purple-100 rounded-md p-3 -mb-2">
+            <p>Using previously saved information. You can edit it if needed.</p>
+          </div>
         )}
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
@@ -234,16 +148,240 @@ function UserInfoModal({ isOpen, onClose, onSubmit }: UserInfoModalProps) {
           </div>
         </div>
         <div className="flex justify-center gap-3">
-          <Button variant="outline" onClick={() => router.push('/ai-shield')} disabled={isLoading}>
+          <Button variant="outline" onClick={() => router.push('/ai-shield')}>
             Back
           </Button>
-          <Button onClick={handleSubmit} disabled={!email || !name || isLoading}>
-            {isLoading ? "Submitting..." : "Submit and Continue"}
+          <Button onClick={handleSubmit} disabled={!email || !name}>
+            Submit and Continue
           </Button>
         </div>
       </DialogContent>
     </Dialog>
   )
+}
+
+interface ConfirmationModalProps {
+  isOpen: boolean
+  onClose: () => void
+  onConfirm: () => void
+}
+
+function ConfirmationModal({ isOpen, onClose, onConfirm }: ConfirmationModalProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md bg-white text-gray-900">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <AlertTriangle className="text-yellow-500" />
+            Confirm Scan & Data Usage
+          </DialogTitle>
+          <DialogDescription>
+            Please review and confirm before proceeding with the security scan.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-4 space-y-4 text-sm text-gray-600">
+            <p>
+                By proceeding, you acknowledge and agree that the personal identifiable information (PII) you provide—specifically your <strong>email address</strong> and <strong>full name</strong>—will be used to query multiple third-party data breach databases and public sources.
+            </p>
+            <p>
+                This process is essential for generating your comprehensive security report. Your data is handled securely and is only used for the purpose of this security assessment. It is not stored long-term or used for any other purpose.
+            </p>
+        </div>
+        <div className="flex justify-end gap-3 pt-4">
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={onConfirm} className="bg-purple-600 hover:bg-purple-700">
+            Confirm and Start Scan
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const SocialProfileReviewSection = ({
+  foundProfiles,
+  confirmedProfiles,
+  reviewedProfiles,
+  onConfirm,
+  onDeny,
+}: {
+  foundProfiles: SocialPlatform[];
+  confirmedProfiles: ConfirmedSocialProfile[];
+  reviewedProfiles: string[];
+  onConfirm: (profile: ConfirmedSocialProfile) => void;
+  onDeny: (url: string) => void;
+}) => {
+  // Show all found profiles so user can change their mind.
+  // The visual state will indicate whether it's confirmed or denied.
+  if (foundProfiles.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card className="bg-white border-purple-100 mb-8 shadow-sm">
+      <CardHeader>
+        <CardTitle className="text-gray-900 flex items-center">
+          <Users className="h-5 w-5 mr-2 text-blue-500" />
+          Review Found Social Profiles
+        </CardTitle>
+        <CardDescription>
+          Confirm if these social media profiles belong to you to improve the accuracy of your security analysis.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {foundProfiles.map((profile) => {
+            if (!profile.profileUrl) return null;
+
+            const isConfirmed = confirmedProfiles.some(p => p.url === profile.profileUrl);
+            const isDenied = reviewedProfiles.includes(profile.profileUrl) && !isConfirmed;
+
+            return (
+              <div key={profile.profileUrl} className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+                isConfirmed ? 'bg-green-50/50 border-green-200' : isDenied ? 'bg-red-50/50 border-red-200' : 'bg-gray-50 border-gray-100 hover:bg-purple-50'
+              }`}>
+              <div>
+                <div className="flex items-center gap-3 mb-1">
+                  <h4 className="font-semibold text-gray-900 text-lg">{profile.name}</h4>
+                  {profile.verificationConfidence && (
+                    <Badge variant="outline" className="text-xs border-blue-200 bg-blue-50 text-blue-700">
+                      Confidence: {profile.verificationConfidence}%
+                    </Badge>
+                  )}
+                </div>
+                <a href={profile.profileUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-purple-600 hover:underline break-all">
+                  {profile.profileUrl}
+                </a>
+              </div>
+              <div className="flex gap-3 shrink-0">
+                <Button 
+                    size="sm" 
+                    variant={isDenied ? "destructive" : "outline"}
+                    onClick={() => onDeny(profile.profileUrl!)} 
+                    disabled={isDenied}
+                    className={!isDenied ? "border-red-200 text-red-600 hover:text-red-700 hover:bg-red-50" : ""}
+                >
+                  <X className="h-4 w-4 mr-2" />
+                  Not Me
+                </Button>
+                <Button 
+                    size="sm" 
+                    variant={isConfirmed ? "default" : "outline"}
+                    onClick={() => onConfirm({ platform: profile.name, url: profile.profileUrl! })} 
+                    disabled={isConfirmed}
+                    className={isConfirmed 
+                        ? "bg-green-600 hover:bg-green-700 text-white" 
+                        : "border-green-200 text-green-600 hover:text-green-700 hover:bg-green-50"
+                    }
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  This is Me
+                </Button>
+              </div>
+              </div>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+const loadingPhases = [
+  { text: "Initializing scan parameters...", icon: Settings },
+  { text: "Establishing secure connection to intelligence servers...", icon: Lock },
+  { text: "Querying 15+ billion records from global breach databases...", icon: Globe },
+  { text: "Scanning dark web marketplaces and forums for credential leaks...", icon: Server },
+  { text: "Analyzing digital footprint across 50+ social platforms...", icon: Fingerprint },
+  { text: "Cross-referencing data points for identity correlation...", icon: Shuffle },
+  { text: "Aggregating data from live threat intelligence feeds...", icon: Zap },
+  { text: "Analyzing password reuse patterns from known breaches...", icon: Key },
+  { text: "Calculating comprehensive risk and fraud scores...", icon: Calculator },
+  { text: "Simulating potential attack vectors based on your profile...", icon: Target },
+  { text: "Engaging AI for predictive threat modeling...", icon: BrainCircuit },
+  { text: "Generating personalized security recommendations...", icon: ListChecks },
+  { text: "Finalizing report and compiling your security dashboard...", icon: FileText },
+];
+
+function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
+  const [phaseIndex, setPhaseIndex] = useState(0);
+  const [isShowing, setIsShowing] = useState(false);
+  const [isComplete, setIsComplete] = useState(false);
+
+  // Effect to control visibility and completion state
+  useEffect(() => {
+    if (isLoading) {
+      setIsShowing(true);
+      setIsComplete(false);
+    } else if (isShowing && !isLoading) {
+      // Was showing, but now isLoading is false
+      setIsComplete(true);
+      const timer = setTimeout(() => {
+        setIsShowing(false);
+      }, 1500); // Show complete state for 1.5s
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, isShowing]);
+
+  // Effect to cycle through loading phases
+  useEffect(() => {
+    let interval: NodeJS.Timeout | undefined;
+    if (isShowing && !isComplete) {
+      setPhaseIndex(0); // Reset on show
+      interval = setInterval(() => {
+        setPhaseIndex(prev => {
+          if (prev >= loadingPhases.length - 1) {
+            if (interval) clearInterval(interval);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, 1500);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isShowing, isComplete]);
+
+  const currentPhase = isComplete
+    ? { text: "Scan Complete!", icon: CheckCircle }
+    : loadingPhases[phaseIndex];
+
+  const { icon: Icon, text } = currentPhase;
+
+  return (
+    <AnimatePresence>
+      {isShowing && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gray-900/60 backdrop-blur-md"
+        >
+          <div className="w-full max-w-lg text-center p-4">
+            <motion.div
+              key={text}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              className="flex flex-col items-center"
+            >
+              <div className="relative mb-6">
+                <div className={`absolute -inset-2 ${isComplete ? 'bg-green-400' : 'bg-purple-400'} rounded-full blur-xl opacity-40 animate-pulse`}></div>
+                <div className="relative w-16 h-16 bg-white/10 backdrop-blur-lg rounded-full flex items-center justify-center border-2 border-white/20 shadow-lg">
+                  <Icon className={`w-8 h-8 ${isComplete ? 'text-green-300' : 'text-white'}`} />
+                </div>
+              </div>
+              <p className="text-white text-lg font-medium">{text}</p>
+            </motion.div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }
 
 const getSeverityColor = (severity: string) => {
@@ -295,6 +433,7 @@ const ExplanationTooltip = ({ text }: { text: string }) => {
         }}
         onClick={(e) => { e.stopPropagation(); setIsVisible(!isVisible); }}
         aria-label="Show explanation"
+        aria-expanded={isVisible}
         aria-expanded={isVisible}
         aria-describedby={isVisible ? tooltipId : undefined}
       >
@@ -360,31 +499,6 @@ const renderInlineMarkdown = (text: string) => {
   return parts
 }
 
-const parseInsightBlocks = (text: string) => {
-  return text
-    .split(/\n{2,}/)
-    .map((section) => section.split("\n").map((line) => line.trim()).filter(Boolean))
-    .filter((lines) => lines.length > 0)
-    .map((lines) => {
-      let heading: string | undefined
-      const hasHeading = lines[0].startsWith("**") && lines[0].endsWith("**")
-      const remainingLines = hasHeading ? lines.slice(1) : lines
-
-      if (hasHeading) {
-        heading = lines[0].replace(/^\*\*|\*\*$/g, "").trim()
-      }
-
-      const items = remainingLines.filter((line) => line.startsWith("- "))
-      const paragraphLines = remainingLines.filter((line) => !line.startsWith("- "))
-
-      return {
-        heading,
-        items: items.length ? items.map((line) => line.replace(/^- /, "").trim()) : undefined,
-        paragraph: paragraphLines.length ? paragraphLines.join(" ") : undefined,
-      }
-    })
-}
-
 const getThreatPriorityDot = (text: string) => {
   const upper = text.toUpperCase()
   if (upper.includes("CRITICAL")) return "bg-red-500"
@@ -429,29 +543,6 @@ const normalizeHeading = (heading?: string) => {
     return "Security Snapshot"
   }
   return heading
-}
-
-const computeInsightConfidence = (dashboard: {
-  metrics?: any[]
-  alerts?: any[]
-  assets?: any[]
-  darkWebHits?: any[]
-  inferredAnalysis?: any
-  threatPersonas?: any[]
-}) => {
-  let score = 50
-
-  if (dashboard.metrics?.length) score += 10
-  if (dashboard.alerts?.length) score += 5
-  if (dashboard.assets?.length) score += 5
-  if (dashboard.darkWebHits?.length) score += 5
-  if (dashboard.inferredAnalysis) score += 15
-  if (dashboard.threatPersonas?.length) score += 10
-
-  score = Math.min(95, score)
-
-  const label = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low"
-  return { score, label }
 }
 
 const getConfidenceBadgeClass = (score: number) => {
@@ -1187,201 +1278,65 @@ const ThreatPersonaSection = ({ personas }: { personas: ThreatPersona[] }) => (
 )
 
 function DashboardContent() {
-  const router = useRouter()
-  const { userEmail, userName, setUserEmail, setUserName } = useUser()
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isAlertModalOpen, setIsAlertModalOpen] = useState(false)
-  const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null)
-  const [metrics, setMetrics] = useState<SecurityMetric[]>([])
-  const [alerts, setAlerts] = useState<SecurityAlert[]>([])
-  const [assets, setAssets] = useState<MonitoredAsset[]>([])
-  const [activities, setActivities] = useState<ActivityLog[]>([])
-  const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0 })
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([])
-  const [aiInsights, setAiInsights] = useState<string | null>(null)
-  const [aiConfidence, setAiConfidence] = useState<{ score: number; label: string } | null>(null)
-  const [darkWebHits, setDarkWebHits] = useState<DarkWebHit[]>([])
-  const [inferredAnalysis, setInferredAnalysis] = useState<InferredAnalysis | null>(null)
-  const [threatPersonas, setThreatPersonas] = useState<ThreatPersona[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [isScanning, setIsScanning] = useState(false)
-  const [scanStage, setScanStage] = useState<ScanStage>("idle")
-  const [scanStartedAt, setScanStartedAt] = useState<string | null>(null)
-  const [deltaSummary, setDeltaSummary] = useState<DeltaSummary | null>(null)
-  const scanTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
-  const lastSnapshotRef = useRef<{
-    scores: ScoreData
-    alerts: number
-    recommendations: number
-    darkWeb: number
-  } | null>(null)
-  const insightBlocks = aiInsights ? parseInsightBlocks(aiInsights) : []
-  const visibleInsightBlocks =
-    insightBlocks.length > 0 && !insightBlocks[insightBlocks.length - 1].heading
-      ? insightBlocks.slice(0, -1)
-      : insightBlocks
-  const scanSteps = [
-    { key: "collecting", label: "Collecting breach and social signals" },
-    { key: "analyzing", label: "Analyzing risk profile" },
-    { key: "summarizing", label: "Refreshing AI insights" },
-  ]
-  const scanStageIndex =
-    scanStage === "complete"
-      ? scanSteps.length
-      : scanSteps.findIndex((step) => step.key === scanStage)
+  const {
+    userEmail,
+    userName,
+    isModalOpen,
+    setIsModalOpen,
+    isConfirmationModalOpen,
+    isAlertModalOpen,
+    setIsAlertModalOpen,
+    selectedAlert,
+    foundSocialProfiles,
+    confirmedSocialProfiles,
+    reviewedProfiles,
+    metrics,
+    alerts,
+    assets,
+    activities,
+    scores,
+    recommendations,
+    aiInsights,
+    aiConfidence,
+    darkWebHits,
+    inferredAnalysis,
+    threatPersonas,
+    isLoading,
+    loadError,
+    isScanning,
+    scanStage,
+    scanStartedAt,
+    deltaSummary,
+    lastScanDuration,
+    visibleInsightBlocks,
+    scanSteps,
+    scanStageIndex,
+    handleDismissAlert,
+    handleResolveAlert,
+    handleViewAlert,
+    handleRecommendationAction,
+    handleScan,
+    handleSubmitForScan,
+    handleConfirmScan,
+    handleCancelScan,
+    handleConfirmProfile,
+    handleDenyProfile,
+    isDataStale,
+    fetchDashboardData,
+    router
+  } = useDashboardLogic()
 
-  const fetchDashboardData = async (options: { forceRefresh?: boolean } = {}) => {
-    if (!userEmail || !userName) {
-      return
+  const handleTabChange = (value: string) => {
+    if (isDataStale) {
+      fetchDashboardData();
     }
-
-    try {
-      setIsLoading(true)
-      setLoadError(null)
-      const response = await fetch("/api/security/comprehensive-dashboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: userEmail, name: userName, refresh: options.forceRefresh }),
-      })
-
-      if (!response.ok) {
-        setLoadError("Unable to load dashboard data. Please try again.")
-        return
-      }
-
-      const data = await response.json()
-      const dashboard = data?.dashboard ?? data?.dashboardData
-      const insights = data?.message ?? data?.aiInsights ?? null
-
-      if (!dashboard) {
-        console.error("Dashboard data missing from response:", data)
-        setLoadError("Dashboard data missing from response.")
-        return
-      }
-
-      setAiInsights(typeof insights === "string" ? insights : null)
-      setAiConfidence(computeInsightConfidence(dashboard))
-      setMetrics(dashboard.metrics || [])
-      setAlerts(
-        (dashboard.alerts || []).map((alert: any) => ({
-          ...alert,
-          timestamp: new Date(alert.timestamp),
-        })),
-      )
-      setAssets(dashboard.assets || [])
-      setActivities((dashboard.activities || []).map((activity: any) => ({
-        ...activity,
-        timestamp: new Date(activity.timestamp)
-      })))
-      const nextScores = dashboard.scores || { overall: 0, email: 0, social: 0 }
-      const nextRecommendations = dashboard.recommendations || []
-      const nextDarkWebHits = dashboard.darkWebHits || []
-      const pendingRecommendations = nextRecommendations.filter((rec: Recommendation) => rec.status === "pending").length
-
-      setScores(nextScores)
-      setRecommendations(nextRecommendations)
-      setDarkWebHits(nextDarkWebHits)
-      setInferredAnalysis(dashboard.inferredAnalysis || null)
-      setThreatPersonas(dashboard.threatPersonas || [])
-
-      if (lastSnapshotRef.current) {
-        setDeltaSummary({
-          scoreDelta: nextScores.overall - lastSnapshotRef.current.scores.overall,
-          alertDelta: (dashboard.alerts || []).length - lastSnapshotRef.current.alerts,
-          recommendationDelta: pendingRecommendations - lastSnapshotRef.current.recommendations,
-          darkWebDelta: nextDarkWebHits.length - lastSnapshotRef.current.darkWeb,
-          lastScan: new Date().toLocaleTimeString(),
-        })
-      } else {
-        setDeltaSummary(null)
-      }
-
-      lastSnapshotRef.current = {
-        scores: nextScores,
-        alerts: (dashboard.alerts || []).length,
-        recommendations: pendingRecommendations,
-        darkWeb: nextDarkWebHits.length,
-      }
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error)
-      setLoadError("Failed to fetch dashboard data. Please try again.")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    if (!userEmail || !userName) {
-      setIsModalOpen(true)
-      setIsLoading(false)
-      setLoadError(null)
-      setAiInsights(null)
-      setAiConfidence(null)
-      setDeltaSummary(null)
-      lastSnapshotRef.current = null
-    } else {
-      setIsModalOpen(false)
-      fetchDashboardData()
-    }
-  }, [userEmail, userName])
-
-  const handleDismissAlert = (id: string) => {
-    setAlerts(prev => prev.filter(alert => alert.id !== id))
-  }
-
-  const handleResolveAlert = (id: string) => {
-    setAlerts(prev =>
-      prev.map(alert =>
-        alert.id === id
-          ? { ...alert, status: "resolved", actionRequired: false }
-          : alert
-      )
-    )
-  }
-
-  const handleViewAlert = (alert: SecurityAlert) => {
-    setSelectedAlert(alert)
-    setIsAlertModalOpen(true)
-  }
-
-  const handleRecommendationAction = (id: string, action: 'complete' | 'ignore') => {
-    setRecommendations(prev => prev.map(rec => 
-        rec.id === id ? { ...rec, status: action === 'complete' ? 'completed' : 'ignored' } : rec
-    ))
-  }
-
-  const handleScan = async () => {
-    if (!userEmail || !userName) {
-      setIsModalOpen(true)
-      return
-    }
-
-    setIsScanning(true)
-    scanTimersRef.current.forEach((timer) => clearTimeout(timer))
-    scanTimersRef.current = []
-    setScanStartedAt(new Date().toLocaleTimeString())
-    setScanStage("collecting")
-    scanTimersRef.current.push(setTimeout(() => setScanStage("analyzing"), 700))
-    scanTimersRef.current.push(setTimeout(() => setScanStage("summarizing"), 1400))
-    try {
-      await fetchDashboardData({ forceRefresh: true })
-      setScanStage("complete")
-    } finally {
-      setIsScanning(false)
-      scanTimersRef.current.push(
-        setTimeout(() => {
-          setScanStage("idle")
-          setScanStartedAt(null)
-        }, 1400),
-      )
-    }
-  }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
+      <LoadingOverlay isLoading={isLoading} />
       <motion.div 
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20"
+        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 ${isLoading ? 'blur-md' : ''}`}
         initial="hidden"
         animate="visible"
         variants={containerVariants}
@@ -1405,7 +1360,13 @@ function DashboardContent() {
                     <span className="text-xs text-muted-foreground">Started at {scanStartedAt}</span>
                   )}
                 </div>
-                <div className="text-xs text-muted-foreground">Estimated time: ~5s</div>
+                {scanStage === 'complete' && lastScanDuration ? (
+                  <div className="text-xs text-muted-foreground">
+                    Scan completed in {(lastScanDuration / 1000).toFixed(1)}s
+                  </div>
+                ) : (
+                  <div className="text-xs text-muted-foreground">Estimated time: ~15s</div>
+                )}
               </div>
               <div className="mt-3 grid gap-2 text-xs text-gray-600 sm:grid-cols-3">
                 {scanSteps.map((step, index) => {
@@ -1429,20 +1390,12 @@ function DashboardContent() {
           </Card>
         )}
 
-        {(isLoading || loadError) && (
+        {loadError && !isLoading && (
           <div className="space-y-3 mb-6" aria-live="polite">
-            {isLoading && (
-              <div className="flex items-center gap-2 rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-600 shadow-sm">
-                <RefreshCw className="h-4 w-4 animate-spin text-purple-500" />
-                Loading latest dashboard data...
-              </div>
-            )}
-            {loadError && (
-              <Alert className="border-red-200 bg-red-50 text-red-700">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertDescription>{loadError}</AlertDescription>
-              </Alert>
-            )}
+            <Alert className="border-red-200 bg-red-50 text-red-700">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>{loadError}</AlertDescription>
+            </Alert>
           </div>
         )}
 
@@ -1508,7 +1461,7 @@ function DashboardContent() {
           </Card>
         )}
         
-        <Tabs defaultValue="overview" className="space-y-8">
+        <Tabs defaultValue="overview" className="space-y-8" onValueChange={handleTabChange}>
           <TabsList className="bg-white border border-purple-100 p-1 w-full justify-start overflow-x-auto shadow-sm rounded-xl">
             <TabsTrigger value="overview" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">Overview</TabsTrigger>
             <TabsTrigger value="intelligence" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">AI Intelligence</TabsTrigger>
@@ -1588,7 +1541,9 @@ function DashboardContent() {
                                       className={`mt-2 h-1.5 w-1.5 rounded-full flex-shrink-0 ${getThreatPriorityDot(item)}`}
                                     />
                                     <span className="leading-relaxed">
-                                      {renderThreatItem(item)}
+                                      {/executive summary|security snapshot/i.test(normalizedHeading || '')
+                                        ? renderInlineMarkdown(item)
+                                        : renderThreatItem(item)}
                                     </span>
                                   </li>
                                 ))}
@@ -1626,6 +1581,13 @@ function DashboardContent() {
           </TabsContent>
 
           <TabsContent value="actions" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
+            <SocialProfileReviewSection
+              foundProfiles={foundSocialProfiles}
+              confirmedProfiles={confirmedSocialProfiles}
+              reviewedProfiles={reviewedProfiles}
+              onConfirm={handleConfirmProfile}
+              onDeny={handleDenyProfile}
+            />
             <SecurityRecommendations recommendations={recommendations} onAction={handleRecommendationAction} />
             <RecentActivitySection activities={activities} />
           </TabsContent>
@@ -1640,11 +1602,13 @@ function DashboardContent() {
               router.push('/ai-shield')
             }
           }}
-          onSubmit={async (email, name) => {
-            setUserEmail(email)
-            setUserName(name)
-            setIsModalOpen(false)
-          }}
+          onSubmit={handleSubmitForScan}
+        />
+
+        <ConfirmationModal
+          isOpen={isConfirmationModalOpen}
+          onClose={handleCancelScan}
+          onConfirm={handleConfirmScan}
         />
 
         <Dialog open={isAlertModalOpen} onOpenChange={setIsAlertModalOpen}>

@@ -3,6 +3,7 @@ import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
 import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
 import { aggregateUserData, ThreatPersona } from "@/src/lib/data-aggregator"
+import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 import {
   getRandomTemplate,
   DASHBOARD_INTRO_TEMPLATES,
@@ -157,19 +158,45 @@ interface DashboardData {
     }
   }
   threatPersonas?: ThreatPersona[]
+  foundSocialProfiles?: SocialPlatform[]
 }
 
-function buildDashboardCacheKey(email: string) {
+function buildDashboardCacheKey(email: string, confirmedProfiles: any[]) {
   const cacheSecret = process.env.CACHE_SECRET || "dashboard-cache"
-  const digest = createHmac("sha256", cacheSecret).update(email).digest("hex")
+  const profileString = JSON.stringify(confirmedProfiles.map(p => p.url).sort());
+  const digest = createHmac("sha256", cacheSecret).update(email + profileString).digest("hex")
   return `comprehensive-dashboard:${digest}`
 }
 
 async function generateComprehensiveDashboard(userProfile: any): Promise<DashboardData> {
   const breachData = userProfile.breachData || { totalExposures: 0, dataTypesExposed: [], riskScore: 0, sensitiveDataExposed: false };
-  const socialData = userProfile.socialData || { profilesFound: 0, riskFactors: [], privacyGrade: "A", overallRiskScore: 0 };
+  const originalSocialData = userProfile.socialData || { profilesFound: 0, riskFactors: [], privacyGrade: "A", overallRiskScore: 0, platforms: [] };
   const inferredData = userProfile.inferredData;
+  const confirmedSocialProfiles = userProfile.confirmedSocialProfiles || [];
   const threatPersonas = userProfile.threatPersonas || [];
+
+  const hasConfirmedProfiles = confirmedSocialProfiles.length > 0;
+
+  // If user has confirmed profiles, the report should only reflect those.
+  // Otherwise, use all found profiles.
+  const socialDataForReport = hasConfirmedProfiles
+    ? (() => {
+        const confirmedPlatforms = originalSocialData.platforms.filter((p: SocialPlatform) => 
+            p.profileFound && confirmedSocialProfiles.some((cp: any) => cp.url === p.profileUrl)
+        );
+        const highRiskConfirmed = confirmedPlatforms.filter(
+            (p: SocialPlatform) => (p.riskLevel === "high" || p.riskLevel === "critical")
+        ).length;
+        const totalExposureConfirmed = confirmedPlatforms.reduce((sum: number, p: SocialPlatform) => sum + p.publicInfo.length, 0);
+
+        return {
+            ...originalSocialData,
+            platforms: confirmedPlatforms,
+            profilesFound: confirmedPlatforms.length,
+            overallRiskScore: Math.min(100, confirmedPlatforms.length * 5 + highRiskConfirmed * 15 + totalExposureConfirmed),
+        };
+    })()
+    : originalSocialData;
 
   const dashboard: DashboardData = {
     overallSecurityScore: 0,
@@ -212,7 +239,8 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
       attackSurfaceTopology: inferredData.attackSurfaceTopology,
       socioTechnicalGraph: inferredData.socioTechnicalGraph
     } : undefined,
-    threatPersonas: threatPersonas
+    threatPersonas: threatPersonas,
+    foundSocialProfiles: originalSocialData.platforms.filter((p: SocialPlatform) => p.profileFound),
   }
 
   // 1. Advanced Score Calculation
@@ -230,14 +258,23 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   if (exposedTypes.includes("ip address")) baseScore -= 2;
 
   // Social footprint impact
-  const socialImpact = Math.min(25, (socialData.profilesFound * 1.2) + (socialData.overallRiskScore / 10));
+  // If profiles are confirmed, unconfirmed profiles have no impact.
+  const confirmedImpact = socialDataForReport.profilesFound * 2.0;
+  const unconfirmedImpact = hasConfirmedProfiles ? 0 : originalSocialData.profilesFound * 0.5;
+
+  const socialImpact = Math.min(
+    25, 
+    confirmedImpact +
+    unconfirmedImpact +
+    (socialDataForReport.overallRiskScore / 10)
+  );
   baseScore -= socialImpact;
 
   dashboard.overallSecurityScore = Math.max(0, Math.round(baseScore));
   dashboard.scores = {
     overall: Math.round(dashboard.overallSecurityScore / 10),
     email: Math.round(Math.max(0, 100 - (breachData.totalExposures * 5)) / 10),
-    social: Math.round(Math.max(0, 100 - (socialData.overallRiskScore)) / 10)
+    social: Math.round(Math.max(0, 100 - (socialDataForReport.overallRiskScore)) / 10)
   };
 
   dashboard.riskLevel =
@@ -262,10 +299,12 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     },
     {
       name: "Digital Footprint",
-      value: socialData.profilesFound > 0 ? `${socialData.profilesFound} Profiles` : "Minimal",
-      trend: socialData.profilesFound > 10 ? "up" : "stable",
-      severity: socialData.profilesFound > 15 ? "high" : socialData.profilesFound > 5 ? "medium" : "low",
-      description: `Active profiles found across monitored social platforms. Privacy Grade: ${socialData.privacyGrade}.`,
+      value: socialDataForReport.profilesFound > 0 ? `${socialDataForReport.profilesFound} Profiles` : "Minimal",
+      trend: socialDataForReport.profilesFound > 10 ? "up" : "stable",
+      severity: socialDataForReport.profilesFound > 15 ? "high" : socialDataForReport.profilesFound > 5 ? "medium" : "low",
+      description: hasConfirmedProfiles
+        ? `${socialDataForReport.profilesFound} confirmed profiles found. Privacy Grade: ${socialDataForReport.privacyGrade}.`
+        : `${originalSocialData.profilesFound} potential profiles found. Privacy Grade: ${originalSocialData.privacyGrade}.`,
       lastUpdated: new Date().toISOString(),
     },
     {
@@ -365,20 +404,20 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   }
 
   // Social Alerts
-  if (socialData.profilesFound > 0) {
+  if (socialDataForReport.profilesFound > 0) {
     dashboard.alerts.push({
       id: `alert-social-${Date.now()}`,
       type: "social",
       severity:
-        socialData.profilesFound > 15
+        socialDataForReport.profilesFound > 15
           ? "high"
-          : socialData.profilesFound > 5
+          : socialDataForReport.profilesFound > 5
             ? "medium"
             : "low",
       title: "Social Media Exposure Analysis",
-      description: `Found ${socialData.profilesFound} social media profiles. High visibility increases risk of social engineering.`,
+      description: `Found ${socialDataForReport.profilesFound} social media profiles. High visibility increases risk of social engineering.`,
       timestamp: new Date(Date.now() - 3600000).toISOString(),
-      actionRequired: socialData.profilesFound > 10,
+      actionRequired: socialDataForReport.profilesFound > 10,
       status: "acknowledged",
       affectedAssets: ["Social Media Profiles", "Personal Information", "Location Data"],
       recommendations: ["Review privacy settings", "Limit personal information sharing", "Audit friend lists"],
@@ -427,7 +466,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     });
   }
 
-  if (socialData.profilesFound > 5) {
+  if (socialDataForReport.profilesFound > 5) {
     dynamicThreats.push({
       name: "Targeted Social Engineering",
       description: "Your broad social footprint makes it easier for attackers to craft convincing personalized phishing lures.",
@@ -443,7 +482,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
         name: "AI Voice Cloning Scams",
         description: "Criminals using AI to clone voices for family emergency scams",
         riskLevel: "high" as const,
-        affectsUser: socialData.profilesFound > 0,
+        affectsUser: socialDataForReport.profilesFound > 0,
         mitigation: ["Establish family code words", "Verify emergency calls", "Limit voice samples online"],
     });
   }
@@ -498,7 +537,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
         requirements: [
           {
             requirement: "Data Minimization",
-            status: socialData.profilesFound < 5 ? "compliant" : "partial",
+            status: socialDataForReport.profilesFound < 5 ? "compliant" : "partial",
             description: "Limit personal information sharing on social media",
           },
           {
@@ -556,11 +595,11 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     status: "pending"
   });
 
-  if (socialData.profilesFound > 5) {
+  if (socialDataForReport.profilesFound > 5) {
     dashboard.recommendations.push({
       id: "rec-3",
       title: "Reduce Social Footprint",
-      description: `You have ${socialData.profilesFound} public profiles. Consider setting some to private.`,
+      description: `You have ${socialDataForReport.profilesFound} public profiles. Consider setting some to private.`,
       impact: "medium",
       status: "pending"
     });
@@ -612,15 +651,39 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
       type: "email",
       status: breachData.totalExposures > 0 ? "breached" : "secure",
       lastScan: new Date().toLocaleDateString()
-    },
-    {
+    }
+  ];
+
+  // Add confirmed social profiles to assets
+  confirmedSocialProfiles.forEach((profile: any, index: number) => {
+    const platformData = originalSocialData.platforms.find((p: SocialPlatform) => p.profileUrl === profile.url);
+    let status: "secure" | "warning" | "breached" = "secure";
+    if (platformData) {
+        if (platformData.riskLevel === 'high' || platformData.riskLevel === 'critical') {
+            status = 'warning';
+        }
+        if (breachData.breachDatabases.some((db: any) => db.found && db.name.toLowerCase().includes(platformData.name.toLowerCase()))) {
+            status = 'breached';
+        }
+    }
+    dashboard.assets.push({
+      id: `asset-social-${index}`,
+      name: profile.platform,
+      type: "social",
+      status: status,
+      lastScan: new Date().toLocaleDateString()
+    });
+  });
+
+  if (confirmedSocialProfiles.length === 0) {
+    dashboard.assets.push({
       id: "asset-social",
       name: "Social Identity",
       type: "social",
-      status: socialData.profilesFound > 10 ? "warning" : "secure",
+      status: originalSocialData.profilesFound > 10 ? "warning" : "secure",
       lastScan: new Date().toLocaleDateString()
-    }
-  ];
+    });
+  }
 
   dashboard.activities = [
     {
@@ -714,13 +777,14 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = await request.json();
   const userProfile = body.userProfile || body;
   const forceRefresh = Boolean(body.refresh);
+  const confirmedSocialProfiles = body.confirmedSocialProfiles || [];
 
   if (!userProfile || !userProfile.email || !userProfile.name) {
     throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
   }
 
   // Check cache first
-  const cacheKey = buildDashboardCacheKey(userProfile.email);
+  const cacheKey = buildDashboardCacheKey(userProfile.email, confirmedSocialProfiles);
   const cachedResult = llmCache.get(cacheKey);
   if (cachedResult && !forceRefresh) {
     return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
@@ -732,7 +796,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     name: userProfile.name
   });
 
-  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData, socialData, inferredData, threatPersonas });
+  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData, socialData, inferredData, threatPersonas, confirmedSocialProfiles });
 
   // Generate AI insights using templates
   const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
@@ -768,8 +832,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
       lastUpdated: new Date().toISOString(),
     },
-    timestamp: new Date().toISOString()
-  }, { customTTL: 600000 }) // 10 minutes
+    timestamp: new Date().toISOString(),
+  }, { customTTL: 3600000 }) // 1 hour
 
   return NextResponse.json({
     message: aiInsights,
