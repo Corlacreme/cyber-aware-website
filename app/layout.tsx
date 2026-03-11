@@ -5,6 +5,7 @@ import { Toaster } from "@/src/components/ui/sonner";
 import { PwaInstaller } from '@/src/components/pwa-installer';
 import { Providers } from "@/src/components/providers";
 import Navigation from "@/src/components/navigation";
+import { Analytics } from "@/src/components/analytics";
 import Footer from "@/src/components/footer"; 
 import "./globals.css";
 
@@ -133,6 +134,7 @@ export default function RootLayout({
         </div>
         <Toaster />
         <PwaInstaller />
+        <Analytics />
       </body>
     </html>
   );
