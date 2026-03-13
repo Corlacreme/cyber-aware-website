@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Message } from "@/src/types";
 import { apiClient } from "@/src/lib/api-client";
+import { readUIMessageStream } from 'ai';
 import { useUser } from "@/src/context/UserContext";
 import {
   EMAIL_RESULT_TEMPLATES,
@@ -10,8 +11,6 @@ import {
   INVALID_EMAIL_TEMPLATES,
   INVALID_NAME_TEMPLATES,
   ERROR_TEMPLATES,
-  FOLLOW_UP_TEMPLATES,
-  SHORT_QUERY_TEMPLATES,
   getRandomTemplate
 } from "@/src/lib/chatbot/chat-templates";
 
@@ -73,19 +72,12 @@ export const useChatLogic = () => {
       } else if (currentStep === "name") {
         await handleNameStep(currentInput);
       } else {
-        if (currentInput.trim().length < 5) {
-          const errorMessage: Message = {
-            id: (Date.now() + 1).toString(),
-            type: "assistant",
-            content: getRandomTemplate(SHORT_QUERY_TEMPLATES, {}),
-            timestamp: new Date(),
-          };
-
-          addMessage(errorMessage);
+        if (currentInput.trim().length < 5) { // Keep short query validation
+          addMessage({ id: (Date.now() + 1).toString(), type: "assistant", content: "Your query is too short. Please provide more details.", timestamp: new Date() });
           setIsLoading(false);
           return;
         }
-        handleFollowUpQuestion();
+        await handleFollowUp();
       }
     } catch (error) {
       console.error("Error processing message:", error);
@@ -206,14 +198,53 @@ export const useChatLogic = () => {
     }
   };
 
-  const handleFollowUpQuestion = () => {
-    const followUpMessage: Message = {
-      id: (Date.now() + 1).toString(),
-      type: "assistant",
-      content: getRandomTemplate(FOLLOW_UP_TEMPLATES, {}),
-      timestamp: new Date(),
-    };
-    addMessage(followUpMessage);
+  const handleFollowUp = async () => {
+    const assistantMessageId = (Date.now() + 1).toString();
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({ messages }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      if (!response.body) {
+        throw new Error('The response body is empty.');
+      }
+
+      let assistantMessage: Message | undefined = undefined;
+
+      for await (const message of readUIMessageStream({ stream: response.body as any })) {
+        if (message.role === 'assistant') {
+          const structuredData = (message.parts.find(part => part.type.startsWith('data-')) as any)?.data;
+
+          const newContent = structuredData?.response ?? '';
+
+          if (!assistantMessage) {
+            assistantMessage = {
+              id: assistantMessageId,
+              type: 'assistant',
+              content: newContent,
+              timestamp: new Date(),
+              recommendations: structuredData?.recommendations ?? [],
+              riskLevel: structuredData?.riskLevel,
+            };
+            addMessage(assistantMessage);
+          } else {
+            setMessages(prev => prev.map(m => m.id === assistantMessageId ? { ...m, content: newContent, recommendations: structuredData?.recommendations, riskLevel: structuredData?.riskLevel } : m));
+          }
+        }
+      }
+    } catch (apiError) {
+      console.warn("API call failed for follow-up.", apiError);
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        type: "assistant",
+        content: getRandomTemplate(ERROR_TEMPLATES, { details: "I couldn't process your request due to an API error." }),
+        timestamp: new Date(),
+      };
+      addMessage(errorMessage);
+    }
   };
 
   return { messages, input, setInput, isLoading, currentStep, processMessage };

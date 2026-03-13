@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { useUser, ConfirmedSocialProfile } from "@/src/context/UserContext"
+import { useUser, ConfirmedSocialProfile, MonitoredAsset } from "@/src/context/UserContext"
 import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
+
+export type { MonitoredAsset }
 
 export interface SecurityMetric {
   name: string
@@ -23,14 +25,6 @@ export interface SecurityAlert {
   status?: "new" | "acknowledged" | "resolved"
   affectedAssets?: string[]
   recommendations?: string[]
-}
-
-export interface MonitoredAsset {
-  id: string
-  name: string
-  type: "email" | "financial" | "social" | "personal"
-  status: "secure" | "warning" | "breached"
-  lastScan: string
 }
 
 export interface ActivityLog {
@@ -159,10 +153,12 @@ const computeInsightConfidence = (dashboard: {
 
 export const useDashboardLogic = () => {
   const router = useRouter()
-  const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles } = useUser()
+  const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets } = useUser()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false)
   const [pendingScanCredentials, setPendingScanCredentials] = useState<{email: string, name: string} | null>(null)
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
+  const [assetIdToDelete, setAssetIdToDelete] = useState<string | null>(null)
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false)
   const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null)
   const [metrics, setMetrics] = useState<SecurityMetric[]>([])
@@ -170,7 +166,6 @@ export const useDashboardLogic = () => {
   const [foundSocialProfiles, setFoundSocialProfiles] = useState<SocialPlatform[]>([])
   const [reviewedProfiles, setReviewedProfiles] = useState<string[]>([])
   const [alerts, setAlerts] = useState<SecurityAlert[]>([])
-  const [assets, setAssets] = useState<MonitoredAsset[]>([])
   const [activities, setActivities] = useState<ActivityLog[]>([])
   const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0 })
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
@@ -222,7 +217,7 @@ export const useDashboardLogic = () => {
       const response = await fetch("/api/security/comprehensive-dashboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: userEmail, name: userName, refresh: options.forceRefresh, confirmedSocialProfiles }),
+        body: JSON.stringify({ email: userEmail, name: userName, refresh: options.forceRefresh, confirmedSocialProfiles, monitoredAssets }),
       })
 
       if (!response.ok) {
@@ -249,7 +244,7 @@ export const useDashboardLogic = () => {
           timestamp: new Date(alert.timestamp),
         })),
       )
-      setAssets(dashboard.assets || [])
+      setMonitoredAssets(dashboard.assets || [])
       setActivities((dashboard.activities || []).map((activity: any) => ({
         ...activity,
         timestamp: new Date(activity.timestamp)
@@ -291,7 +286,7 @@ export const useDashboardLogic = () => {
       setIsLoading(false)
       setIsDataStale(false)
     }
-  }, [userEmail, userName, confirmedSocialProfiles])
+  }, [userEmail, userName, confirmedSocialProfiles, setMonitoredAssets])
 
   // Create a ref to hold the latest fetchDashboardData function.
   // This is a common pattern to avoid including a function in a useEffect
@@ -412,6 +407,78 @@ export const useDashboardLogic = () => {
     setIsDataStale(true);
   };
 
+  const handleAddAsset = async (asset: Omit<MonitoredAsset, "id" | "lastScan" | "status">) => {
+    const tempId = `asset-${Date.now()}`;
+    const newAsset: MonitoredAsset = {
+      ...asset,
+      id: tempId,
+      lastScan: new Date().toLocaleDateString(),
+      status: "scanning",
+    };
+    setMonitoredAssets(prev => [...prev, newAsset]);
+
+    try {
+      const response = await fetch('/api/security/scan-asset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(asset),
+      });
+
+      let finalStatus: MonitoredAsset['status'] = 'secure';
+      if (response.ok) {
+        const result = await response.json();
+        finalStatus = result.status || 'secure';
+      } else {
+        console.error("Asset scan failed on the backend.");
+        finalStatus = 'warning'; // Indicate scan failure to the user
+      }
+      
+      setMonitoredAssets(prev => prev.map(a => 
+        a.id === tempId 
+        ? { ...a, status: finalStatus, lastScan: new Date().toLocaleDateString() } 
+        : a
+      ));
+    } catch (error) {
+      console.error("Failed to call asset scan API:", error);
+      setMonitoredAssets(prev => prev.map(a => 
+        a.id === tempId ? { ...a, status: 'warning' } : a // Indicate scan failure
+      ));
+    }
+  };
+
+  const handleUpdateAsset = (updatedAsset: MonitoredAsset) => {
+    setMonitoredAssets(prev => {
+      const assetToUpdate = prev.find(asset => asset.id === updatedAsset.id);
+      if (assetToUpdate?.isEditable === false) {
+        console.warn(`Attempted to update a non-editable asset: ${assetToUpdate.name}`);
+        return prev;
+      }
+      return prev.map(asset => asset.id === updatedAsset.id ? updatedAsset : asset);
+    });
+  };
+
+  const handleDeleteAsset = (id: string) => { // This now INITIATES deletion
+    const assetToDelete = monitoredAssets.find(asset => asset.id === id);
+    if (assetToDelete?.isEditable === false) {
+      console.warn(`Attempted to delete a non-editable asset: ${assetToDelete.name}`);
+      return;
+    }
+    setAssetIdToDelete(id);
+    setIsDeleteConfirmOpen(true);
+  };
+
+  const handleConfirmDeleteAsset = () => {
+    if (assetIdToDelete) {
+      setMonitoredAssets(prev => prev.filter(asset => asset.id !== assetIdToDelete));
+    }
+    setAssetIdToDelete(null);
+    setIsDeleteConfirmOpen(false);
+  };
+
+  const handleCancelDeleteAsset = () => {
+    setAssetIdToDelete(null);
+    setIsDeleteConfirmOpen(false);
+  };
   return {
     userEmail,
     userName,
@@ -420,6 +487,7 @@ export const useDashboardLogic = () => {
     isModalOpen,
     setIsModalOpen,
     isConfirmationModalOpen,
+    isDeleteConfirmOpen,
     setIsConfirmationModalOpen,
     isAlertModalOpen,
     setIsAlertModalOpen,
@@ -431,7 +499,7 @@ export const useDashboardLogic = () => {
     setSelectedAlert,
     metrics,
     alerts,
-    assets,
+    assets: monitoredAssets,
     activities,
     scores,
     recommendations,
@@ -461,6 +529,11 @@ export const useDashboardLogic = () => {
     fetchDashboardData,
     handleConfirmProfile,
     handleDenyProfile,
+    handleAddAsset,
+    handleUpdateAsset,
+    handleDeleteAsset,
+    handleConfirmDeleteAsset,
+    handleCancelDeleteAsset,
     router
   }
 }

@@ -5,13 +5,34 @@ import { generateThreatPersona, ThreatPersona } from "./threat-persona-generator
 import { DeepInferenceSystem, InferredData } from "./deep-inference-system";
 import { llmCache } from "./cache";
 import { createHmac } from "crypto";
+import { fetchHudsonRock, mapHudsonRockFindings } from "@/src/lib/hudson-rock";
 
 export type { ThreatPersona };
 export type { InferredData };
 
+type AssetType = "email" | "domain" | "social";
+type AssetStatus = "secure" | "warning" | "breached" | "scanning";
+
+interface AssetToScan {
+  type: AssetType;
+  name: string;
+  platform?: string;
+}
+
+export interface MonitoredAsset {
+  id: string;
+  name: string;
+  type: AssetType;
+  platform?: string;
+  status: AssetStatus;
+  lastScan: string;
+  isEditable?: boolean;
+}
+
 export interface UserProfile {
   email: string;
   name: string;
+  monitoredAssets?: MonitoredAsset[];
 }
 
 export interface AggregatedData {
@@ -19,6 +40,7 @@ export interface AggregatedData {
   socialData: SocialFootprintResult;
   threatPersonas: ThreatPersona[];
   inferredData: InferredData;
+  monitoredAssets: MonitoredAsset[];
 }
 
 function buildAggregatorCacheKey(email: string, name: string) {
@@ -38,7 +60,7 @@ function buildAggregatorCacheKey(email: string, name: string) {
 export async function aggregateUserData(
   userProfile: UserProfile
 ): Promise<AggregatedData> {
-  const { email, name } = userProfile;
+  const { email, name, monitoredAssets = [] } = userProfile;
 
   if (!email || !name) {
     throw new Error("Email and name are required for data aggregation.");
@@ -51,27 +73,121 @@ export async function aggregateUserData(
     return cachedData;
   }
 
-  // Use Promise.all to fetch data concurrently for better performance
+  // 1. Fetch core security data
   const [breachData, socialData] = await Promise.all([
     performComprehensiveBreachCheck(email),
     scanSocialPlatforms(name, email),
   ]);
 
-  // Threat personas depend on the initial data, so it's fetched sequentially
+  // 2. Refresh monitored assets statuses concurrently
+  let refreshedAssets = monitoredAssets;
+  if (monitoredAssets.length > 0) {
+     const assetPromises = monitoredAssets.map(async (asset) => {
+         const result = await scanSingleAsset(asset);
+         return { ...asset, status: result.status, lastScan: new Date().toLocaleDateString() };
+     });
+     refreshedAssets = await Promise.all(assetPromises);
+  }
+
+  // 3. Generate personas (depends on breach/social data)
   const threatPersonas = await generateThreatPersona({
     email,
     name,
     breaches: breachData.breachDatabases || [],
-    socialPlatforms: socialData.platforms || []
+    socialPlatforms: socialData.platforms || [],
+    monitoredAssets: refreshedAssets
   });
 
-  // Run the deep inference system
+  // 4. Run the deep inference system
   const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
   const inferredData = inferenceEngine.compute();
 
-  const aggregatedData = { breachData, socialData, threatPersonas, inferredData };
+  const aggregatedData = { 
+    breachData, 
+    socialData, 
+    threatPersonas, 
+    inferredData, 
+    monitoredAssets: refreshedAssets 
+  };
 
   llmCache.set(cacheKey, aggregatedData, { customTTL: 43200000 }); // Cache for 12 hours
 
   return aggregatedData;
+}
+
+function buildAssetCacheKey(asset: AssetToScan) {
+  const { type, name, platform } = asset;
+  const cacheSecret = process.env.CACHE_SECRET || "asset-scan-cache";
+  const value = platform ? `${name}-${platform}` : name;
+  const digest = createHmac("sha256", cacheSecret).update(`${type}:${value}`).digest("hex");
+  return `single-asset-scan:${digest}`;
+}
+
+/**
+ * Scans a single asset for security threats and returns its status.
+ * Caches the result.
+ *
+ * @param asset - The asset to scan.
+ * @returns A promise that resolves to the asset's status and scan details.
+ */
+export async function scanSingleAsset(
+  asset: AssetToScan
+): Promise<{ status: AssetStatus; scanDetails: any }> {
+  const { type, name, platform } = asset;
+
+  const cacheKey = buildAssetCacheKey(asset);
+  const cachedData = llmCache.get<{ status: AssetStatus; scanDetails: any }>(cacheKey);
+  if (cachedData) {
+    console.log(`✅ Found cached scan result for asset: ${type} - ${name}`);
+    return cachedData;
+  }
+
+  console.log(`🔍 Scanning single asset: ${type} - ${name}`);
+
+  let status: AssetStatus = "secure";
+  let scanDetails: any = {};
+
+  try {
+    switch (type) {
+      case "email":
+        const breachResult = await performComprehensiveBreachCheck(name);
+        if (breachResult.totalExposures > 0) {
+          status = "breached";
+        }
+        scanDetails = { breaches: breachResult.totalExposures };
+        break;
+
+      case "domain":
+        const domainResult = await fetchHudsonRock("domain", name);
+        if (domainResult.ok && domainResult.data?.length > 0) {
+          const findings = mapHudsonRockFindings(domainResult.data, "domain", name);
+          if (findings.length > 0) {
+            status = "warning";
+          }
+        }
+        scanDetails = { findings: domainResult.data?.length || 0 };
+        break;
+
+      case "social":
+        const socialResult = await fetchHudsonRock("username", name);
+        if (socialResult.ok && socialResult.data?.length > 0) {
+          const findings = mapHudsonRockFindings(socialResult.data, "username", name);
+          if (findings.length > 0) {
+            status = "warning";
+          }
+        }
+        scanDetails = { findings: socialResult.data?.length || 0, platform };
+        break;
+    }
+  } catch (error) {
+    console.error(`❌ Error scanning asset [${type}: ${name}]:`, error);
+    status = "warning";
+    scanDetails = { error: "Scan failed, asset added with warning status." };
+  }
+
+  const result = { status, scanDetails };
+  llmCache.set(cacheKey, result, { customTTL: 3600000 }); // Cache for 1 hour
+
+  console.log(`✅ Finished scanning asset: ${type} - ${name}. Status: ${status}`);
+  return result;
 }

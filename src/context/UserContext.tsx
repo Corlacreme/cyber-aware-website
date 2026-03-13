@@ -7,6 +7,16 @@ export interface ConfirmedSocialProfile {
   url: string;
 }
 
+export interface MonitoredAsset {
+  id: string;
+  name: string;
+  type: "email" | "domain" | "social";
+  platform?: string;
+  status: "secure" | "warning" | "breached" | "scanning";
+  lastScan: string;
+  isEditable?: boolean;
+}
+
 interface UserContextType {
   userEmail: string;
   setUserEmail: Dispatch<SetStateAction<string>>;
@@ -14,6 +24,8 @@ interface UserContextType {
   setUserName: Dispatch<SetStateAction<string>>;
   confirmedSocialProfiles: ConfirmedSocialProfile[];
   setConfirmedSocialProfiles: Dispatch<SetStateAction<ConfirmedSocialProfile[]>>;
+  monitoredAssets: MonitoredAsset[];
+  setMonitoredAssets: Dispatch<SetStateAction<MonitoredAsset[]>>;
   // Add fields required by MockResponseGenerator
   preferences: {
     learningLevel: 'beginner' | 'intermediate' | 'advanced';
@@ -32,6 +44,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [userEmail, setUserEmail] = useState('');
   const [userName, setUserName] = useState('');
   const [confirmedSocialProfiles, setConfirmedSocialProfiles] = useState<ConfirmedSocialProfile[]>([]);
+  const [monitoredAssets, setMonitoredAssets] = useState<MonitoredAsset[]>([]);
   // Initialize with default values
   const [preferences] = useState({
     learningLevel: 'beginner' as const,
@@ -48,19 +61,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const storedEmail = sessionStorage.getItem('userEmail');
     const storedName = sessionStorage.getItem('userName');
     const storedProfiles = sessionStorage.getItem('confirmedSocialProfiles');
+    const storedAssets = sessionStorage.getItem('monitoredAssets');
     if (storedEmail) setUserEmail(storedEmail);
     if (storedName) setUserName(storedName);
     if (storedProfiles) setConfirmedSocialProfiles(JSON.parse(storedProfiles));
+    if (storedAssets) setMonitoredAssets(JSON.parse(storedAssets));
   }, []);
 
   useEffect(() => {
     if (userEmail) sessionStorage.setItem('userEmail', userEmail);
     if (userName) sessionStorage.setItem('userName', userName);
     sessionStorage.setItem('confirmedSocialProfiles', JSON.stringify(confirmedSocialProfiles));
-  }, [userEmail, userName, confirmedSocialProfiles]);
+    sessionStorage.setItem('monitoredAssets', JSON.stringify(monitoredAssets));
+  }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets]);
 
   return (
-    <UserContext.Provider value={{ userEmail, setUserEmail, userName, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, preferences, interactionHistory }}>
+    <UserContext.Provider value={{ userEmail, setUserEmail, userName, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets, preferences, interactionHistory }}>
       {children}
     </UserContext.Provider>
   );

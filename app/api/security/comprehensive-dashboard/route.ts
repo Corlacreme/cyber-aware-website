@@ -71,9 +71,11 @@ interface ComplianceStatus {
 interface MonitoredAsset {
   id: string
   name: string
-  type: "email" | "financial" | "social" | "personal"
-  status: "secure" | "warning" | "breached"
+  type: "email" | "domain" | "social"
+  platform?: string
+  status: "secure" | "warning" | "breached" | "scanning"
   lastScan: string
+  isEditable?: boolean
 }
 
 interface ActivityLog {
@@ -174,6 +176,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   const inferredData = userProfile.inferredData;
   const confirmedSocialProfiles = userProfile.confirmedSocialProfiles || [];
   const threatPersonas = userProfile.threatPersonas || [];
+  const clientMonitoredAssets = userProfile.monitoredAssets || [];
 
   const hasConfirmedProfiles = confirmedSocialProfiles.length > 0;
 
@@ -243,6 +246,56 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     foundSocialProfiles: originalSocialData.platforms.filter((p: SocialPlatform) => p.profileFound),
   }
 
+  // 10. Assets & Activities (Build assets list first for scoring)
+  dashboard.assets = [
+    {
+      id: "asset-email",
+      name: userProfile.email,
+      type: "email",
+      status: breachData.totalExposures > 0 ? "breached" : "secure",
+      lastScan: new Date().toLocaleDateString(),
+      isEditable: false
+    }
+  ];
+
+  // Add confirmed social profiles to assets
+  confirmedSocialProfiles.forEach((profile: any, index: number) => {
+    const platformData = originalSocialData.platforms.find((p: SocialPlatform) => p.profileUrl === profile.url);
+    let status: MonitoredAsset["status"] = "secure";
+    if (platformData) {
+        if (platformData.riskLevel === 'high' || platformData.riskLevel === 'critical') {
+            status = 'warning';
+        }
+        if (breachData.breachDatabases.some((db: any) => db.found && db.name.toLowerCase().includes(platformData.name.toLowerCase()))) {
+            status = 'breached';
+        }
+    }
+    dashboard.assets.push({
+      id: `asset-social-${index}`,
+      name: profile.platform,
+      type: "social",
+      status: status,
+      lastScan: new Date().toLocaleDateString(),
+      isEditable: false
+    });
+  });
+
+  if (confirmedSocialProfiles.length === 0 && originalSocialData.profilesFound > 0) {
+    dashboard.assets.push({
+      id: "asset-social",
+      name: "Social Identity",
+      type: "social",
+      status: originalSocialData.profilesFound > 10 ? "warning" : "secure",
+      lastScan: new Date().toLocaleDateString(),
+      isEditable: false
+    });
+  }
+
+  // Append user-defined monitored assets that are not duplicates of system-generated ones
+  const systemAssetNames = new Set(dashboard.assets.map(a => a.name.toLowerCase()));
+  const userAssets = clientMonitoredAssets.filter((a: MonitoredAsset) => a.isEditable !== false && !systemAssetNames.has(a.name.toLowerCase()));
+  dashboard.assets.push(...userAssets);
+
   // 1. Advanced Score Calculation
   let baseScore = 100;
   
@@ -270,11 +323,22 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   );
   baseScore -= socialImpact;
 
+  // Monitored asset impact
+  let assetImpact = 0;
+  dashboard.assets.forEach(asset => {
+      if (asset.status === 'breached') {
+          assetImpact += 5; // 5 points per breached asset
+      } else if (asset.status === 'warning') {
+          assetImpact += 2; // 2 points per warning asset
+      }
+  });
+  baseScore -= assetImpact;
+
   dashboard.overallSecurityScore = Math.max(0, Math.round(baseScore));
   dashboard.scores = {
-    overall: Math.round(dashboard.overallSecurityScore / 10),
-    email: Math.round(Math.max(0, 100 - (breachData.totalExposures * 5)) / 10),
-    social: Math.round(Math.max(0, 100 - (socialDataForReport.overallRiskScore)) / 10)
+    overall: dashboard.overallSecurityScore,
+    email: Math.max(0, 100 - (breachData.totalExposures * 5) - (breachData.sensitiveDataExposed ? 15 : 0)),
+    social: Math.max(0, 100 - socialDataForReport.overallRiskScore)
   };
 
   dashboard.riskLevel =
@@ -643,48 +707,6 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     "Show me details about the recent data breaches."
   ]
 
-  // 10. Assets & Activities
-  dashboard.assets = [
-    {
-      id: "asset-email",
-      name: userProfile.email,
-      type: "email",
-      status: breachData.totalExposures > 0 ? "breached" : "secure",
-      lastScan: new Date().toLocaleDateString()
-    }
-  ];
-
-  // Add confirmed social profiles to assets
-  confirmedSocialProfiles.forEach((profile: any, index: number) => {
-    const platformData = originalSocialData.platforms.find((p: SocialPlatform) => p.profileUrl === profile.url);
-    let status: "secure" | "warning" | "breached" = "secure";
-    if (platformData) {
-        if (platformData.riskLevel === 'high' || platformData.riskLevel === 'critical') {
-            status = 'warning';
-        }
-        if (breachData.breachDatabases.some((db: any) => db.found && db.name.toLowerCase().includes(platformData.name.toLowerCase()))) {
-            status = 'breached';
-        }
-    }
-    dashboard.assets.push({
-      id: `asset-social-${index}`,
-      name: profile.platform,
-      type: "social",
-      status: status,
-      lastScan: new Date().toLocaleDateString()
-    });
-  });
-
-  if (confirmedSocialProfiles.length === 0) {
-    dashboard.assets.push({
-      id: "asset-social",
-      name: "Social Identity",
-      type: "social",
-      status: originalSocialData.profilesFound > 10 ? "warning" : "secure",
-      lastScan: new Date().toLocaleDateString()
-    });
-  }
-
   dashboard.activities = [
     {
       id: `act-${Date.now()}`,
@@ -777,6 +799,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const body = await request.json();
   const userProfile = body.userProfile || body;
   const forceRefresh = Boolean(body.refresh);
+  const monitoredAssets = body.monitoredAssets || [];
   const confirmedSocialProfiles = body.confirmedSocialProfiles || [];
 
   if (!userProfile || !userProfile.email || !userProfile.name) {
@@ -791,12 +814,21 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   }
 
   // Fetch real data from security endpoints
-  const { breachData, socialData, inferredData, threatPersonas } = await aggregateUserData({
+  const { breachData, socialData, inferredData, threatPersonas, monitoredAssets: refreshedAssets } = await aggregateUserData({
     email: userProfile.email,
-    name: userProfile.name
+    name: userProfile.name,
+    monitoredAssets
   });
 
-  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData, socialData, inferredData, threatPersonas, confirmedSocialProfiles });
+  const dashboardData = await generateComprehensiveDashboard({ 
+    ...userProfile, 
+    breachData, 
+    socialData, 
+    inferredData, 
+    threatPersonas, 
+    confirmedSocialProfiles, 
+    monitoredAssets: refreshedAssets // Use the validated/refreshed assets
+  });
 
   // Generate AI insights using templates
   const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});

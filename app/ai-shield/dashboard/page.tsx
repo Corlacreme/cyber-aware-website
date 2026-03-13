@@ -18,8 +18,6 @@ import {
   TrendingUp,
   Users,
   Lock,
-  CreditCard,
-  FileText,
   X,
   Activity as ActivityIcon,
   RefreshCw,
@@ -36,7 +34,10 @@ import {
   ListChecks,
   Key,
   Zap,
-  Target
+  Target,
+  Plus,
+  Pencil,
+  Trash2
 } from "lucide-react"
 import { UserProvider, useUser, type ConfirmedSocialProfile } from "@/src/context/UserContext"
 import type { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
@@ -47,6 +48,16 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/src/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/src/components/ui/alert-dialog"
 import { FeedbackButton } from "@/src/components/feedback-button"
 import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
@@ -65,6 +76,7 @@ import type {
   ScanStage,
   DeltaSummary
 } from "@/src/hooks/useDashboardLogic"
+import { socialPlatforms } from "@/src/lib/social-platforms-list"
 
 interface UserInfoModalProps {
   isOpen: boolean
@@ -200,6 +212,27 @@ function ConfirmationModal({ isOpen, onClose, onConfirm }: ConfirmationModalProp
   )
 }
 
+function DeleteConfirmationDialog({ isOpen, onCancel, onConfirm }: { isOpen: boolean, onCancel: () => void, onConfirm: () => void }) {
+  return (
+    <AlertDialog open={isOpen} onOpenChange={onCancel}>
+      <AlertDialogContent className="bg-white text-gray-900">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. This will permanently delete the monitored asset from your dashboard.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onCancel}>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-red-600 hover:bg-red-700 text-white">
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
 const SocialProfileReviewSection = ({
   foundProfiles,
   confirmedProfiles,
@@ -298,11 +331,13 @@ const loadingPhases = [
   { text: "Cross-referencing data points for identity correlation...", icon: Shuffle },
   { text: "Aggregating data from live threat intelligence feeds...", icon: Zap },
   { text: "Analyzing password reuse patterns from known breaches...", icon: Key },
+  { text: "Building socio-technical graph for influence analysis...", icon: ActivityIcon },
   { text: "Calculating comprehensive risk and fraud scores...", icon: Calculator },
   { text: "Simulating potential attack vectors based on your profile...", icon: Target },
   { text: "Engaging AI for predictive threat modeling...", icon: BrainCircuit },
   { text: "Generating personalized security recommendations...", icon: ListChecks },
-  { text: "Finalizing report and compiling your security dashboard...", icon: FileText },
+  { text: "Finalizing threat persona profiles...", icon: User },
+  { text: "Compiling your dashboard data...", icon: RefreshCw },
 ];
 
 function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
@@ -320,7 +355,7 @@ function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
       setIsComplete(true);
       const timer = setTimeout(() => {
         setIsShowing(false);
-      }, 1500); // Show complete state for 1.5s
+      }, 6000); // Show complete state for 6s
       return () => clearTimeout(timer);
     }
   }, [isLoading, isShowing]);
@@ -351,6 +386,8 @@ function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
 
   const { icon: Icon, text } = currentPhase;
 
+  const isFinalPhase = !isComplete && phaseIndex === loadingPhases.length - 1;
+
   return (
     <AnimatePresence>
       {isShowing && (
@@ -372,7 +409,7 @@ function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
               <div className="relative mb-6">
                 <div className={`absolute -inset-2 ${isComplete ? 'bg-green-400' : 'bg-purple-400'} rounded-full blur-xl opacity-40 animate-pulse`}></div>
                 <div className="relative w-16 h-16 bg-white/10 backdrop-blur-lg rounded-full flex items-center justify-center border-2 border-white/20 shadow-lg">
-                  <Icon className={`w-8 h-8 ${isComplete ? 'text-green-300' : 'text-white'}`} />
+                  <Icon className={`w-8 h-8 ${isComplete ? 'text-green-300' : 'text-white'} ${isFinalPhase ? 'animate-spin' : ''}`} />
                 </div>
               </div>
               <p className="text-white text-lg font-medium">{text}</p>
@@ -746,37 +783,37 @@ const ScoreBreakdown = ({ scores }: { scores: ScoreData }) => {
         <CardContent>
             <div className="grid md:grid-cols-3 gap-6">
                 <div className="text-center">
-                    <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.overall)}`}>{scores.overall}/10</div>
+          <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.overall)}`}>{scores.overall}/100</div>
                     <p className="text-gray-500">Overall Score</p>
                     <div className="w-full bg-gray-100 rounded-full h-2 mt-2">
                         <motion.div 
                             className={`${getBarColor(scores.overall)} h-2 rounded-full`} 
                             initial={{ width: 0 }}
-                            animate={{ width: `${scores.overall * 10}%` }}
+              animate={{ width: `${scores.overall}%` }}
                             transition={{ duration: 1, ease: "easeOut" }}
                         />
                     </div>
                 </div>
                 <div className="text-center">
-                    <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.email)}`}>{scores.email}/10</div>
+          <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.email)}`}>{scores.email}/100</div>
                     <p className="text-gray-500">Email Security</p>
                     <div className="w-full bg-gray-100 rounded-full h-2 mt-2">
                         <motion.div 
                             className={`${getBarColor(scores.email)} h-2 rounded-full`} 
                             initial={{ width: 0 }}
-                            animate={{ width: `${scores.email * 10}%` }}
+              animate={{ width: `${scores.email}%` }}
                             transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
                         />
                     </div>
                 </div>
                 <div className="text-center">
-                    <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.social)}`}>{scores.social}/10</div>
+          <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.social)}`}>{scores.social}/100</div>
                     <p className="text-gray-500">Social Privacy</p>
                     <div className="w-full bg-gray-100 rounded-full h-2 mt-2">
                         <motion.div 
                             className={`${getBarColor(scores.social)} h-2 rounded-full`} 
                             initial={{ width: 0 }}
-                            animate={{ width: `${scores.social * 10}%` }}
+              animate={{ width: `${scores.social}%` }}
                             transition={{ duration: 1, ease: "easeOut", delay: 0.4 }}
                         />
                     </div>
@@ -787,48 +824,231 @@ const ScoreBreakdown = ({ scores }: { scores: ScoreData }) => {
     );
 }
 
-const IdentityMonitoringSection = ({ assets }: { assets: MonitoredAsset[] }) => (
-  <Card className="bg-white border-purple-100 mb-8 shadow-sm">
-    <CardHeader>
-      <CardTitle className="text-gray-900 flex items-center">
-        <Shield className="h-5 w-5 mr-2" />
-        Monitored Identity Assets
-      </CardTitle>
-    </CardHeader>
-    <CardContent>
-      <div className="grid md:grid-cols-3 gap-4">
-        {assets.map((asset) => (
-          <div key={asset.id} className="bg-gray-50 rounded-xl p-4 border border-gray-100 flex items-center justify-between hover:bg-purple-50 transition-all duration-200 group">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-white rounded-full border border-gray-100 shadow-sm">
-                {asset.type === 'email' ? <Mail className="h-4 w-4 text-blue-400" /> :
-                 asset.type === 'financial' ? <CreditCard className="h-4 w-4 text-green-400" /> :
-                 asset.type === 'social' ? <Users className="h-4 w-4 text-purple-400" /> :
-                 <FileText className="h-4 w-4 text-orange-400" />}
+const IdentityMonitoringSection = ({ 
+  assets,
+  onAdd,
+  onUpdate,
+  onDelete
+}: { 
+  assets: MonitoredAsset[] 
+  onAdd: (asset: Omit<MonitoredAsset, "id" | "lastScan" | "status">) => Promise<void>
+  onUpdate: (asset: MonitoredAsset) => void
+  onDelete: (id: string) => void
+}) => {
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [editingAsset, setEditingAsset] = useState<MonitoredAsset | null>(null)
+  const [formData, setFormData] = useState({ name: "", type: "email" as MonitoredAsset["type"], platform: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formErrors, setFormErrors] = useState<{ name?: string }>({});
+
+  const handleOpenAdd = () => {
+    setEditingAsset(null)
+    setFormData({ name: "", type: "email", platform: "" });
+    setFormErrors({});
+    setIsDialogOpen(true)
+  }
+
+  const handleOpenEdit = (asset: MonitoredAsset) => {
+    setEditingAsset(asset)
+    setFormData({ name: asset.name, type: asset.type, platform: asset.platform || "" })
+    setFormErrors({});
+    setIsDialogOpen(true)
+  }
+
+  const handleSubmit = async () => {
+    setIsSubmitting(true);
+
+    const newErrors: { name?: string } = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const domainRegex = /^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/i;
+
+    // Duplicate name validation
+    if (assets.some(asset => asset.name.toLowerCase() === formData.name.toLowerCase() && asset.id !== editingAsset?.id)) {
+      newErrors.name = "An asset with this name already exists.";
+    }
+
+    // Type-specific validation
+    if (formData.type === 'email' && !emailRegex.test(formData.name)) {
+      newErrors.name = "Please provide a valid email address.";
+    } else if (formData.type === 'domain' && !domainRegex.test(formData.name)) {
+      newErrors.name = "Please provide a valid domain (e.g., example.com).";
+    } else if (formData.type === 'social' && !formData.name) {
+      newErrors.name = "Username is required.";
+    } else if (formData.type === 'social' && !formData.platform) {
+      newErrors.name = "Please select a platform.";
+    }
+
+    setFormErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
+      setIsSubmitting(false);
+      return;
+    }
+
+    const assetData = {
+        name: formData.name,
+        type: formData.type,
+        platform: formData.type === 'social' ? formData.platform : undefined
+    };
+
+    if (editingAsset) {
+      onUpdate({ ...editingAsset, ...assetData })
+    } else {
+      await onAdd(assetData)
+    }
+    setIsSubmitting(false);
+    setIsDialogOpen(false)
+  }
+
+  return (
+    <>
+      <Card className="bg-white border-purple-100 mb-8 shadow-sm">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-gray-900 flex items-center">
+            <Shield className="h-5 w-5 mr-2" />
+            Monitored Identity Assets
+          </CardTitle>
+          <Button onClick={handleOpenAdd} size="sm" variant="outline" className="h-8 gap-1">
+            <Plus className="h-3.5 w-3.5" />
+            Add Asset
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-3 gap-4">
+            {assets.map((asset) => (
+              <div key={asset.id} className="bg-gray-50 rounded-xl p-4 border border-gray-100 flex flex-col justify-between hover:bg-purple-50 transition-all duration-200 group relative">
+                <div className="flex items-start justify-between mb-2">
+                   <div className="flex items-center space-x-3">
+                    <div className="p-2 bg-white rounded-full border border-gray-100 shadow-sm shrink-0">
+                      {asset.type === 'email' ? <Mail className="h-4 w-4 text-blue-400" /> :
+                      asset.type === 'domain' ? <Globe className="h-4 w-4 text-green-400" /> :
+                      <Users className="h-4 w-4 text-purple-400" />}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-gray-900 font-medium text-sm group-hover:text-purple-700 transition-colors truncate" title={asset.name}>
+                        {asset.type === 'social' && asset.platform ? `${asset.platform}: ` : ''}{asset.name}
+                      </p>
+                      <p className="text-xs text-gray-500">Last scan: {asset.lastScan}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between mt-2">
+                   <Badge
+                    variant="outline"
+                    className={`capitalize ${
+                      asset.status === 'secure' ? 'bg-green-50 text-green-700 border-green-200' :
+                      asset.status === 'warning' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                      asset.status === 'breached' ? 'bg-red-50 text-red-700 border-red-200' :
+                      'bg-blue-50 text-blue-700 border-blue-200 animate-pulse'
+                    }`}
+                  >
+                    {asset.status}
+                  </Badge>
+
+                  {/* Edit/Delete Buttons - Only if editable */}
+                  {asset.isEditable !== false && (
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenEdit(asset)}>
+                        <Pencil className="h-3.5 w-3.5 text-gray-500 hover:text-purple-600" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onDelete(asset.id)}>
+                        <Trash2 className="h-3.5 w-3.5 text-gray-500 hover:text-red-600" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div>
-                <p className="text-gray-900 font-medium text-sm group-hover:text-purple-700 transition-colors">{asset.name}</p>
-                <p className="text-xs text-gray-500">Last scan: {asset.lastScan}</p>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-white text-gray-900">
+          <DialogHeader>
+            <DialogTitle>{editingAsset ? "Edit Asset" : "Add New Asset"}</DialogTitle>
+            <DialogDescription>
+              {editingAsset ? "Update the details of your monitored asset." : "Add a new asset to monitor for security breaches."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="asset-type" className="text-right">
+                Type
+              </Label>
+              <div className="col-span-3">
+                 <select
+                  id="asset-type"
+                  className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  value={formData.type}
+                  onChange={(e) => {
+                      setFormData({ ...formData, type: e.target.value as MonitoredAsset["type"] });
+                      setFormErrors({});
+                  }}
+                >
+                  <option value="email">Email</option>
+                  <option value="domain">Domain</option>
+                  <option value="social">Social Media Username</option>
+                </select>
               </div>
             </div>
-            <Badge
-              variant="outline"
-              className={`capitalize ${
-                asset.status === 'secure'
-                  ? 'bg-green-50 text-green-700 border-green-200'
-                  : asset.status === 'warning'
-                    ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
-                    : 'bg-red-50 text-red-700 border-red-200'
-              }`}
-            >
-              {asset.status}
-            </Badge>
+
+            {formData.type === 'social' && (
+                 <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="asset-platform" className="text-right">
+                    Platform
+                  </Label>
+                  <div className="col-span-3">
+                    <select
+                      id="asset-platform"
+                      className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                      value={formData.platform}
+                      onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
+                    >
+                      <option value="">Select Platform</option>
+                      {socialPlatforms.map(p => (
+                          <option key={p.name} value={p.name}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+            )}
+
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label htmlFor="asset-name" className="text-right pt-2">
+                {formData.type === 'social' ? 'Username' : formData.type === 'domain' ? 'Domain' : 'Email Address'}
+              </Label>
+              <div className="col-span-3 space-y-1">
+                <Input
+                  id="asset-name"
+                  value={formData.name}
+                  onChange={(e) => {
+                    setFormData({ ...formData, name: e.target.value });
+                    if (formErrors.name) setFormErrors({ ...formErrors, name: undefined });
+                  }}
+                  placeholder={
+                      formData.type === 'email' ? "e.g., name@example.com" :
+                      formData.type === 'domain' ? "e.g., example.com" :
+                      "e.g., yourusername"
+                  }
+                />
+                {formErrors.name && <p className="text-sm text-red-500">{formErrors.name}</p>}
+              </div>
+            </div>
           </div>
-        ))}
-      </div>
-    </CardContent>
-  </Card>
-)
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit} disabled={!formData.name || (formData.type === 'social' && !formData.platform) || isSubmitting}>
+              {isSubmitting ? "Saving..." : (editingAsset ? "Update Asset" : "Add Asset")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
 
 const SecurityRecommendations = ({ recommendations, onAction }: { recommendations: Recommendation[], onAction: (id: string, action: 'complete' | 'ignore') => void }) => {
     const impactWeight = { high: 3, medium: 2, low: 1 }
@@ -1281,6 +1501,7 @@ function DashboardContent() {
     userEmail,
     userName,
     isModalOpen,
+    isDeleteConfirmOpen,
     setIsModalOpen,
     isConfirmationModalOpen,
     isAlertModalOpen,
@@ -1320,6 +1541,11 @@ function DashboardContent() {
     handleCancelScan,
     handleConfirmProfile,
     handleDenyProfile,
+    handleAddAsset,
+    handleUpdateAsset,
+    handleDeleteAsset,
+    handleConfirmDeleteAsset,
+    handleCancelDeleteAsset,
     isDataStale,
     fetchDashboardData,
     router
@@ -1575,7 +1801,12 @@ function DashboardContent() {
           </TabsContent>
 
           <TabsContent value="monitoring" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
-            <IdentityMonitoringSection assets={assets} />
+            <IdentityMonitoringSection 
+              assets={assets} 
+              onAdd={handleAddAsset} 
+              onUpdate={handleUpdateAsset} 
+              onDelete={handleDeleteAsset}
+            />
             <DarkWebMonitoringBoard hits={darkWebHits} />
           </TabsContent>
 
@@ -1608,6 +1839,12 @@ function DashboardContent() {
           isOpen={isConfirmationModalOpen}
           onClose={handleCancelScan}
           onConfirm={handleConfirmScan}
+        />
+
+        <DeleteConfirmationDialog
+          isOpen={isDeleteConfirmOpen}
+          onCancel={handleCancelDeleteAsset}
+          onConfirm={handleConfirmDeleteAsset}
         />
 
         <Dialog open={isAlertModalOpen} onOpenChange={setIsAlertModalOpen}>
