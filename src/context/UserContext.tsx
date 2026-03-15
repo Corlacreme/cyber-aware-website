@@ -15,6 +15,7 @@ export interface MonitoredAsset {
   status: "secure" | "warning" | "breached" | "scanning";
   lastScan: string;
   isEditable?: boolean;
+  isScoreImpactful?: boolean;
 }
 
 interface UserContextType {

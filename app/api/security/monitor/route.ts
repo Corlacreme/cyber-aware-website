@@ -29,6 +29,13 @@ interface MonitoringAlert {
 export const POST = withErrorHandling(async (request: NextRequest) => {
   const { email, name } = await request.json()
 
+  // Check cache first
+  const cacheKey = `monitor:${email}`
+  const cachedResult = llmCache.get(cacheKey)
+  if (cachedResult) {
+    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } })
+  }
+
   // In a real application, this would connect to live monitoring services.
   // For now, we return an empty array, as no real events have been detected.
   const alerts: MonitoringAlert[] = []
@@ -60,7 +67,6 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const message = `${intro}\n\n${summary}\n\n${riskSection}\n\n${actionSection}\n\n${preventionSection}`;
 
   // Cache the response for future use
-  const cacheKey = `monitor:${email}:${alerts.length}`
   llmCache.set(cacheKey, {
     message,
     alerts,

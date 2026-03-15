@@ -132,11 +132,12 @@ function buildAssetCacheKey(asset: AssetToScan) {
  */
 export async function scanSingleAsset(
   asset: AssetToScan
-): Promise<{ status: AssetStatus; scanDetails: any }> {
+): Promise<{ status: AssetStatus; scanDetails: any, isScoreImpactful: boolean }> {
   const { type, name, platform } = asset;
 
   const cacheKey = buildAssetCacheKey(asset);
-  const cachedData = llmCache.get<{ status: AssetStatus; scanDetails: any }>(cacheKey);
+  const cachedData = llmCache.get<{ status: AssetStatus; scanDetails: any, isScoreImpactful: boolean }>(cacheKey);
+
   if (cachedData) {
     console.log(`✅ Found cached scan result for asset: ${type} - ${name}`);
     return cachedData;
@@ -145,6 +146,7 @@ export async function scanSingleAsset(
   console.log(`🔍 Scanning single asset: ${type} - ${name}`);
 
   let status: AssetStatus = "secure";
+  let isScoreImpactful: boolean = false;
   let scanDetails: any = {};
 
   try {
@@ -152,6 +154,7 @@ export async function scanSingleAsset(
       case "email":
         const breachResult = await performComprehensiveBreachCheck(name);
         if (breachResult.totalExposures > 0) {
+          isScoreImpactful = true;
           status = "breached";
         }
         scanDetails = { breaches: breachResult.totalExposures };
@@ -160,6 +163,7 @@ export async function scanSingleAsset(
       case "domain":
         const domainResult = await fetchHudsonRock("domain", name);
         if (domainResult.ok && domainResult.data?.length > 0) {
+          isScoreImpactful = true;
           const findings = mapHudsonRockFindings(domainResult.data, "domain", name);
           if (findings.length > 0) {
             status = "warning";
@@ -170,6 +174,7 @@ export async function scanSingleAsset(
 
       case "social":
         const socialResult = await fetchHudsonRock("username", name);
+        isScoreImpactful = true;
         if (socialResult.ok && socialResult.data?.length > 0) {
           const findings = mapHudsonRockFindings(socialResult.data, "username", name);
           if (findings.length > 0) {
@@ -185,7 +190,7 @@ export async function scanSingleAsset(
     scanDetails = { error: "Scan failed, asset added with warning status." };
   }
 
-  const result = { status, scanDetails };
+  const result = { status, scanDetails, isScoreImpactful };
   llmCache.set(cacheKey, result, { customTTL: 3600000 }); // Cache for 1 hour
 
   console.log(`✅ Finished scanning asset: ${type} - ${name}. Status: ${status}`);

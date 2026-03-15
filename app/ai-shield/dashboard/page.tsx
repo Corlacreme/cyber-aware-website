@@ -72,9 +72,7 @@ import type {
   Recommendation,
   DarkWebHit,
   InferredAnalysis,
-  ThreatPersona,
-  ScanStage,
-  DeltaSummary
+  ThreatPersona
 } from "@/src/hooks/useDashboardLogic"
 import { socialPlatforms } from "@/src/lib/social-platforms-list"
 
@@ -902,7 +900,7 @@ const IdentityMonitoringSection = ({
   return (
     <>
       <Card className="bg-white border-purple-100 mb-8 shadow-sm">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-gray-900 flex items-center">
             <Shield className="h-5 w-5 mr-2" />
             Monitored Identity Assets
@@ -912,10 +910,20 @@ const IdentityMonitoringSection = ({
             Add Asset
           </Button>
         </CardHeader>
+        <CardDescription className="px-6 pb-4 text-xs text-gray-500">
+          Assets with warning or breached status negatively impact your overall security score.
+        </CardDescription>
         <CardContent>
           <div className="grid md:grid-cols-3 gap-4">
             {assets.map((asset) => (
-              <div key={asset.id} className="bg-gray-50 rounded-xl p-4 border border-gray-100 flex flex-col justify-between hover:bg-purple-50 transition-all duration-200 group relative">
+              <div 
+                key={asset.id} 
+                className={`rounded-xl p-4 border flex flex-col justify-between transition-all duration-200 group relative ${
+                  asset.status === 'breached' ? 'bg-red-50/50 border-red-200 hover:bg-red-50' : 
+                  asset.status === 'warning' ? 'bg-yellow-50/50 border-yellow-200 hover:bg-yellow-50' : 
+                  'bg-gray-50 border-gray-100 hover:bg-purple-50'
+                }`}
+              >
                 <div className="flex items-start justify-between mb-2">
                    <div className="flex items-center space-x-3">
                     <div className="p-2 bg-white rounded-full border border-gray-100 shadow-sm shrink-0">
@@ -930,6 +938,13 @@ const IdentityMonitoringSection = ({
                       <p className="text-xs text-gray-500">Last scan: {asset.lastScan}</p>
                     </div>
                   </div>
+                  {(asset.status === 'breached' || asset.status === 'warning') && (
+                    <Badge variant="outline" className={`ml-2 shrink-0 text-[10px] h-5 ${
+                      asset.status === 'breached' ? 'text-red-700 border-red-200 bg-red-100' : 'text-yellow-700 border-yellow-200 bg-yellow-100'
+                    }`}>
+                      {asset.status === 'breached' ? '-5 pts' : '-2 pts'}
+                    </Badge>
+                  )}
                 </div>
                 
                 <div className="flex items-center justify-between mt-2">
@@ -1524,13 +1539,11 @@ function DashboardContent() {
     isLoading,
     loadError,
     isScanning,
-    scanStage,
+    isStreaming,
     scanStartedAt,
     deltaSummary,
     lastScanDuration,
     visibleInsightBlocks,
-    scanSteps,
-    scanStageIndex,
     handleDismissAlert,
     handleResolveAlert,
     handleViewAlert,
@@ -1551,6 +1564,9 @@ function DashboardContent() {
     router
   } = useDashboardLogic()
 
+  // Only show the full-screen loading overlay if we are loading/streaming AND we have no data yet (initial scan).
+  const showInitialLoading = (isLoading || isStreaming) && metrics.length === 0;
+
   const handleTabChange = (value: string) => {
     if (isDataStale) {
       fetchDashboardData();
@@ -1559,57 +1575,39 @@ function DashboardContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-pink-50">
-      <LoadingOverlay isLoading={isLoading} />
+      <LoadingOverlay isLoading={showInitialLoading} />
       <motion.div 
-        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 ${isLoading ? 'blur-md' : ''}`}
+        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 ${showInitialLoading ? 'blur-md' : ''}`}
         initial="hidden"
         animate="visible"
         variants={containerVariants}
       >
-        <DashboardHeader onScan={handleScan} isScanning={isScanning} />
+        <DashboardHeader onScan={handleScan} isScanning={isScanning || isStreaming} />
 
-        {scanStage !== "idle" && (
+        {(isScanning || isStreaming || (scanStartedAt && lastScanDuration)) && (
           <Card className="bg-white border-purple-100 shadow-sm">
             <CardContent className="py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm text-gray-700">
-                  {scanStage === "complete" ? (
+                  {!isScanning && !isStreaming && lastScanDuration ? (
                     <CheckCircle className="h-4 w-4 text-green-500" />
                   ) : (
                     <RefreshCw className="h-4 w-4 animate-spin text-purple-500" />
                   )}
                   <span className="font-medium">
-                    {scanStage === "complete" ? "Scan complete" : "Scan in progress"}
+                    {!isScanning && !isStreaming && lastScanDuration ? "Scan complete" : isStreaming ? "Receiving live data..." : "Scan in progress..."}
                   </span>
                   {scanStartedAt && (
                     <span className="text-xs text-muted-foreground">Started at {scanStartedAt}</span>
                   )}
                 </div>
-                {scanStage === 'complete' && lastScanDuration ? (
+                {!isScanning && !isStreaming && lastScanDuration ? (
                   <div className="text-xs text-muted-foreground">
                     Scan completed in {(lastScanDuration / 1000).toFixed(1)}s
                   </div>
                 ) : (
                   <div className="text-xs text-muted-foreground">Estimated time: ~15s</div>
                 )}
-              </div>
-              <div className="mt-3 grid gap-2 text-xs text-gray-600 sm:grid-cols-3">
-                {scanSteps.map((step, index) => {
-                  const isDone = scanStage === "complete" || index < scanStageIndex
-                  const isActive = scanStage !== "complete" && index === scanStageIndex
-                  return (
-                    <div key={step.key} className="flex items-center gap-2">
-                      {isDone ? (
-                        <CheckCircle className="h-3.5 w-3.5 text-green-500" />
-                      ) : isActive ? (
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin text-purple-500" />
-                      ) : (
-                        <Clock className="h-3.5 w-3.5 text-gray-400" />
-                      )}
-                      <span className={isActive ? "text-gray-900" : "text-gray-600"}>{step.label}</span>
-                    </div>
-                  )
-                })}
               </div>
             </CardContent>
           </Card>
@@ -1697,6 +1695,7 @@ function DashboardContent() {
           <TabsContent value="overview" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
+              {isLoading && <p>Loading Metrics...</p>}
                 <MetricsGrid metrics={metrics} />
               </div>
               <div className="lg:col-span-1">
@@ -1708,6 +1707,7 @@ function DashboardContent() {
                 />
               </div>
             </div>
+             {isLoading && <p>Loading Score Breakdown...</p>}
             <ScoreBreakdown scores={scores} />
           </TabsContent>
 
@@ -1801,6 +1801,7 @@ function DashboardContent() {
           </TabsContent>
 
           <TabsContent value="monitoring" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
+             {isLoading && <p>Loading Monitored Assets...</p>}
             <IdentityMonitoringSection 
               assets={assets} 
               onAdd={handleAddAsset} 
@@ -1808,6 +1809,7 @@ function DashboardContent() {
               onDelete={handleDeleteAsset}
             />
             <DarkWebMonitoringBoard hits={darkWebHits} />
+             {isLoading && <p>Loading Dark Web Monitoring Board...</p>}
           </TabsContent>
 
           <TabsContent value="actions" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">

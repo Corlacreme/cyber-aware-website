@@ -26,6 +26,13 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     throw errorManager.createValidationError("email", "Valid email is required")
   }
 
+  // Check cache first
+  const cacheKey = `ai-advisor:${email}`
+  const cachedResult = llmCache.get(cacheKey)
+  if (cachedResult) {
+    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } })
+  }
+
   // 1. Aggregate user data (use provided data or fetch if missing)
   let breachData = providedBreachData;
   let socialData = providedSocialData;
@@ -76,7 +83,6 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const securityScore = SecurityCalculator.calculateSecurityScore(profile)
 
   // Cache the response for future use
-  const cacheKey = `ai-advisor:${email}:${profile.riskLevel}`
   llmCache.set(cacheKey, {
     aiAdvice,
     profile,

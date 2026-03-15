@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { useUser, ConfirmedSocialProfile, MonitoredAsset } from "@/src/context/UserContext"
+import { computeInsightConfidence } from "@/src/lib/dashboard-utils"
 import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 
 export type { MonitoredAsset }
@@ -93,8 +94,6 @@ export interface ThreatPersona {
   preventionSteps: string[]
 }
 
-export type ScanStage = "idle" | "collecting" | "analyzing" | "generating-report" | "summarizing" | "complete"
-
 export interface DeltaSummary {
   scoreDelta: number
   alertDelta: number
@@ -128,29 +127,6 @@ const parseInsightBlocks = (text: string) => {
     })
 }
 
-const computeInsightConfidence = (dashboard: {
-  metrics?: any[]
-  alerts?: any[]
-  assets?: any[]
-  darkWebHits?: any[]
-  inferredAnalysis?: any
-  threatPersonas?: any[]
-}) => {
-  let score = 50
-
-  if (dashboard.metrics?.length) score += 10
-  if (dashboard.alerts?.length) score += 5
-  if (dashboard.assets?.length) score += 5
-  if (dashboard.darkWebHits?.length) score += 5
-  if (dashboard.inferredAnalysis) score += 15
-  if (dashboard.threatPersonas?.length) score += 10
-
-  score = Math.min(95, score)
-
-  const label = score >= 80 ? "High" : score >= 60 ? "Moderate" : "Low"
-  return { score, label }
-}
-
 export const useDashboardLogic = () => {
   const router = useRouter()
   const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets } = useUser()
@@ -177,12 +153,11 @@ export const useDashboardLogic = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isScanning, setIsScanning] = useState(false)
-  const [scanStage, setScanStage] = useState<ScanStage>("idle")
+  const [isStreaming, setIsStreaming] = useState(false)
   const [scanStartedAt, setScanStartedAt] = useState<string | null>(null)
   const [deltaSummary, setDeltaSummary] = useState<DeltaSummary | null>(null)
   const [lastScanDuration, setLastScanDuration] = useState<number | null>(null)
   const [isNewScanRequested, setIsNewScanRequested] = useState(false)
-  const scanTimersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const lastSnapshotRef = useRef<{
     scores: ScoreData
     alerts: number
@@ -195,98 +170,87 @@ export const useDashboardLogic = () => {
     insightBlocks.length > 0 && !insightBlocks[insightBlocks.length - 1].heading
       ? insightBlocks.slice(0, -1)
       : insightBlocks
-  const scanSteps = [
-    { key: "collecting", label: "Collecting breach and social signals" },
-    { key: "analyzing", label: "Analyzing risk profile" },
-    { key: "generating-report", label: "Generating AI report" },
-    { key: "summarizing", label: "Refreshing AI insights" },
-  ]
-  const scanStageIndex =
-    scanStage === "complete"
-      ? scanSteps.length
-      : scanSteps.findIndex((step) => step.key === scanStage)
 
   const fetchDashboardData = useCallback(async (options: { forceRefresh?: boolean } = {}) => {
-    if (!userEmail || !userName) {
-      return
-    }
+    if (!userEmail || !userName) return;
 
     try {
       setIsLoading(true)
+      setIsStreaming(true)
       setLoadError(null)
+
       const response = await fetch("/api/security/comprehensive-dashboard", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
         body: JSON.stringify({ email: userEmail, name: userName, refresh: options.forceRefresh, confirmedSocialProfiles, monitoredAssets }),
       })
 
       if (!response.ok) {
-        setLoadError("Unable to load dashboard data. Please try again.")
-        return
+        throw new Error(`Streaming connection failed with status: ${response.status}`);
       }
 
-      const data = await response.json()
-      const dashboard = data?.dashboard ?? data?.dashboardData
-      const insights = data?.message ?? data?.aiInsights ?? null
+      // Connection established, stop full-screen loading to allow streaming updates to be visible
+      setIsLoading(false)
 
-      if (!dashboard) {
-        console.error("Dashboard data missing from response:", data)
-        setLoadError("Dashboard data missing from response.")
-        return
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("Failed to get stream reader.");
       }
 
-      setAiInsights(typeof insights === "string" ? insights : null)
-      setAiConfidence(computeInsightConfidence(dashboard))
-      setMetrics(dashboard.metrics || [])
-      setAlerts(
-        (dashboard.alerts || []).map((alert: any) => ({
-          ...alert,
-          timestamp: new Date(alert.timestamp),
-        })),
-      )
-      setMonitoredAssets(dashboard.assets || [])
-      setActivities((dashboard.activities || []).map((activity: any) => ({
-        ...activity,
-        timestamp: new Date(activity.timestamp)
-      })))
-      const nextScores = dashboard.scores || { overall: 0, email: 0, social: 0 }
-      const nextRecommendations = dashboard.recommendations || []
-      const nextDarkWebHits = dashboard.darkWebHits || []
-      const pendingRecommendations = nextRecommendations.filter((rec: Recommendation) => rec.status === "pending").length
+      const decoder = new TextDecoder();
+      let buffer = '';
 
-      setFoundSocialProfiles(dashboard.foundSocialProfiles || [])
-      setScores(nextScores)
-      setRecommendations(nextRecommendations)
-      setDarkWebHits(nextDarkWebHits)
-      setInferredAnalysis(dashboard.inferredAnalysis || null)
-      setThreatPersonas(dashboard.threatPersonas || [])
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
 
-      if (lastSnapshotRef.current) {
-        setDeltaSummary({
-          scoreDelta: nextScores.overall - lastSnapshotRef.current.scores.overall,
-          alertDelta: (dashboard.alerts || []).length - lastSnapshotRef.current.alerts,
-          recommendationDelta: pendingRecommendations - lastSnapshotRef.current.recommendations,
-          darkWebDelta: nextDarkWebHits.length - lastSnapshotRef.current.darkWeb,
-          lastScan: new Date().toLocaleTimeString(),
-        })
-      } else {
-        setDeltaSummary(null)
-      }
+        buffer += decoder.decode(value, { stream: true });
+        
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop() || ''; // Keep the last, possibly incomplete, part
 
-      lastSnapshotRef.current = {
-        scores: nextScores,
-        alerts: (dashboard.alerts || []).length,
-        recommendations: pendingRecommendations,
-        darkWeb: nextDarkWebHits.length,
+        for (const part of parts) {
+          if (part.startsWith('data: ')) {
+            const jsonString = part.substring(6);
+            const { type, payload } = JSON.parse(jsonString);
+            
+            switch (type) {
+              case 'scores': setScores(payload); break;
+              case 'assets': setMonitoredAssets(payload); break; // Sets the initial list with 'scanning' status
+              case 'asset-update':
+                setMonitoredAssets(prev =>
+                  prev.map(a => a.id === payload.id ? payload : a)
+                );
+                break;
+              case 'metrics': setMetrics(payload); break;
+              case 'alerts': setAlerts((payload || []).map((alert: any) => ({ ...alert, timestamp: new Date(alert.timestamp) }))); break;
+              case 'recommendations': setRecommendations(payload); break;
+              case 'darkWebHits': setDarkWebHits(payload); break;
+              case 'inferredAnalysis': setInferredAnalysis(payload); break;
+              case 'threatPersonas': setThreatPersonas(payload); break;
+              case 'foundSocialProfiles': setFoundSocialProfiles(payload); break;
+              case 'activities': setActivities((payload || []).map((activity: any) => ({ ...activity, timestamp: new Date(activity.timestamp) }))); break;
+              case 'aiInsights':
+                setAiInsights(payload.insights);
+                setAiConfidence(payload.confidence);
+                break;
+            }
+          } else if (part.startsWith('event: error')) {
+            const jsonString = part.split('data: ')[1];
+            const errorPayload = JSON.parse(jsonString);
+            throw new Error(errorPayload.message || "Unknown streaming error");
+          }
+        }
       }
     } catch (error) {
       console.error("Failed to fetch dashboard data:", error)
-      setLoadError("Failed to fetch dashboard data. Please try again.")
+      setLoadError(error instanceof Error ? error.message : "An unknown error occurred during streaming.")
     } finally {
       setIsLoading(false)
+      setIsStreaming(false)
       setIsDataStale(false)
     }
-  }, [userEmail, userName, confirmedSocialProfiles, setMonitoredAssets])
+  }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets, setMonitoredAssets])
 
   // Create a ref to hold the latest fetchDashboardData function.
   // This is a common pattern to avoid including a function in a useEffect
@@ -312,27 +276,16 @@ export const useDashboardLogic = () => {
 
         const runFreshScan = async () => {
           setIsScanning(true)
-          scanTimersRef.current.forEach((timer) => clearTimeout(timer))
-          scanTimersRef.current = []
           setScanStartedAt(new Date().toLocaleTimeString())
-          setScanStage("collecting")
-          scanTimersRef.current.push(setTimeout(() => setScanStage("analyzing"), 700))
-          scanTimersRef.current.push(setTimeout(() => setScanStage("generating-report"), 1400))
-          scanTimersRef.current.push(setTimeout(() => setScanStage("summarizing"), 2100))
           try {
             const startTime = Date.now()
             await fetchDashboardDataRef.current({ forceRefresh: true })
             const endTime = Date.now()
             setLastScanDuration(endTime - startTime)
-            setScanStage("complete")
           } finally {
             setIsScanning(false)
-            scanTimersRef.current.push(
-              setTimeout(() => {
-                setScanStage("idle")
-                setScanStartedAt(null)
-              }, 1400),
-            )
+            // Keep scanStartedAt for a bit to show completion time
+            setTimeout(() => setScanStartedAt(null), 5000)
           }
         }
         runFreshScan()
@@ -425,9 +378,11 @@ export const useDashboardLogic = () => {
       });
 
       let finalStatus: MonitoredAsset['status'] = 'secure';
+      let isScoreImpactful = false;
       if (response.ok) {
         const result = await response.json();
         finalStatus = result.status || 'secure';
+        isScoreImpactful = result.isScoreImpactful || false;
       } else {
         console.error("Asset scan failed on the backend.");
         finalStatus = 'warning'; // Indicate scan failure to the user
@@ -435,7 +390,7 @@ export const useDashboardLogic = () => {
       
       setMonitoredAssets(prev => prev.map(a => 
         a.id === tempId 
-        ? { ...a, status: finalStatus, lastScan: new Date().toLocaleDateString() } 
+        ? { ...a, status: finalStatus, lastScan: new Date().toLocaleDateString(), isScoreImpactful } 
         : a
       ));
     } catch (error) {
@@ -511,13 +466,11 @@ export const useDashboardLogic = () => {
     isLoading,
     loadError,
     isScanning,
-    scanStage,
+    isStreaming,
     scanStartedAt,
     deltaSummary,
     lastScanDuration,
     visibleInsightBlocks,
-    scanSteps,
-    scanStageIndex,
     handleDismissAlert,
     handleResolveAlert,
     handleViewAlert,

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
-import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
-import { aggregateUserData, ThreatPersona } from "@/src/lib/data-aggregator"
+import { ThreatPersona, scanSingleAsset } from "@/src/lib/data-aggregator"
+import { performComprehensiveBreachCheck } from "@/app/api/security/comprehensive-breach-check/route"
+import { scanSocialPlatforms } from "@/app/api/security/social-platforms-scan/route"
+import { generateThreatPersona } from "@/src/lib/threat-persona-generator"
+import { DeepInferenceSystem } from "@/src/lib/deep-inference-system"
+import { computeInsightConfidence } from "@/src/lib/dashboard-utils"
 import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 import {
   getRandomTemplate,
@@ -791,91 +795,143 @@ function generateAlertTrends(seed: string): { date: string; count: number; sever
   return trends
 }
 
+async function getCachedBreachData(email: string) {
+  const cacheSecret = process.env.CACHE_SECRET || "breach-cache"
+  const digest = createHmac("sha256", cacheSecret).update(email).digest("hex")
+  // Use a distinct key prefix for raw data to avoid conflicts with the response-object cache in the breach route
+  const key = `raw-breach-data:${digest}`
+  
+  const cached = llmCache.get<any>(key)
+  if (cached) return cached
+
+  const data = await performComprehensiveBreachCheck(email)
+  llmCache.set(key, data, { customTTL: 600000 }) // 10 minutes cache
+  return data
+}
+
+async function getCachedSocialData(name: string, email: string) {
+  // Use a distinct key prefix for raw data
+  const key = `raw-social-data:${email}`
+  
+  const cached = llmCache.get<any>(key)
+  if (cached) return cached
+
+  const data = await scanSocialPlatforms(name, email)
+  llmCache.set(key, data, { customTTL: 600000 }) // 10 minutes cache
+  return data
+}
+
 /**
  * POST /api/security/comprehensive-dashboard
  * Generate comprehensive security dashboard with AI insights
  */
-export const POST = withErrorHandling(async (request: NextRequest) => {
+export async function POST(request: NextRequest) {
   const body = await request.json();
-  const userProfile = body.userProfile || body;
-  const forceRefresh = Boolean(body.refresh);
-  const monitoredAssets = body.monitoredAssets || [];
-  const confirmedSocialProfiles = body.confirmedSocialProfiles || [];
+  const { email, name, monitoredAssets = [], confirmedSocialProfiles = [] } = body;
 
-  if (!userProfile || !userProfile.email || !userProfile.name) {
-    throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
+  if (!email || !name) {
+    return new Response(JSON.stringify({ error: "A user profile with email and name is required." }), { status: 400 });
   }
 
-  // Check cache first
-  const cacheKey = buildDashboardCacheKey(userProfile.email, confirmedSocialProfiles);
-  const cachedResult = llmCache.get(cacheKey);
-  if (cachedResult && !forceRefresh) {
-    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
-  }
+  // Helper to enqueue data in SSE format
+  const enqueueData = (controller: ReadableStreamDefaultController, type: string, payload: any) => {
+    controller.enqueue(`data: ${JSON.stringify({ type, payload })}\n\n`);
+  };
 
-  // Fetch real data from security endpoints
-  const { breachData, socialData, inferredData, threatPersonas, monitoredAssets: refreshedAssets } = await aggregateUserData({
-    email: userProfile.email,
-    name: userProfile.name,
-    monitoredAssets
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        // 1. Fetch core data while streaming initial asset state
+        const initialAssets = monitoredAssets.map((asset: any) => ({ ...asset, status: 'scanning' }));
+        enqueueData(controller, 'assets', initialAssets);
+
+        const [breachData, socialData] = await Promise.all([
+          getCachedBreachData(email),
+          getCachedSocialData(name, email),
+        ]);
+
+        // 2. Concurrently scan assets and stream updates
+        const assetPromises = initialAssets.map(async (asset: MonitoredAsset) => {
+          const result = await scanSingleAsset(asset);
+          const updatedAsset = { ...asset, status: result.status, lastScan: new Date().toLocaleDateString(), isScoreImpactful: result.isScoreImpactful };
+          enqueueData(controller, 'asset-update', updatedAsset);
+          return updatedAsset;
+        });
+
+        const refreshedAssets = await Promise.all(assetPromises);
+
+        // 3. Generate remaining data that depends on refreshed assets
+        const threatPersonas = await generateThreatPersona({
+          email,
+          name,
+          breaches: breachData.breachDatabases || [],
+          socialPlatforms: socialData.platforms || [],
+          monitoredAssets: refreshedAssets
+        });
+
+        const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
+        const inferredData = inferenceEngine.compute();
+
+        // 4. Generate the final dashboard object
+        const dashboardData = await generateComprehensiveDashboard({
+          ...body,
+          breachData,
+          socialData,
+          inferredData,
+          threatPersonas,
+          monitoredAssets: refreshedAssets,
+        });
+
+        // 5. Stream the final data chunks
+        enqueueData(controller, 'scores', dashboardData.scores);
+        // Assets have been streamed individually, but we send the final list to ensure consistency
+        enqueueData(controller, 'assets', dashboardData.assets); 
+        enqueueData(controller, 'metrics', dashboardData.metrics);
+        enqueueData(controller, 'alerts', dashboardData.alerts);
+        enqueueData(controller, 'recommendations', dashboardData.recommendations);
+        enqueueData(controller, 'darkWebHits', dashboardData.darkWebHits);
+        enqueueData(controller, 'inferredAnalysis', dashboardData.inferredAnalysis);
+        enqueueData(controller, 'threatPersonas', dashboardData.threatPersonas);
+        enqueueData(controller, 'foundSocialProfiles', dashboardData.foundSocialProfiles);
+        enqueueData(controller, 'activities', dashboardData.activities);
+
+        // 6. Generate and stream AI insights
+        const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
+        const summary = getRandomTemplate(DASHBOARD_SUMMARY_TEMPLATES, {
+          score: dashboardData.overallSecurityScore.toString(),
+          riskLevel: dashboardData.riskLevel.toUpperCase(),
+          activeAlerts: dashboardData.alerts.filter(a => a.status === 'new').length.toString(),
+          criticalIssues: dashboardData.alerts.filter(a => a.severity === 'critical').length.toString()
+        });
+        const metricsList = dashboardData.metrics.slice(0, 4).map(m => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
+        const metricsSection = getRandomTemplate(DASHBOARD_METRICS_TEMPLATES, { metrics: metricsList });
+        const threatsList = dashboardData.threatIntelligence.emergingThreats.slice(0, 3).map(t => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
+        const threatsSection = getRandomTemplate(DASHBOARD_THREATS_TEMPLATES, { threats: threatsList });
+        const recsList = dashboardData.recommendations.slice(0, 3).map(r => `- ${r.title}`).join('\n');
+        const recsSection = getRandomTemplate(DASHBOARD_RECOMMENDATIONS_TEMPLATES, { recommendations: recsList });
+        const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
+        const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;
+
+        const confidence = computeInsightConfidence(dashboardData);
+        enqueueData(controller, 'aiInsights', { insights: aiInsights, confidence });
+
+        // 7. Signal completion
+        controller.enqueue(`event: complete\ndata: ${JSON.stringify({ message: "Stream complete" })}\n\n`);
+
+      } catch (error) {
+        console.error("Streaming error in comprehensive-dashboard:", error);
+        controller.enqueue(`event: error\ndata: ${JSON.stringify({ message: "An error occurred during data streaming." })}\n\n`);
+      } finally {
+        controller.close();
+      }
+    }
   });
 
-  const dashboardData = await generateComprehensiveDashboard({ 
-    ...userProfile, 
-    breachData, 
-    socialData, 
-    inferredData, 
-    threatPersonas, 
-    confirmedSocialProfiles, 
-    monitoredAssets: refreshedAssets // Use the validated/refreshed assets
-  });
-
-  // Generate AI insights using templates
-  const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
-  
-  const summary = getRandomTemplate(DASHBOARD_SUMMARY_TEMPLATES, {
-    score: dashboardData.overallSecurityScore.toString(),
-    riskLevel: dashboardData.riskLevel.toUpperCase(),
-    activeAlerts: dashboardData.alerts.filter(a => a.status === 'new').length.toString(),
-    criticalIssues: dashboardData.alerts.filter(a => a.severity === 'critical').length.toString()
-  });
-
-  const metricsList = dashboardData.metrics.slice(0, 4).map(m => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
-  const metricsSection = getRandomTemplate(DASHBOARD_METRICS_TEMPLATES, { metrics: metricsList });
-
-  const threatsList = dashboardData.threatIntelligence.emergingThreats.slice(0, 3).map(t => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
-  const threatsSection = getRandomTemplate(DASHBOARD_THREATS_TEMPLATES, { threats: threatsList });
-
-  const recsList = dashboardData.recommendations.slice(0, 3).map(r => `- ${r.title}`).join('\n');
-  const recsSection = getRandomTemplate(DASHBOARD_RECOMMENDATIONS_TEMPLATES, { recommendations: recsList });
-
-  const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
-
-  const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;
-
-  // Cache the response for future use
-  llmCache.set(cacheKey, {
-    aiInsights,
-    dashboardData,
-    summary: {
-      securityScore: dashboardData.overallSecurityScore,
-      riskLevel: dashboardData.riskLevel,
-      activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
-      criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
-      lastUpdated: new Date().toISOString(),
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
     },
-    timestamp: new Date().toISOString(),
-  }, { customTTL: 3600000 }) // 1 hour
-
-  return NextResponse.json({
-    message: aiInsights,
-    dashboard: dashboardData,
-    summary: {
-      securityScore: dashboardData.overallSecurityScore,
-      riskLevel: dashboardData.riskLevel,
-      activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
-      criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
-      lastUpdated: new Date().toISOString(),
-    },
-  })
-}, "comprehensive-dashboard")
+  });
+}
