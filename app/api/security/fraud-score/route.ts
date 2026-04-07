@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
 import { withErrorHandling } from "@/src/lib/security-utils"
 import { 
@@ -138,8 +139,8 @@ function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreak
 
   let rawScore = (exposureScore * 0.30) + (vulnerabilityScore * 0.35) + (targetScore * 0.20) + (behavioralScore * 0.15);
   let multiplier = 1.0;
-  const riskFactors = []
-  const protectiveFactors = []
+  const riskFactors: FraudScoreBreakdown["riskFactors"] = []
+  const protectiveFactors: FraudScoreBreakdown["protectiveFactors"] = []
 
   // Multiplier: The "Credential Cascade"
   if (factors.emailBreaches > 0 && factors.passwordReuse) {
@@ -321,7 +322,20 @@ function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreak
  * Generate advanced fraud risk analysis with AI insights
  */
 export const POST = withErrorHandling(async (request: NextRequest) => {
-  const { userProfile, additionalFactors } = await request.json()
+  const body = await request.json()
+  const { userProfile, additionalFactors } = body
+
+  // Create stable cache key based on inputs
+  const email = userProfile?.email || 'anonymous'
+  const cacheSecret = process.env.CACHE_SECRET || "fraud-score-cache"
+  const payloadString = JSON.stringify({ email, additionalFactors })
+  const digest = createHmac("sha256", cacheSecret).update(payloadString).digest("hex")
+  const cacheKey = `advanced-fraud-score:${digest}`
+
+  const cachedResult = llmCache.get(cacheKey)
+  if (cachedResult) {
+    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } })
+  }
 
   // Build comprehensive risk factors from user profile
   const riskFactors: FraudRiskFactors = {
@@ -389,7 +403,6 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
   const aiAnalysis = `${intro}\n\n${summary}\n\n${risks}\n\n${protective}\n\n${recs}\n\n${outro}`;
 
   // Cache the response for future use
-  const cacheKey = `advanced-fraud-score:${userProfile?.email || 'anonymous'}:${fraudScore.overallScore}`
   llmCache.set(cacheKey, {
     aiAnalysis,
     fraudScore,
