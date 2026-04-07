@@ -1,5 +1,6 @@
 /* src/lib/threat-persona-generator.ts */
 import { PERSONA_TEMPLATES, getRandomTemplate } from "./chatbot/chat-templates"
+import { MonitoredAsset } from "./data-aggregator"
 
 export interface ThreatPersona {
   attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
@@ -15,7 +16,7 @@ export interface ThreatPersona {
  * Analyzes raw data to find specific vulnerability signals.
  */
 class ThreatSignalAnalyzer {
-  constructor(private breaches: any[], private socialPlatforms: any[]) {}
+  constructor(private breaches: any[], private socialPlatforms: any[], private monitoredAssets: MonitoredAsset[]) {}
 
   getSignals() {
     const breachDetails = this.breaches.flatMap(b => b.details || []);
@@ -27,6 +28,11 @@ class ThreatSignalAnalyzer {
     });
 
     const socialProfiles = this.socialPlatforms.filter(p => p.profileFound);
+
+    // New signals from monitored assets
+    const breachedAssets = this.monitoredAssets.filter(a => a.status === 'breached');
+    const warningAssets = this.monitoredAssets.filter(a => a.status === 'warning');
+    const monitoredDomains = this.monitoredAssets.filter(a => a.type === 'domain');
     
     return {
       hasPasswordLeak: Array.from(exposedDataTypes).some(t => t.includes('password') || t.includes('pwd')),
@@ -35,10 +41,12 @@ class ThreatSignalAnalyzer {
       hasPhysicalAddress: Array.from(exposedDataTypes).some(t => t.includes('address') || t.includes('residence')),
       hasProfessionalExposure: socialProfiles.some(p => p.category === 'Professional' || p.name === 'LinkedIn'),
       hasLocationExposure: socialProfiles.some(p => p.exposureDetails?.locationData?.length > 0),
-      hasHighSocialVisibility: socialProfiles.length > 5,
+      hasHighSocialVisibility: socialProfiles.length > 5 || this.monitoredAssets.filter(a => a.type === 'social').length > 3,
       hasDatingExposure: socialProfiles.some(p => p.category === 'Dating'),
-      breachCount: this.breaches.reduce((acc, b) => acc + (b.exposures || 0), 0),
-      exposedDataTypes: Array.from(exposedDataTypes)
+      breachCount: this.breaches.reduce((acc, b) => acc + (b.exposures || 0), 0) + breachedAssets.length,
+      exposedDataTypes: Array.from(exposedDataTypes),
+      hasMonitoredDomain: monitoredDomains.length > 0,
+      hasWarningAsset: warningAssets.length > 0,
     };
   }
 }
@@ -50,11 +58,11 @@ class ThreatSignalAnalyzer {
 class VectorScoringEngine {
   calculateScores(signals: ReturnType<ThreatSignalAnalyzer['getSignals']>) {
     return {
-      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0),
-      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0),
-      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0),
+      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0),
+      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0) + (signals.hasMonitoredDomain ? 15 : 0),
+      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasMonitoredDomain ? 20 : 0),
       doxing: (signals.hasLocationExposure ? 50 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasDatingExposure ? 20 : 0),
-      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0)
+      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0)
     };
   }
 }
@@ -165,10 +173,11 @@ export async function generateThreatPersona(userData: {
   name: string
   breaches: any[]
   socialPlatforms: any[]
+  monitoredAssets: MonitoredAsset[]
 }): Promise<ThreatPersona[]> {
   try {
     // 1. Initialize the Signal Analyzer
-    const analyzer = new ThreatSignalAnalyzer(userData.breaches, userData.socialPlatforms);
+    const analyzer = new ThreatSignalAnalyzer(userData.breaches, userData.socialPlatforms, userData.monitoredAssets);
     const signals = analyzer.getSignals();
 
     // 2. Calculate Vector Scores

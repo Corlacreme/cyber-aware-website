@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
-import { errorManager, withErrorHandling } from "@/src/lib/security-utils"
-import { aggregateUserData, ThreatPersona } from "@/src/lib/data-aggregator"
+import { ThreatPersona, scanSingleAsset } from "@/src/lib/data-aggregator"
+import { performComprehensiveBreachCheck } from "@/app/api/security/comprehensive-breach-check/route"
+import { scanSocialPlatforms } from "@/app/api/security/social-platforms-scan/route"
+import { generateThreatPersona } from "@/src/lib/threat-persona-generator"
+import { DeepInferenceSystem } from "@/src/lib/deep-inference-system"
+import { computeInsightConfidence } from "@/src/lib/dashboard-utils"
+import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 import {
   getRandomTemplate,
   DASHBOARD_INTRO_TEMPLATES,
@@ -70,9 +75,11 @@ interface ComplianceStatus {
 interface MonitoredAsset {
   id: string
   name: string
-  type: "email" | "financial" | "social" | "personal"
-  status: "secure" | "warning" | "breached"
+  type: "email" | "domain" | "social"
+  platform?: string
+  status: "secure" | "warning" | "breached" | "scanning"
   lastScan: string
+  isEditable?: boolean
 }
 
 interface ActivityLog {
@@ -157,19 +164,46 @@ interface DashboardData {
     }
   }
   threatPersonas?: ThreatPersona[]
+  foundSocialProfiles?: SocialPlatform[]
 }
 
-function buildDashboardCacheKey(email: string) {
+function buildDashboardCacheKey(email: string, confirmedProfiles: any[]) {
   const cacheSecret = process.env.CACHE_SECRET || "dashboard-cache"
-  const digest = createHmac("sha256", cacheSecret).update(email).digest("hex")
+  const profileString = JSON.stringify(confirmedProfiles.map(p => p.url).sort());
+  const digest = createHmac("sha256", cacheSecret).update(email + profileString).digest("hex")
   return `comprehensive-dashboard:${digest}`
 }
 
 async function generateComprehensiveDashboard(userProfile: any): Promise<DashboardData> {
   const breachData = userProfile.breachData || { totalExposures: 0, dataTypesExposed: [], riskScore: 0, sensitiveDataExposed: false };
-  const socialData = userProfile.socialData || { profilesFound: 0, riskFactors: [], privacyGrade: "A", overallRiskScore: 0 };
+  const originalSocialData = userProfile.socialData || { profilesFound: 0, riskFactors: [], privacyGrade: "A", overallRiskScore: 0, platforms: [] };
   const inferredData = userProfile.inferredData;
+  const confirmedSocialProfiles = userProfile.confirmedSocialProfiles || [];
   const threatPersonas = userProfile.threatPersonas || [];
+  const clientMonitoredAssets = userProfile.monitoredAssets || [];
+
+  const hasConfirmedProfiles = confirmedSocialProfiles.length > 0;
+
+  // If user has confirmed profiles, the report should only reflect those.
+  // Otherwise, use all found profiles.
+  const socialDataForReport = hasConfirmedProfiles
+    ? (() => {
+        const confirmedPlatforms = originalSocialData.platforms.filter((p: SocialPlatform) => 
+            p.profileFound && confirmedSocialProfiles.some((cp: any) => cp.url === p.profileUrl)
+        );
+        const highRiskConfirmed = confirmedPlatforms.filter(
+            (p: SocialPlatform) => (p.riskLevel === "high" || p.riskLevel === "critical")
+        ).length;
+        const totalExposureConfirmed = confirmedPlatforms.reduce((sum: number, p: SocialPlatform) => sum + p.publicInfo.length, 0);
+
+        return {
+            ...originalSocialData,
+            platforms: confirmedPlatforms,
+            profilesFound: confirmedPlatforms.length,
+            overallRiskScore: Math.min(100, confirmedPlatforms.length * 5 + highRiskConfirmed * 15 + totalExposureConfirmed),
+        };
+    })()
+    : originalSocialData;
 
   const dashboard: DashboardData = {
     overallSecurityScore: 0,
@@ -212,8 +246,59 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
       attackSurfaceTopology: inferredData.attackSurfaceTopology,
       socioTechnicalGraph: inferredData.socioTechnicalGraph
     } : undefined,
-    threatPersonas: threatPersonas
+    threatPersonas: threatPersonas,
+    foundSocialProfiles: originalSocialData.platforms.filter((p: SocialPlatform) => p.profileFound),
   }
+
+  // 10. Assets & Activities (Build assets list first for scoring)
+  dashboard.assets = [
+    {
+      id: "asset-email",
+      name: userProfile.email,
+      type: "email",
+      status: breachData.totalExposures > 0 ? "breached" : "secure",
+      lastScan: new Date().toLocaleDateString(),
+      isEditable: false
+    }
+  ];
+
+  // Add confirmed social profiles to assets
+  confirmedSocialProfiles.forEach((profile: any, index: number) => {
+    const platformData = originalSocialData.platforms.find((p: SocialPlatform) => p.profileUrl === profile.url);
+    let status: MonitoredAsset["status"] = "secure";
+    if (platformData) {
+        if (platformData.riskLevel === 'high' || platformData.riskLevel === 'critical') {
+            status = 'warning';
+        }
+        if (breachData.breachDatabases.some((db: any) => db.found && db.name.toLowerCase().includes(platformData.name.toLowerCase()))) {
+            status = 'breached';
+        }
+    }
+    dashboard.assets.push({
+      id: `asset-social-${index}`,
+      name: profile.platform,
+      type: "social",
+      status: status,
+      lastScan: new Date().toLocaleDateString(),
+      isEditable: false
+    });
+  });
+
+  if (confirmedSocialProfiles.length === 0 && originalSocialData.profilesFound > 0) {
+    dashboard.assets.push({
+      id: "asset-social",
+      name: "Social Identity",
+      type: "social",
+      status: originalSocialData.profilesFound > 10 ? "warning" : "secure",
+      lastScan: new Date().toLocaleDateString(),
+      isEditable: false
+    });
+  }
+
+  // Append user-defined monitored assets that are not duplicates of system-generated ones
+  const systemAssetNames = new Set(dashboard.assets.map(a => a.name.toLowerCase()));
+  const userAssets = clientMonitoredAssets.filter((a: MonitoredAsset) => a.isEditable !== false && !systemAssetNames.has(a.name.toLowerCase()));
+  dashboard.assets.push(...userAssets);
 
   // 1. Advanced Score Calculation
   let baseScore = 100;
@@ -230,14 +315,34 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   if (exposedTypes.includes("ip address")) baseScore -= 2;
 
   // Social footprint impact
-  const socialImpact = Math.min(25, (socialData.profilesFound * 1.2) + (socialData.overallRiskScore / 10));
+  // If profiles are confirmed, unconfirmed profiles have no impact.
+  const confirmedImpact = socialDataForReport.profilesFound * 2.0;
+  const unconfirmedImpact = hasConfirmedProfiles ? 0 : originalSocialData.profilesFound * 0.5;
+
+  const socialImpact = Math.min(
+    25, 
+    confirmedImpact +
+    unconfirmedImpact +
+    (socialDataForReport.overallRiskScore / 10)
+  );
   baseScore -= socialImpact;
+
+  // Monitored asset impact
+  let assetImpact = 0;
+  dashboard.assets.forEach(asset => {
+      if (asset.status === 'breached') {
+          assetImpact += 5; // 5 points per breached asset
+      } else if (asset.status === 'warning') {
+          assetImpact += 2; // 2 points per warning asset
+      }
+  });
+  baseScore -= assetImpact;
 
   dashboard.overallSecurityScore = Math.max(0, Math.round(baseScore));
   dashboard.scores = {
-    overall: Math.round(dashboard.overallSecurityScore / 10),
-    email: Math.round(Math.max(0, 100 - (breachData.totalExposures * 5)) / 10),
-    social: Math.round(Math.max(0, 100 - (socialData.overallRiskScore)) / 10)
+    overall: dashboard.overallSecurityScore,
+    email: Math.max(0, 100 - (breachData.totalExposures * 5) - (breachData.sensitiveDataExposed ? 15 : 0)),
+    social: Math.max(0, 100 - socialDataForReport.overallRiskScore)
   };
 
   dashboard.riskLevel =
@@ -262,10 +367,12 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     },
     {
       name: "Digital Footprint",
-      value: socialData.profilesFound > 0 ? `${socialData.profilesFound} Profiles` : "Minimal",
-      trend: socialData.profilesFound > 10 ? "up" : "stable",
-      severity: socialData.profilesFound > 15 ? "high" : socialData.profilesFound > 5 ? "medium" : "low",
-      description: `Active profiles found across monitored social platforms. Privacy Grade: ${socialData.privacyGrade}.`,
+      value: socialDataForReport.profilesFound > 0 ? `${socialDataForReport.profilesFound} Profiles` : "Minimal",
+      trend: socialDataForReport.profilesFound > 10 ? "up" : "stable",
+      severity: socialDataForReport.profilesFound > 15 ? "high" : socialDataForReport.profilesFound > 5 ? "medium" : "low",
+      description: hasConfirmedProfiles
+        ? `${socialDataForReport.profilesFound} confirmed profiles found. Privacy Grade: ${socialDataForReport.privacyGrade}.`
+        : `${originalSocialData.profilesFound} potential profiles found. Privacy Grade: ${originalSocialData.privacyGrade}.`,
       lastUpdated: new Date().toISOString(),
     },
     {
@@ -365,20 +472,20 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   }
 
   // Social Alerts
-  if (socialData.profilesFound > 0) {
+  if (socialDataForReport.profilesFound > 0) {
     dashboard.alerts.push({
       id: `alert-social-${Date.now()}`,
       type: "social",
       severity:
-        socialData.profilesFound > 15
+        socialDataForReport.profilesFound > 15
           ? "high"
-          : socialData.profilesFound > 5
+          : socialDataForReport.profilesFound > 5
             ? "medium"
             : "low",
       title: "Social Media Exposure Analysis",
-      description: `Found ${socialData.profilesFound} social media profiles. High visibility increases risk of social engineering.`,
+      description: `Found ${socialDataForReport.profilesFound} social media profiles. High visibility increases risk of social engineering.`,
       timestamp: new Date(Date.now() - 3600000).toISOString(),
-      actionRequired: socialData.profilesFound > 10,
+      actionRequired: socialDataForReport.profilesFound > 10,
       status: "acknowledged",
       affectedAssets: ["Social Media Profiles", "Personal Information", "Location Data"],
       recommendations: ["Review privacy settings", "Limit personal information sharing", "Audit friend lists"],
@@ -427,7 +534,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     });
   }
 
-  if (socialData.profilesFound > 5) {
+  if (socialDataForReport.profilesFound > 5) {
     dynamicThreats.push({
       name: "Targeted Social Engineering",
       description: "Your broad social footprint makes it easier for attackers to craft convincing personalized phishing lures.",
@@ -443,7 +550,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
         name: "AI Voice Cloning Scams",
         description: "Criminals using AI to clone voices for family emergency scams",
         riskLevel: "high" as const,
-        affectsUser: socialData.profilesFound > 0,
+        affectsUser: socialDataForReport.profilesFound > 0,
         mitigation: ["Establish family code words", "Verify emergency calls", "Limit voice samples online"],
     });
   }
@@ -498,7 +605,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
         requirements: [
           {
             requirement: "Data Minimization",
-            status: socialData.profilesFound < 5 ? "compliant" : "partial",
+            status: socialDataForReport.profilesFound < 5 ? "compliant" : "partial",
             description: "Limit personal information sharing on social media",
           },
           {
@@ -556,11 +663,11 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     status: "pending"
   });
 
-  if (socialData.profilesFound > 5) {
+  if (socialDataForReport.profilesFound > 5) {
     dashboard.recommendations.push({
       id: "rec-3",
       title: "Reduce Social Footprint",
-      description: `You have ${socialData.profilesFound} public profiles. Consider setting some to private.`,
+      description: `You have ${socialDataForReport.profilesFound} public profiles. Consider setting some to private.`,
       impact: "medium",
       status: "pending"
     });
@@ -603,24 +710,6 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     "What are the immediate steps to fix my critical issues?",
     "Show me details about the recent data breaches."
   ]
-
-  // 10. Assets & Activities
-  dashboard.assets = [
-    {
-      id: "asset-email",
-      name: userProfile.email,
-      type: "email",
-      status: breachData.totalExposures > 0 ? "breached" : "secure",
-      lastScan: new Date().toLocaleDateString()
-    },
-    {
-      id: "asset-social",
-      name: "Social Identity",
-      type: "social",
-      status: socialData.profilesFound > 10 ? "warning" : "secure",
-      lastScan: new Date().toLocaleDateString()
-    }
-  ];
 
   dashboard.activities = [
     {
@@ -706,80 +795,143 @@ function generateAlertTrends(seed: string): { date: string; count: number; sever
   return trends
 }
 
+async function getCachedBreachData(email: string) {
+  const cacheSecret = process.env.CACHE_SECRET || "breach-cache"
+  const digest = createHmac("sha256", cacheSecret).update(email).digest("hex")
+  // Use a distinct key prefix for raw data to avoid conflicts with the response-object cache in the breach route
+  const key = `raw-breach-data:${digest}`
+  
+  const cached = llmCache.get<any>(key)
+  if (cached) return cached
+
+  const data = await performComprehensiveBreachCheck(email)
+  llmCache.set(key, data, { customTTL: 600000 }) // 10 minutes cache
+  return data
+}
+
+async function getCachedSocialData(name: string, email: string) {
+  // Use a distinct key prefix for raw data
+  const key = `raw-social-data:${email}`
+  
+  const cached = llmCache.get<any>(key)
+  if (cached) return cached
+
+  const data = await scanSocialPlatforms(name, email)
+  llmCache.set(key, data, { customTTL: 600000 }) // 10 minutes cache
+  return data
+}
+
 /**
  * POST /api/security/comprehensive-dashboard
  * Generate comprehensive security dashboard with AI insights
  */
-export const POST = withErrorHandling(async (request: NextRequest) => {
+export async function POST(request: NextRequest) {
   const body = await request.json();
-  const userProfile = body.userProfile || body;
-  const forceRefresh = Boolean(body.refresh);
+  const { email, name, monitoredAssets = [], confirmedSocialProfiles = [] } = body;
 
-  if (!userProfile || !userProfile.email || !userProfile.name) {
-    throw errorManager.createValidationError("userProfile", "A user profile with email and name is required.");
+  if (!email || !name) {
+    return new Response(JSON.stringify({ error: "A user profile with email and name is required." }), { status: 400 });
   }
 
-  // Check cache first
-  const cacheKey = buildDashboardCacheKey(userProfile.email);
-  const cachedResult = llmCache.get(cacheKey);
-  if (cachedResult && !forceRefresh) {
-    return NextResponse.json({ ...cachedResult, metadata: { cacheKey, cached: true } });
-  }
+  // Helper to enqueue data in SSE format
+  const enqueueData = (controller: ReadableStreamDefaultController, type: string, payload: any) => {
+    controller.enqueue(`data: ${JSON.stringify({ type, payload })}\n\n`);
+  };
 
-  // Fetch real data from security endpoints
-  const { breachData, socialData, inferredData, threatPersonas } = await aggregateUserData({
-    email: userProfile.email,
-    name: userProfile.name
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        // 1. Fetch core data while streaming initial asset state
+        const initialAssets = monitoredAssets.map((asset: any) => ({ ...asset, status: 'scanning' }));
+        enqueueData(controller, 'assets', initialAssets);
+
+        const [breachData, socialData] = await Promise.all([
+          getCachedBreachData(email),
+          getCachedSocialData(name, email),
+        ]);
+
+        // 2. Concurrently scan assets and stream updates
+        const assetPromises = initialAssets.map(async (asset: MonitoredAsset) => {
+          const result = await scanSingleAsset(asset);
+          const updatedAsset = { ...asset, status: result.status, lastScan: new Date().toLocaleDateString(), isScoreImpactful: result.isScoreImpactful };
+          enqueueData(controller, 'asset-update', updatedAsset);
+          return updatedAsset;
+        });
+
+        const refreshedAssets = await Promise.all(assetPromises);
+
+        // 3. Generate remaining data that depends on refreshed assets
+        const threatPersonas = await generateThreatPersona({
+          email,
+          name,
+          breaches: breachData.breachDatabases || [],
+          socialPlatforms: socialData.platforms || [],
+          monitoredAssets: refreshedAssets
+        });
+
+        const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
+        const inferredData = inferenceEngine.compute();
+
+        // 4. Generate the final dashboard object
+        const dashboardData = await generateComprehensiveDashboard({
+          ...body,
+          breachData,
+          socialData,
+          inferredData,
+          threatPersonas,
+          monitoredAssets: refreshedAssets,
+        });
+
+        // 5. Stream the final data chunks
+        enqueueData(controller, 'scores', dashboardData.scores);
+        // Assets have been streamed individually, but we send the final list to ensure consistency
+        enqueueData(controller, 'assets', dashboardData.assets); 
+        enqueueData(controller, 'metrics', dashboardData.metrics);
+        enqueueData(controller, 'alerts', dashboardData.alerts);
+        enqueueData(controller, 'recommendations', dashboardData.recommendations);
+        enqueueData(controller, 'darkWebHits', dashboardData.darkWebHits);
+        enqueueData(controller, 'inferredAnalysis', dashboardData.inferredAnalysis);
+        enqueueData(controller, 'threatPersonas', dashboardData.threatPersonas);
+        enqueueData(controller, 'foundSocialProfiles', dashboardData.foundSocialProfiles);
+        enqueueData(controller, 'activities', dashboardData.activities);
+
+        // 6. Generate and stream AI insights
+        const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
+        const summary = getRandomTemplate(DASHBOARD_SUMMARY_TEMPLATES, {
+          score: dashboardData.overallSecurityScore.toString(),
+          riskLevel: dashboardData.riskLevel.toUpperCase(),
+          activeAlerts: dashboardData.alerts.filter(a => a.status === 'new').length.toString(),
+          criticalIssues: dashboardData.alerts.filter(a => a.severity === 'critical').length.toString()
+        });
+        const metricsList = dashboardData.metrics.slice(0, 4).map(m => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
+        const metricsSection = getRandomTemplate(DASHBOARD_METRICS_TEMPLATES, { metrics: metricsList });
+        const threatsList = dashboardData.threatIntelligence.emergingThreats.slice(0, 3).map(t => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
+        const threatsSection = getRandomTemplate(DASHBOARD_THREATS_TEMPLATES, { threats: threatsList });
+        const recsList = dashboardData.recommendations.slice(0, 3).map(r => `- ${r.title}`).join('\n');
+        const recsSection = getRandomTemplate(DASHBOARD_RECOMMENDATIONS_TEMPLATES, { recommendations: recsList });
+        const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
+        const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;
+
+        const confidence = computeInsightConfidence(dashboardData);
+        enqueueData(controller, 'aiInsights', { insights: aiInsights, confidence });
+
+        // 7. Signal completion
+        controller.enqueue(`event: complete\ndata: ${JSON.stringify({ message: "Stream complete" })}\n\n`);
+
+      } catch (error) {
+        console.error("Streaming error in comprehensive-dashboard:", error);
+        controller.enqueue(`event: error\ndata: ${JSON.stringify({ message: "An error occurred during data streaming." })}\n\n`);
+      } finally {
+        controller.close();
+      }
+    }
   });
 
-  const dashboardData = await generateComprehensiveDashboard({ ...userProfile, breachData, socialData, inferredData, threatPersonas });
-
-  // Generate AI insights using templates
-  const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
-  
-  const summary = getRandomTemplate(DASHBOARD_SUMMARY_TEMPLATES, {
-    score: dashboardData.overallSecurityScore.toString(),
-    riskLevel: dashboardData.riskLevel.toUpperCase(),
-    activeAlerts: dashboardData.alerts.filter(a => a.status === 'new').length.toString(),
-    criticalIssues: dashboardData.alerts.filter(a => a.severity === 'critical').length.toString()
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    },
   });
-
-  const metricsList = dashboardData.metrics.slice(0, 4).map(m => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
-  const metricsSection = getRandomTemplate(DASHBOARD_METRICS_TEMPLATES, { metrics: metricsList });
-
-  const threatsList = dashboardData.threatIntelligence.emergingThreats.slice(0, 3).map(t => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
-  const threatsSection = getRandomTemplate(DASHBOARD_THREATS_TEMPLATES, { threats: threatsList });
-
-  const recsList = dashboardData.recommendations.slice(0, 3).map(r => `- ${r.title}`).join('\n');
-  const recsSection = getRandomTemplate(DASHBOARD_RECOMMENDATIONS_TEMPLATES, { recommendations: recsList });
-
-  const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
-
-  const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;
-
-  // Cache the response for future use
-  llmCache.set(cacheKey, {
-    aiInsights,
-    dashboardData,
-    summary: {
-      securityScore: dashboardData.overallSecurityScore,
-      riskLevel: dashboardData.riskLevel,
-      activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
-      criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
-      lastUpdated: new Date().toISOString(),
-    },
-    timestamp: new Date().toISOString()
-  }, { customTTL: 600000 }) // 10 minutes
-
-  return NextResponse.json({
-    message: aiInsights,
-    dashboard: dashboardData,
-    summary: {
-      securityScore: dashboardData.overallSecurityScore,
-      riskLevel: dashboardData.riskLevel,
-      activeAlerts: dashboardData.alerts.filter((a) => a.status === "new").length,
-      criticalIssues: dashboardData.alerts.filter((a) => a.severity === "critical").length,
-      lastUpdated: new Date().toISOString(),
-    },
-  })
-}, "comprehensive-dashboard")
+}
