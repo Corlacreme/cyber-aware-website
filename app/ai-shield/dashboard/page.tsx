@@ -32,8 +32,6 @@ import {
   Calculator,
   ListChecks,
   Key,
-  FileText,
-  BarChart,
   Zap,
   Target,
   Plus,
@@ -73,12 +71,7 @@ import type {
   Recommendation,
   DarkWebHit,
   InferredAnalysis,
-  ThreatPersona,
-  DashboardData,
-  PostureSummary,
-  OperationalStatus,
-  IdentityFootprint,
-  IntelligenceInsights
+  ThreatPersona
 } from "@/src/hooks/useDashboardLogic"
 import { socialPlatforms } from "@/src/lib/social-platforms-list"
 
@@ -1697,7 +1690,6 @@ function DashboardContent() {
     darkWebHits,
     inferredAnalysis,
     threatPersonas,
-  deductiveAnalysis,
     isLoading,
     loadError,
     isScanning,
