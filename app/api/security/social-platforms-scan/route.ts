@@ -195,14 +195,19 @@ async function scanSocialPlatforms(name: string, email: string): Promise<SocialF
       let checkUrl = "";
       let verificationConfidence = 0;
 
-      for (const username of usernamesToCheck) {
-        checkUrl = `https://${platform.checkPatterns[0]}${username}`
-        const verification = await verifyUserProfile(checkUrl, { name, email });
-        if (verification.isMatch) {
-          profileFound = true;
-          verificationConfidence = verification.confidence;
-          break;
-        }
+      const usernameCheckPromises = usernamesToCheck.map(async (username) => {
+        const url = `https://${platform.checkPatterns[0]}${username}`;
+        const verification = await verifyUserProfile(url, { name, email });
+        return { url, ...verification };
+      });
+
+      const checkResults = await Promise.all(usernameCheckPromises);
+      const successfulMatch = checkResults.find(r => r.isMatch);
+
+      if (successfulMatch) {
+        profileFound = true;
+        checkUrl = successfulMatch.url;
+        verificationConfidence = successfulMatch.confidence;
       }
 
       const privacyScore = profileFound ? Math.floor(Math.random() * 30) + 40 : 100

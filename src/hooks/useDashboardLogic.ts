@@ -1,98 +1,43 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { useUser, ConfirmedSocialProfile, MonitoredAsset } from "@/src/context/UserContext"
-import { computeInsightConfidence } from "@/src/lib/dashboard-utils"
-import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
+import { useUser, ConfirmedSocialProfile } from "@/src/context/UserContext"
+import { 
+  MonitoredAsset, 
+  SecurityMetric,
+  SecurityAlert, 
+  ActivityLog,
+  ScoreData, 
+  Recommendation,
+  DarkWebHit,
+  InferredAnalysis,
+  ThreatPersona,
+  SocialPlatform,
+  DashboardData,
+  PostureSummary,
+  OperationalStatus,
+  IdentityFootprint,
+  IntelligenceInsights
+} from "@/src/types/security"
 
-export type { MonitoredAsset }
-
-export interface SecurityMetric {
-  name: string
-  value: string
-  trend: "up" | "down" | "stable"
-  severity: "low" | "medium" | "high" | "critical"
-  description?: string
-  change?: string
+export type { 
+  MonitoredAsset, 
+  SecurityMetric,
+  SecurityAlert, 
+  ActivityLog,
+  ScoreData, 
+  Recommendation,
+  DarkWebHit,
+  InferredAnalysis,
+  ThreatPersona,
+  SocialPlatform,
+  DashboardData,
+  PostureSummary,
+  OperationalStatus,
+  IdentityFootprint,
+  IntelligenceInsights
 }
 
-export interface SecurityAlert {
-  id: string
-  type: string
-  title: string
-  description: string
-  severity: "low" | "medium" | "high" | "critical"
-  timestamp: Date
-  actionRequired: boolean
-  status?: "new" | "acknowledged" | "resolved"
-  affectedAssets?: string[]
-  recommendations?: string[]
-}
-
-export interface ActivityLog {
-  id: string
-  action: string
-  timestamp: Date
-  status: "completed" | "failed" | "in-progress"
-}
-
-export interface ScoreData {
-  overall: number
-  email: number
-  social: number
-}
-
-export interface Recommendation {
-  id: string
-  title: string
-  description: string
-  impact: "high" | "medium" | "low"
-  status: "pending" | "completed" | "ignored"
-}
-
-export interface DarkWebHit {
-  id: string
-  source: string
-  dataType: string
-  date: string
-  severity: "critical" | "high" | "medium"
-}
-
-export interface InferredAnalysis {
-  identityCompleteness: number
-  riskAppetite: number
-  privacyConsciousness: number
-  technicalSophistication: string
-  forecastedVectors: {
-    vector: string
-    probability: number
-    severity: string
-    reasoning: string
-  }[]
-  temporalDynamics: {
-    breachVelocity: number
-    exposureWindowYears: number
-    dormancyStatus: "Active" | "Dormant" | "Sporadic"
-  }
-  attackSurfaceTopology: {
-    attackSurfaceScore: number
-    criticalPathways: string[]
-    vectorDiversity: number
-  }
-  socioTechnicalGraph: {
-    influencePotential: number
-    targetValue: "Low" | "Medium" | "High" | "Critical"
-    socialGraphDensity: number
-  }
-}
-
-export interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
-  likelihood: "low" | "medium" | "high" | "critical"
-  attackVector: string
-  exploitableData: string[]
-  attackScenario: string
-  preventionSteps: string[]
-}
+import { useSSE } from "./useSSE"
 
 export interface DeltaSummary {
   scoreDelta: number
@@ -129,7 +74,7 @@ const parseInsightBlocks = (text: string) => {
 
 export const useDashboardLogic = () => {
   const router = useRouter()
-  const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets } = useUser()
+  const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets, dashboardCache, setDashboardCache } = useUser()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false)
   const [pendingScanCredentials, setPendingScanCredentials] = useState<{email: string, name: string} | null>(null)
@@ -137,27 +82,46 @@ export const useDashboardLogic = () => {
   const [assetIdToDelete, setAssetIdToDelete] = useState<string | null>(null)
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false)
   const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null)
-  const [metrics, setMetrics] = useState<SecurityMetric[]>([])
+  
+  // Consolidating individual states into domain-specific objects
+  const [posture, setPosture] = useState<PostureSummary>(() => ({
+    overallSecurityScore: dashboardCache?.scores?.overall || 0,
+    riskLevel: (dashboardCache?.scores?.riskLevel as any) || "low",
+    scores: dashboardCache?.scores || { overall: 0, email: 0, social: 0 },
+    metrics: dashboardCache?.metrics || []
+  }))
+
+  const [operations, setOperations] = useState<OperationalStatus>(() => ({
+    alerts: dashboardCache?.alerts || [],
+    recommendations: dashboardCache?.recommendations || [],
+    activities: dashboardCache?.activities || []
+  }))
+
+  const [identity, setIdentity] = useState<Omit<IdentityFootprint, 'assets'>>(() => ({
+    foundSocialProfiles: dashboardCache?.foundSocialProfiles || [],
+    darkWebHits: dashboardCache?.darkWebHits || []
+  }))
+
+  const [intelligence, setIntelligence] = useState<IntelligenceInsights>(() => ({
+    inferredAnalysis: dashboardCache?.inferredAnalysis,
+    threatPersonas: dashboardCache?.threatPersonas || [],
+    aiInsights: dashboardCache?.aiInsights ? { insights: dashboardCache.aiInsights, confidence: dashboardCache.aiConfidence as any } : undefined,
+    deductiveAnalysis: undefined
+  }))
+
   const [isDataStale, setIsDataStale] = useState(false)
-  const [foundSocialProfiles, setFoundSocialProfiles] = useState<SocialPlatform[]>([])
   const [reviewedProfiles, setReviewedProfiles] = useState<string[]>([])
-  const [alerts, setAlerts] = useState<SecurityAlert[]>([])
-  const [activities, setActivities] = useState<ActivityLog[]>([])
-  const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0 })
-  const [recommendations, setRecommendations] = useState<Recommendation[]>([])
-  const [aiInsights, setAiInsights] = useState<string | null>(null)
-  const [aiConfidence, setAiConfidence] = useState<{ score: number; label: string } | null>(null)
-  const [darkWebHits, setDarkWebHits] = useState<DarkWebHit[]>([])
-  const [inferredAnalysis, setInferredAnalysis] = useState<InferredAnalysis | null>(null)
-  const [threatPersonas, setThreatPersonas] = useState<ThreatPersona[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isScanning, setIsScanning] = useState(false)
-  const [isStreaming, setIsStreaming] = useState(false)
+  
+  const { connect, isStreaming, error: streamingError } = useSSE<DashboardData>()
+  
   const [scanStartedAt, setScanStartedAt] = useState<string | null>(null)
   const [deltaSummary, setDeltaSummary] = useState<DeltaSummary | null>(null)
   const [lastScanDuration, setLastScanDuration] = useState<number | null>(null)
   const [isNewScanRequested, setIsNewScanRequested] = useState(false)
+  const [needsDashboardRefresh, setNeedsDashboardRefresh] = useState(false)
   const lastSnapshotRef = useRef<{
     scores: ScoreData
     alerts: number
@@ -165,7 +129,7 @@ export const useDashboardLogic = () => {
     darkWeb: number
   } | null>(null)
 
-  const insightBlocks = aiInsights ? parseInsightBlocks(aiInsights) : []
+  const insightBlocks = intelligence.aiInsights?.insights ? parseInsightBlocks(intelligence.aiInsights.insights) : []
   const visibleInsightBlocks =
     insightBlocks.length > 0 && !insightBlocks[insightBlocks.length - 1].heading
       ? insightBlocks.slice(0, -1)
@@ -174,83 +138,70 @@ export const useDashboardLogic = () => {
   const fetchDashboardData = useCallback(async (options: { forceRefresh?: boolean } = {}) => {
     if (!userEmail || !userName) return;
 
-    try {
-      setIsLoading(true)
-      setIsStreaming(true)
-      setLoadError(null)
+    const cacheAccumulator: any = { ...dashboardCache };
+    setIsLoading(true);
 
-      const response = await fetch("/api/security/comprehensive-dashboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
-        body: JSON.stringify({ email: userEmail, name: userName, refresh: options.forceRefresh, confirmedSocialProfiles, monitoredAssets }),
-      })
-
-      if (!response.ok) {
-        throw new Error(`Streaming connection failed with status: ${response.status}`);
-      }
-
-      // Connection established, stop full-screen loading to allow streaming updates to be visible
-      setIsLoading(false)
-
-      const reader = response.body?.getReader();
-      if (!reader) {
-        throw new Error("Failed to get stream reader.");
-      }
-
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop() || ''; // Keep the last, possibly incomplete, part
-
-        for (const part of parts) {
-          if (part.startsWith('data: ')) {
-            const jsonString = part.substring(6);
-            const { type, payload } = JSON.parse(jsonString);
-            
-            switch (type) {
-              case 'scores': setScores(payload); break;
-              case 'assets': setMonitoredAssets(payload); break; // Sets the initial list with 'scanning' status
-              case 'asset-update':
-                setMonitoredAssets(prev =>
-                  prev.map(a => a.id === payload.id ? payload : a)
-                );
-                break;
-              case 'metrics': setMetrics(payload); break;
-              case 'alerts': setAlerts((payload || []).map((alert: any) => ({ ...alert, timestamp: new Date(alert.timestamp) }))); break;
-              case 'recommendations': setRecommendations(payload); break;
-              case 'darkWebHits': setDarkWebHits(payload); break;
-              case 'inferredAnalysis': setInferredAnalysis(payload); break;
-              case 'threatPersonas': setThreatPersonas(payload); break;
-              case 'foundSocialProfiles': setFoundSocialProfiles(payload); break;
-              case 'activities': setActivities((payload || []).map((activity: any) => ({ ...activity, timestamp: new Date(activity.timestamp) }))); break;
-              case 'aiInsights':
-                setAiInsights(payload.insights);
-                setAiConfidence(payload.confidence);
-                break;
-            }
-          } else if (part.startsWith('event: error')) {
-            const jsonString = part.split('data: ')[1];
-            const errorPayload = JSON.parse(jsonString);
-            throw new Error(errorPayload.message || "Unknown streaming error");
+    await connect(
+      "/api/security/comprehensive-dashboard",
+      { email: userEmail, name: userName, refresh: options.forceRefresh, confirmedSocialProfiles, monitoredAssets },
+      {
+        scores: (payload) => {
+          setPosture(prev => ({ ...prev, scores: payload, overallSecurityScore: payload.overall, riskLevel: payload.riskLevel || 'low' }));
+          cacheAccumulator.scores = payload;
+        },
+        assets: (payload) => setMonitoredAssets(payload),
+        'asset-update': (payload) => setMonitoredAssets(prev => prev.map(a => a.id === payload.id ? payload : a)),
+        metrics: (payload) => {
+          setPosture(prev => ({ ...prev, metrics: payload }));
+          cacheAccumulator.metrics = payload;
+        },
+        alerts: (payload) => {
+          const processed = payload.map(a => ({ ...a, timestamp: new Date(a.timestamp) }));
+          setOperations(prev => ({ ...prev, alerts: processed }));
+          cacheAccumulator.alerts = processed;
+        },
+        recommendations: (payload) => {
+          setOperations(prev => ({ ...prev, recommendations: payload }));
+          cacheAccumulator.recommendations = payload;
+        },
+        darkWebHits: (payload) => {
+          setIdentity(prev => ({ ...prev, darkWebHits: payload }));
+          cacheAccumulator.darkWebHits = payload;
+        },
+        inferredAnalysis: (payload) => {
+          setIntelligence(prev => ({ ...prev, inferredAnalysis: payload }));
+          cacheAccumulator.inferredAnalysis = payload;
+        },
+        threatPersonas: (payload) => {
+          setIntelligence(prev => ({ ...prev, threatPersonas: payload }));
+          cacheAccumulator.threatPersonas = payload;
+        },
+        aiInsights: (payload) => {
+          setIntelligence(prev => ({ ...prev, aiInsights: payload }));
+          if (payload) {
+            cacheAccumulator.aiInsights = payload.insights;
+            cacheAccumulator.aiConfidence = payload.confidence;
           }
+        },
+        activities: (payload) => {
+          const processed = payload.map(a => ({ ...a, timestamp: new Date(a.timestamp) }));
+          setOperations(prev => ({ ...prev, activities: processed }));
+          cacheAccumulator.activities = processed;
+        },
+        deductiveAnalysis: (payload) => setIntelligence(prev => ({ ...prev, deductiveAnalysis: payload })),
+        onComplete: () => {
+          cacheAccumulator.lastUpdated = Date.now();
+          setDashboardCache(cacheAccumulator);
+          setIsLoading(false);
+          setIsDataStale(false);
+        },
+        onError: (msg) => {
+          setLoadError(msg);
+          setIsLoading(false);
         }
       }
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error)
-      setLoadError(error instanceof Error ? error.message : "An unknown error occurred during streaming.")
-    } finally {
-      setIsLoading(false)
-      setIsStreaming(false)
-      setIsDataStale(false)
-    }
-  }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets, setMonitoredAssets])
+    );
+  }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets, setMonitoredAssets, dashboardCache, setDashboardCache])
 
   // Create a ref to hold the latest fetchDashboardData function.
   // This is a common pattern to avoid including a function in a useEffect
@@ -261,12 +212,11 @@ export const useDashboardLogic = () => {
   });
 
   useEffect(() => {
-    if (!userEmail || !userName) {
+    if (!userEmail || !userName) { // Clear only if logged out
       setIsModalOpen(true)
       setIsLoading(false)
       setLoadError(null)
-      setAiInsights(null)
-      setAiConfidence(null)
+      setIntelligence(prev => ({ ...prev, aiInsights: undefined }))
       setDeltaSummary(null)
       lastSnapshotRef.current = null
     } else {
@@ -290,23 +240,34 @@ export const useDashboardLogic = () => {
         }
         runFreshScan()
       } else {
-        fetchDashboardDataRef.current()
+        // Only fetch if we don't have cached data, or if manually requested (handled above)
+        if (!dashboardCache) {
+          fetchDashboardDataRef.current()
+        }
       }
     }
   }, [userEmail, userName, isNewScanRequested]);
 
+  useEffect(() => {
+    if (needsDashboardRefresh) {
+      setNeedsDashboardRefresh(false); // Reset trigger
+      fetchDashboardDataRef.current();
+    }
+  }, [needsDashboardRefresh]);
+
   const handleDismissAlert = (id: string) => {
-    setAlerts(prev => prev.filter(alert => alert.id !== id))
+    setOperations(prev => ({ ...prev, alerts: prev.alerts.filter(alert => alert.id !== id) }))
   }
 
   const handleResolveAlert = (id: string) => {
-    setAlerts(prev =>
-      prev.map(alert =>
+    setOperations(prev => ({
+      ...prev,
+      alerts: prev.alerts.map(alert =>
         alert.id === id
           ? { ...alert, status: "resolved", actionRequired: false }
           : alert
       )
-    )
+    }))
   }
 
   const handleViewAlert = (alert: SecurityAlert) => {
@@ -315,9 +276,9 @@ export const useDashboardLogic = () => {
   }
 
   const handleRecommendationAction = (id: string, action: 'complete' | 'ignore') => {
-    setRecommendations(prev => prev.map(rec => 
+    setOperations(prev => ({ ...prev, recommendations: prev.recommendations.map(rec => 
         rec.id === id ? { ...rec, status: action === 'complete' ? 'completed' : 'ignored' } : rec
-    ))
+    ) }))
   }
 
   const handleScan = () => {
@@ -393,6 +354,9 @@ export const useDashboardLogic = () => {
         ? { ...a, status: finalStatus, lastScan: new Date().toLocaleDateString(), isScoreImpactful } 
         : a
       ));
+
+      // Trigger a full dashboard refresh to update scores and other metrics
+      setNeedsDashboardRefresh(true);
     } catch (error) {
       console.error("Failed to call asset scan API:", error);
       setMonitoredAssets(prev => prev.map(a => 
@@ -448,21 +412,22 @@ export const useDashboardLogic = () => {
     setIsAlertModalOpen,
     selectedAlert,
     isDataStale,
-    foundSocialProfiles,
+    foundSocialProfiles: identity.foundSocialProfiles,
     confirmedSocialProfiles,
     reviewedProfiles,
     setSelectedAlert,
-    metrics,
-    alerts,
+    metrics: posture.metrics,
+    alerts: operations.alerts,
     assets: monitoredAssets,
-    activities,
-    scores,
-    recommendations,
-    aiInsights,
-    aiConfidence,
-    darkWebHits,
-    inferredAnalysis,
-    threatPersonas,
+    activities: operations.activities,
+    scores: posture.scores,
+    recommendations: operations.recommendations,
+    aiInsights: intelligence.aiInsights?.insights || null,
+    aiConfidence: intelligence.aiInsights?.confidence || null,
+    darkWebHits: identity.darkWebHits,
+    inferredAnalysis: intelligence.inferredAnalysis,
+    threatPersonas: intelligence.threatPersonas,
+    deductiveAnalysis: intelligence.deductiveAnalysis,
     isLoading,
     loadError,
     isScanning,

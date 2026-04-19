@@ -1,64 +1,43 @@
 import { NextResponse } from 'next/server';
-import { RSSParserService } from '@/src/lib/services/rss-parser';
+import { CalendarService } from '@/src/lib/services/calendar-service';
 
 // Revalidate the events feed every hour (3600 seconds) to prevent frequent external API calls
 export const revalidate = 3600;
 
 export async function GET() {
-  const RSS_URL = process.env.GOOGLE_CALENDAR_RSS_URL;
+  const ICS_URL = process.env.GOOGLE_CALENDAR_ICS_URL;
 
-  if (!RSS_URL) {
+  if (!ICS_URL) {
     // Return empty array if not configured to avoid breaking the UI
     return NextResponse.json([]);
   }
 
   try {
-    const parser = new RSSParserService();
-    const feed = await parser.parseFeed(RSS_URL);
+    const calendar = new CalendarService();
+    const feed = await calendar.fetchCalendar(ICS_URL);
 
     const events = feed.items.map((item) => {
-      const description = item.description || '';
+      // Extract data from the temporary category storage in service
+      const location = item.categories?.find(c => c.startsWith('location:'))?.replace('location:', '') || 'Online';
+      const endDateStr = item.categories?.find(c => c.startsWith('end:'))?.replace('end:', '');
       
-      // Default values
-      let date = item.pubDate || new Date().toISOString();
-      let time = 'TBD';
-      let location = 'Online';
+      // Format the time string for the frontend UI
+      const startDate = new Date(item.pubDate);
+      let timeDisplay = startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       
-      // Parse Google Calendar RSS description
-      // Format usually: "When: [Date/Time]<br>Where: [Location]<br>..."
-      const whenMatch = description.match(/When: (.*?)(?:<br|\n)/i);
-      if (whenMatch) {
-        const whenStr = whenMatch[1].trim();
-        // Use the string before " to " as the date for sorting
-        const parts = whenStr.split(' to ');
-        if (parts.length > 0) {
-            date = parts[0];
+      if (endDateStr && endDateStr !== '') {
+        const endDate = new Date(endDateStr);
+        if (!isNaN(endDate.getTime())) {
+          timeDisplay += ` - ${endDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
         }
-        time = whenStr;
       }
-
-      const whereMatch = description.match(/Where: (.*?)(?:<br|\n)/i);
-      if (whereMatch) {
-        location = whereMatch[1].trim();
-      }
-
-      // Clean description
-      let cleanDesc = description
-        .replace(/When:.*?(?:<br\s*\/?>|\n)/gi, '')
-        .replace(/Where:.*?(?:<br\s*\/?>|\n)/gi, '')
-        .replace(/Event Status:.*?(?:<br\s*\/?>|\n)/gi, '')
-        .replace(/<br\s*\/?>/gi, '\n')
-        .trim();
-        
-      if (!cleanDesc) cleanDesc = item.title;
 
       return {
         title: item.title,
-        description: cleanDesc,
-        date: date,
-        time: time,
+        description: item.description || item.title,
+        date: item.pubDate, // Frontend expects 'date'
+        time: timeDisplay,  // Frontend expects 'time'
         location: location,
-        favorite: false,
         rating: 0
       };
     });

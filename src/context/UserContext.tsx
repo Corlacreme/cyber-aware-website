@@ -1,21 +1,26 @@
 "use client";
 
 import { createContext, useState, useContext, ReactNode, useEffect, Dispatch, SetStateAction } from 'react';
+import { MonitoredAsset, ScoreData } from '@/src/types/security';
 
 export interface ConfirmedSocialProfile {
   platform: string;
   url: string;
 }
 
-export interface MonitoredAsset {
-  id: string;
-  name: string;
-  type: "email" | "domain" | "social";
-  platform?: string;
-  status: "secure" | "warning" | "breached" | "scanning";
-  lastScan: string;
-  isEditable?: boolean;
-  isScoreImpactful?: boolean;
+export interface DashboardCache {
+  metrics: any[];
+  alerts: any[];
+  scores: ScoreData;
+  recommendations: any[];
+  darkWebHits: any[];
+  inferredAnalysis: any;
+  threatPersonas: any[];
+  foundSocialProfiles: any[];
+  activities: any[];
+  aiInsights: string | null;
+  aiConfidence: { score: number; label: string } | null;
+  lastUpdated: number;
 }
 
 interface UserContextType {
@@ -27,6 +32,8 @@ interface UserContextType {
   setConfirmedSocialProfiles: Dispatch<SetStateAction<ConfirmedSocialProfile[]>>;
   monitoredAssets: MonitoredAsset[];
   setMonitoredAssets: Dispatch<SetStateAction<MonitoredAsset[]>>;
+  dashboardCache: DashboardCache | null;
+  setDashboardCache: Dispatch<SetStateAction<DashboardCache | null>>;
   // Add fields required by MockResponseGenerator
   preferences: {
     learningLevel: 'beginner' | 'intermediate' | 'advanced';
@@ -46,6 +53,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [userName, setUserName] = useState('');
   const [confirmedSocialProfiles, setConfirmedSocialProfiles] = useState<ConfirmedSocialProfile[]>([]);
   const [monitoredAssets, setMonitoredAssets] = useState<MonitoredAsset[]>([]);
+  const [dashboardCache, setDashboardCache] = useState<DashboardCache | null>(null);
   // Initialize with default values
   const [preferences] = useState({
     learningLevel: 'beginner' as const,
@@ -63,10 +71,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
     const storedName = sessionStorage.getItem('userName');
     const storedProfiles = sessionStorage.getItem('confirmedSocialProfiles');
     const storedAssets = sessionStorage.getItem('monitoredAssets');
+    const storedCache = sessionStorage.getItem('dashboardCache');
     if (storedEmail) setUserEmail(storedEmail);
     if (storedName) setUserName(storedName);
     if (storedProfiles) setConfirmedSocialProfiles(JSON.parse(storedProfiles));
     if (storedAssets) setMonitoredAssets(JSON.parse(storedAssets));
+    if (storedCache) setDashboardCache(JSON.parse(storedCache));
   }, []);
 
   useEffect(() => {
@@ -74,10 +84,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (userName) sessionStorage.setItem('userName', userName);
     sessionStorage.setItem('confirmedSocialProfiles', JSON.stringify(confirmedSocialProfiles));
     sessionStorage.setItem('monitoredAssets', JSON.stringify(monitoredAssets));
-  }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets]);
+    if (dashboardCache) sessionStorage.setItem('dashboardCache', JSON.stringify(dashboardCache));
+  }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets, dashboardCache]);
 
   return (
-    <UserContext.Provider value={{ userEmail, setUserEmail, userName, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets, preferences, interactionHistory }}>
+    <UserContext.Provider value={{ userEmail, setUserEmail, userName, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets, dashboardCache, setDashboardCache, preferences, interactionHistory }}>
       {children}
     </UserContext.Provider>
   );

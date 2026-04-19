@@ -597,7 +597,7 @@ export default function EventsPage() {
                             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6">
                                 <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">{selectedEvent.title}</h2>
                                 <div className="flex flex-wrap gap-4 text-white/90 text-sm">
-                                    <span className="flex items-center"><CalendarIcon className="w-4 h-4 mr-2" /> {selectedEvent.date}</span>
+                                    <span className="flex items-center"><CalendarIcon className="w-4 h-4 mr-2" /> {new Date(selectedEvent.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
                                     <span className="flex items-center"><Clock className="w-4 h-4 mr-2" /> {selectedEvent.time}</span>
                                 </div>
                             </div>

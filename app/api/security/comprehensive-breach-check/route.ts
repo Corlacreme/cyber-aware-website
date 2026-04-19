@@ -21,6 +21,7 @@ export interface ComprehensiveBreachResult {
     exposures: number
     details: any[]
   }[]
+  riskLevel: "low" | "medium" | "high" | "critical"
   riskScore: number
   dataTypesExposed: string[]
   oldestBreach: string | null
@@ -430,6 +431,7 @@ export async function performComprehensiveBreachCheck(email: string): Promise<Co
     email,
     totalExposures: 0,
     breachDatabases: [],
+    riskLevel: "low",
     riskScore: 0,
     dataTypesExposed: [],
     oldestBreach: null,
@@ -442,75 +444,69 @@ export async function performComprehensiveBreachCheck(email: string): Promise<Co
   const uniqueBreaches = new Set<string>()
   const breachDates: Date[] = []
 
-  // Check each database
-  for (const database of breachDatabases) {
-    try {
-      console.log(`🔍 Checking ${database.name} for ${email}...`)
-      const findings = await database.checkFunction(email)
-      console.log(`📊 ${database.name} returned ${findings.length} findings`)
-      
-      const exposureCount = findings.length
+  // Check all databases in parallel
+  await Promise.all(
+    breachDatabases.map(async (database) => {
+      try {
+        console.log(`🔍 Checking ${database.name} for ${email}...`)
+        const findings = await database.checkFunction(email)
+        console.log(`📊 ${database.name} returned ${findings.length} findings`)
+        
+        const exposureCount = findings.length
 
-      results.breachDatabases.push({
-        name: database.name,
-        found: exposureCount > 0,
-        exposures: exposureCount,
-        details: findings.slice(0, 3), // Limit details for performance
-      })
+        results.breachDatabases.push({
+          name: database.name,
+          found: exposureCount > 0,
+          exposures: exposureCount,
+          details: findings.slice(0, 3), // Limit details for performance
+        })
 
-      results.totalExposures += exposureCount
+        results.totalExposures += exposureCount
 
-      // Extract data types and dates
-      findings.forEach((finding: any) => {
-        // Track unique breaches to avoid duplicates in total count
-        const breachName = finding.Name || finding.name
-        if (breachName) {
-          uniqueBreaches.add(breachName.toLowerCase().trim())
-        }
+        // Extract data types and dates
+        findings.forEach((finding: any) => {
+          const breachName = finding.Name || finding.name
+          if (breachName) {
+            uniqueBreaches.add(breachName.toLowerCase().trim())
+          }
 
-        const processTypes = (types: string[]) => {
-          types.forEach((type) => {
-            type.split(/[;,]/).forEach((t) => {
-              const normalized = normalizeDataType(t)
-              if (normalized) allDataTypes.add(normalized)
+          const processTypes = (types: string[]) => {
+            types.forEach((type) => {
+              type.split(/[;,]/).forEach((t) => {
+                const normalized = normalizeDataType(t)
+                if (normalized) allDataTypes.add(normalized)
+              })
             })
-          })
-        }
+          }
 
-        if (finding.DataClasses && Array.isArray(finding.DataClasses)) processTypes(finding.DataClasses)
-        if (finding.fields && Array.isArray(finding.fields)) processTypes(finding.fields)
-        if (finding.types && Array.isArray(finding.types)) processTypes(finding.types)
+          if (finding.DataClasses && Array.isArray(finding.DataClasses)) processTypes(finding.DataClasses)
+          if (finding.fields && Array.isArray(finding.fields)) processTypes(finding.fields)
+          if (finding.types && Array.isArray(finding.types)) processTypes(finding.types)
 
-        // Extract dates
-        const dateStr = finding.BreachDate || finding.date || finding.date_discovered
-        if (dateStr) {
-          breachDates.push(new Date(dateStr))
-        }
+          const dateStr = finding.BreachDate || finding.date || finding.date_discovered
+          if (dateStr) {
+            breachDates.push(new Date(dateStr))
+          }
 
-        // Check for sensitive data
-        if (
-          finding.IsSensitive ||
-          finding.DataClasses?.some((dc: string) => dc.toLowerCase().includes("credit card")) ||
-          finding.fields?.some((f: string) => f.toLowerCase().includes("ssn"))
-        ) {
-          results.sensitiveDataExposed = true
-        }
-      })
-    } catch (error) {
-      console.error(`❌ Error checking ${database.name}:`, error)
-      console.error(`❌ Error details:`, {
-        name: error instanceof Error ? error.name : 'Unknown',
-        message: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined
-      })
-      results.breachDatabases.push({
-        name: database.name,
-        found: false,
-        exposures: 0,
-        details: [],
-      })
-    }
-  }
+          if (
+            finding.IsSensitive ||
+            finding.DataClasses?.some((dc: string) => dc.toLowerCase().includes("credit card")) ||
+            finding.fields?.some((f: string) => f.toLowerCase().includes("ssn"))
+          ) {
+            results.sensitiveDataExposed = true
+          }
+        })
+      } catch (error) {
+        console.error(`❌ Error checking ${database.name}:`, error)
+        results.breachDatabases.push({
+          name: database.name,
+          found: false,
+          exposures: 0,
+          details: [],
+        })
+      }
+    })
+  )
 
   results.totalExposures = uniqueBreaches.size
   results.dataTypesExposed = Array.from(allDataTypes)
@@ -541,6 +537,15 @@ export async function performComprehensiveBreachCheck(email: string): Promise<Co
     100,
     timeWeightedScore + (results.sensitiveDataExposed ? 20 : 0) + results.dataTypesExposed.length * 2,
   )
+
+  results.riskLevel = 
+    results.riskScore > 75
+      ? "critical"
+      : results.riskScore > 50
+        ? "high"
+        : results.riskScore > 25
+          ? "medium"
+          : "low";
 
   // Generate recommendations
   results.recommendations = MockResponseGenerator.generateBreachRecommendations(results)

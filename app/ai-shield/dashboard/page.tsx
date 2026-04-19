@@ -11,7 +11,6 @@ import {
   Shield,
   AlertTriangle,
   CheckCircle,
-  Clock,
   Eye,
   Mail,
   Globe,
@@ -33,6 +32,8 @@ import {
   Calculator,
   ListChecks,
   Key,
+  FileText,
+  BarChart,
   Zap,
   Target,
   Plus,
@@ -72,7 +73,12 @@ import type {
   Recommendation,
   DarkWebHit,
   InferredAnalysis,
-  ThreatPersona
+  ThreatPersona,
+  DashboardData,
+  PostureSummary,
+  OperationalStatus,
+  IdentityFootprint,
+  IntelligenceInsights
 } from "@/src/hooks/useDashboardLogic"
 import { socialPlatforms } from "@/src/lib/social-platforms-list"
 
@@ -1411,6 +1417,98 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
                 </div>
             </CardContent>
         </Card>
+
+        <Card className="bg-white border-purple-100 shadow-sm lg:col-span-2">
+            <CardHeader>
+                <CardTitle className="text-gray-900 flex items-center">
+                    <ActivityIcon className="h-5 w-5 mr-2 text-blue-400" />
+                    Attack Surface & Temporal Dynamics
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase tracking-wider flex items-center">
+                            Attack Surface Topology
+                            <ExplanationTooltip text="Maps the specific pathways and vulnerabilities that attackers can exploit to compromise your identity. A higher complexity indicates more ways to attack you." />
+                        </h4>
+                        <div className="space-y-4">
+                             <div>
+                                <div className="flex justify-between mb-1">
+                                    <div className="flex items-center">
+                                        <span className="text-gray-600 text-sm">Surface Score</span>
+                                        <ExplanationTooltip text="A quantitative measure of your total vulnerability surface area, factoring in the number and diversity of exposed data points." />
+                                    </div>
+                                    <span className="text-gray-900 font-bold">{data.attackSurfaceTopology.attackSurfaceScore}/100</span>
+                                </div>
+                                <div className="w-full bg-gray-100 rounded-full h-2">
+                                    <motion.div 
+                                        className={`h-2 rounded-full ${data.attackSurfaceTopology.attackSurfaceScore > 50 ? 'bg-red-500' : 'bg-green-500'}`} 
+                                        initial={{ width: 0 }}
+                                        animate={{ width: `${data.attackSurfaceTopology.attackSurfaceScore}%` }}
+                                        transition={{ duration: 1, ease: "easeOut" }}
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <div className="flex items-center mb-2">
+                                    <span className="text-gray-600 text-sm block">Critical Pathways</span>
+                                    <ExplanationTooltip text="Specific chains of vulnerabilities that attackers can chain together to compromise your identity (e.g., Email -> Phone -> Bank)." />
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    {data.attackSurfaceTopology.criticalPathways.length > 0 ? (
+                                        data.attackSurfaceTopology.criticalPathways.map((path, i) => (
+                                            <Badge key={i} variant="outline" className="text-red-600 border-red-200 bg-red-50">
+                                                {path}
+                                            </Badge>
+                                        ))
+                                    ) : (
+                                        <span className="text-gray-500 text-sm">No critical pathways identified.</span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase tracking-wider flex items-center">
+                            Temporal Dynamics
+                            <ExplanationTooltip text="Analyzes the timing and frequency of your data breaches to determine if you are currently being actively targeted or if your data is stale." />
+                        </h4>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <div className="flex items-center justify-between mb-1">
+                                    <span className="text-gray-500 text-xs block">Breach Velocity</span>
+                                    <ExplanationTooltip text="The frequency of new data breaches involving your accounts over time." />
+                                </div>
+                                <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.breachVelocity}</span>
+                                <span className="text-gray-500 text-xs block">per year</span>
+                            </div>
+                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <div className="flex items-center justify-between mb-1">
+                                    <span className="text-gray-500 text-xs block">Exposure Window</span>
+                                    <ExplanationTooltip text="The total timespan your data has been circulating in the wild." />
+                                </div>
+                                <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.exposureWindowYears}</span>
+                                <span className="text-gray-500 text-xs block">years</span>
+                            </div>
+                            <div className="bg-gray-50 p-3 rounded-lg col-span-2 flex items-center justify-between border border-gray-100">
+                                <div className="flex items-center">
+                                    <span className="text-gray-600 text-sm">Dormancy Status</span>
+                                    <ExplanationTooltip text="Indicates whether the compromised accounts are currently being traded (Active) or are largely historical (Dormant)." />
+                                </div>
+                                <Badge className={`${
+                                    data.temporalDynamics.dormancyStatus === 'Active' ? 'bg-red-50 text-red-600 border-red-200' : 
+                                    data.temporalDynamics.dormancyStatus === 'Sporadic' ? 'bg-yellow-50 text-yellow-600 border-yellow-200' : 
+                                    'bg-green-50 text-green-600 border-green-200'
+                                }`}>
+                                    {data.temporalDynamics.dormancyStatus}
+                                </Badge>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
     </div>
 )
 
@@ -1489,6 +1587,69 @@ const PersonaCard = ({ persona }: { persona: ThreatPersona }) => {
   )
 }
 
+const DeductiveAnalysisSection = ({ data }: { data: any }) => {
+    if (!data || !data.anomalies || data.anomalies.length === 0) {
+        return (
+            <Card className="bg-white border-purple-100 shadow-sm">
+                <CardHeader>
+                    <CardTitle className="text-gray-900 flex items-center">
+                        <FileText className="h-5 w-5 mr-2 text-green-400" />
+                        Deductive Analysis Report
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="text-center py-12 text-gray-500">
+                    <CheckCircle className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
+                    <p className="font-medium text-gray-700">No Critical Anomalies Detected</p>
+                    <p className="text-sm">The AI engine found no high-risk correlations in your profile.</p>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    return (
+        <Card className="bg-white border-red-200/60 shadow-sm overflow-hidden">
+            <div className="h-1 w-full bg-gradient-to-r from-red-500 via-orange-400 to-yellow-300" />
+            <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-gray-900 flex items-center">
+                        <FileText className="h-5 w-5 mr-2 text-red-500" />
+                        Hybrid Deductive Analysis Report
+                    </CardTitle>
+                    <div className="flex gap-2">
+                        <Badge variant="outline" className="border-purple-200 bg-purple-50 text-purple-700">
+                            Bayesian Probability: {(data.bayesianRiskProbability * 100).toFixed(1)}%
+                        </Badge>
+                        <Badge variant="outline" className={getConfidenceBadgeClass(data.confidenceScore)}>
+                            Confidence: {data.confidenceScore}%
+                        </Badge>
+                    </div>
+                </div>
+                <CardDescription className="text-xs text-muted-foreground">
+                    The hybrid deduction engine utilizes Bayesian inference (P(R|E)) and Shannon Entropy ({data.digitalEntropy?.toFixed(2)} bits) to identify high-risk anomalies.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {data.anomalies.map((anomaly: any, index: number) => (
+                    <Alert key={index} className="border-red-200 bg-red-50/50">
+                        <AlertTriangle className="h-4 w-4 text-red-500" />
+                        <div>
+                            <h4 className="font-semibold text-red-800">{anomaly.anomaly}</h4>
+                            <AlertDescription className="text-red-700 mt-1">
+                                <strong className="font-medium">Implication:</strong> {anomaly.implication}
+                                {anomaly.mathematicalBasis && (
+                                    <div className="mt-2 text-xs text-red-600/80 font-mono bg-red-100/50 p-1 rounded inline-block">
+                                        ƒ(x): {anomaly.mathematicalBasis}
+                                    </div>
+                                )}
+                            </AlertDescription>
+                        </div>
+                    </Alert>
+                ))}
+            </CardContent>
+        </Card>
+    );
+};
+
 const ThreatPersonaSection = ({ personas }: { personas: ThreatPersona[] }) => (
     <Card className="bg-white border-purple-100 mb-8 shadow-sm">
         <CardHeader>
@@ -1536,6 +1697,7 @@ function DashboardContent() {
     darkWebHits,
     inferredAnalysis,
     threatPersonas,
+  deductiveAnalysis,
     isLoading,
     loadError,
     isScanning,
@@ -1712,7 +1874,15 @@ function DashboardContent() {
           </TabsContent>
 
           <TabsContent value="intelligence" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
-            {aiInsights ? (
+            {isStreaming && !aiInsights ? (
+              <Card className="bg-white border-purple-100 shadow-sm">
+                <CardContent className="text-center py-12 text-gray-500">
+                  <BrainCircuit className="h-12 w-12 mx-auto mb-3 opacity-50 text-purple-400 animate-pulse" />
+                  <p className="font-medium text-gray-700">Generating AI Insights...</p>
+                  <p className="text-sm">This may take a few moments.</p>
+                </CardContent>
+              </Card>
+            ) : aiInsights ? (
               <Card className="bg-white border-purple-200/60 shadow-sm overflow-hidden">
                 <div className="h-1 w-full bg-gradient-to-r from-purple-500 via-pink-400 to-amber-300" />
                 <CardHeader className="pb-3">
@@ -1785,8 +1955,9 @@ function DashboardContent() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="text-center py-8 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
-                AI insights will appear after a scan.
+              <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
+                <BrainCircuit className="h-12 w-12 mx-auto mb-3 opacity-50 text-purple-400" />
+                <p>AI insights will appear after a scan.</p>
               </div>
             )}
             {inferredAnalysis ? (
@@ -1795,6 +1966,14 @@ function DashboardContent() {
                 <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
                     <BrainCircuit className="h-12 w-12 mx-auto mb-3 opacity-50 text-purple-400" />
                     <p>Run a scan to generate AI intelligence reports.</p>
+                </div>
+            )}
+            {deductiveAnalysis ? (
+                <DeductiveAnalysisSection data={deductiveAnalysis as any} />
+            ) : (
+                <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
+                    <FileText className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
+                    <p>Run a scan to generate the Deductive Analysis report.</p>
                 </div>
             )}
             <ThreatPersonaSection personas={threatPersonas} />

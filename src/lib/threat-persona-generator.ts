@@ -1,6 +1,7 @@
 /* src/lib/threat-persona-generator.ts */
 import { PERSONA_TEMPLATES, getRandomTemplate } from "./chatbot/chat-templates"
 import { MonitoredAsset } from "./data-aggregator"
+import { InferredData } from "./deep-inference-system"
 
 export interface ThreatPersona {
   attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
@@ -56,13 +57,17 @@ class ThreatSignalAnalyzer {
  * Calculates risk scores for different attack vectors based on signals.
  */
 class VectorScoringEngine {
-  calculateScores(signals: ReturnType<ThreatSignalAnalyzer['getSignals']>) {
+  calculateScores(signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, inferredData: InferredData) {
+    // Incorporating Bayesian Risk and Entropy into scoring logic
+    const mathBoost = (inferredData.deductiveSynthesis.bayesianRiskProbability > 0.7 ? 20 : 0) + (inferredData.deductiveSynthesis.digitalEntropy > 2.0 ? 10 : 0);
+
     return {
-      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0),
-      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0) + (signals.hasMonitoredDomain ? 15 : 0),
-      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasMonitoredDomain ? 20 : 0),
-      doxing: (signals.hasLocationExposure ? 50 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasDatingExposure ? 20 : 0),
-      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0)
+      credentialStuffing: (inferredData.digitalHygiene.breakdown.passwordStrength < 50 ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (inferredData.correlationMatrix.credentialReuseRisk === 'Critical' ? 40 : 0),
+      socialEngineering: (inferredData.socioTechnicalGraph.influencePotential > 50 ? 40 : 0) + (inferredData.deceptionSusceptibility.score > 60 ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + mathBoost,
+      identityTheft: (inferredData.syntheticIdentityProfile.completenessScore > 60 ? 50 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhysicalAddress ? 30 : 0) + (mathBoost / 2),
+      doxing: (signals.hasLocationExposure ? 50 : 0) + (inferredData.socioTechnicalGraph.socialGraphDensity > 40 ? 40 : 0) + (signals.hasDatingExposure ? 20 : 0),
+      scamming: (inferredData.deceptionSusceptibility.profile === 'Vulnerable' ? 50 : 0) + (signals.hasDatingExposure ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (mathBoost / 2),
+      ransomwareTarget: (inferredData.targetAttractiveness.archetype === 'High-Value Individual' ? 40 : 0) + (inferredData.digitalHygiene.score < 50 ? 40 : 0) + (signals.hasMonitoredDomain ? 20 : 0) + mathBoost
     };
   }
 }
@@ -77,7 +82,7 @@ function getRandomItems<T>(array: T[], count: number): T[] {
  * Generates detailed personas based on high scores.
  */
 class PersonaGenerator {
-  generate(userData: { email: string, name: string }, signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, scores: ReturnType<VectorScoringEngine['calculateScores']>): ThreatPersona[] {
+  generate(userData: { email: string, name: string }, signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, scores: ReturnType<VectorScoringEngine['calculateScores']>, inferredData: InferredData): ThreatPersona[] {
     const personas: ThreatPersona[] = [];
 
     const context = {
@@ -150,6 +155,18 @@ class PersonaGenerator {
       });
     }
 
+    // 6. The Ransomware Target
+    if (scores.ransomwareTarget > 60) {
+      personas.push({
+        attackerType: "cybercriminal",
+        likelihood: scores.ransomwareTarget > 80 ? "critical" : "high",
+        attackVector: "Targeted Ransomware Deployment",
+        exploitableData: ["Email", "Professional Role", "Weak Passwords", "Unpatched Software"],
+        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.ransomwareTarget.scenarios, context),
+        preventionSteps: getRandomItems(PERSONA_TEMPLATES.ransomwareTarget.prevention, 3)
+      });
+    }
+
     // Fallback Persona if no specific high risks found
     if (personas.length === 0) {
       personas.push({
@@ -174,19 +191,20 @@ export async function generateThreatPersona(userData: {
   breaches: any[]
   socialPlatforms: any[]
   monitoredAssets: MonitoredAsset[]
+  inferredData: InferredData
 }): Promise<ThreatPersona[]> {
   try {
-    // 1. Initialize the Signal Analyzer
+    // Layer 1 & 2: Signal Extraction and Normalization
     const analyzer = new ThreatSignalAnalyzer(userData.breaches, userData.socialPlatforms, userData.monitoredAssets);
     const signals = analyzer.getSignals();
 
-    // 2. Calculate Vector Scores
+    // Layer 3: Vector Scoring Engine (now enhanced with inferred data)
     const scoringEngine = new VectorScoringEngine();
-    const scores = scoringEngine.calculateScores(signals);
+    const scores = scoringEngine.calculateScores(signals, userData.inferredData);
 
-    // 3. Generate Personas
+    // Layer 4 & 5: Archetype Matching and Narrative Synthesis
     const generator = new PersonaGenerator();
-    const personas = generator.generate(userData, signals, scores);
+    const personas = generator.generate(userData, signals, scores, userData.inferredData);
 
     return personas;
   } catch (error) {

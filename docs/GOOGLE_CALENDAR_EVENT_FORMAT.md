@@ -2,9 +2,9 @@
 
 This guide explains how to format events in the connected Google Calendar so they appear correctly on the CyberAware website.
 
-## Overview
+## Important Update: iCal Format
 
-The website fetches events from a public Google Calendar RSS feed. The system parses the RSS feed item's description to extract the date, time, location, and actual event description.
+Google has discontinued support for the XML/RSS format. The website now uses the **Public address in iCal format**.
 
 ## How to Create an Event
 
@@ -15,41 +15,15 @@ To ensure your event is displayed correctly, simply create an event in the Googl
 3.  **Location**: Enter the location (e.g., "Online", "Conference Room A", "123 Main St").
 4.  **Description**: Enter the details of the event.
 
-## How It Works (Technical Details)
-
-When Google Calendar generates an RSS feed, it formats the `description` field of each item like this:
-
-```html
-When: Fri Jan 17, 2025 3pm to 4pm PST<br>
-Where: Online<br>
-Event Status: confirmed<br>
-<br>
-This is the actual description text entered by the user.
-```
-
-The website's API (`app/api/events/route.ts`) parses this structure:
-
-### 1. Date and Time
-*   **Extraction**: The system looks for the line starting with `When:`.
-*   **Display**: The entire string (e.g., "Fri Jan 17, 2025 3pm to 4pm PST") is used as the **Time** display.
-*   **Sorting**: The part before " to " is used to determine the event's date for sorting and filtering.
-
-### 2. Location
-*   **Extraction**: The system looks for the line starting with `Where:`.
-*   **Display**: The text following "Where: " is used as the **Location**.
-*   **Virtual Events**: If the location contains the word "Online", the website will tag it as a "Virtual" event. Otherwise, it is tagged as "In-Person".
-
-### 3. Description
-*   **Extraction**: The system removes the "When", "Where", and "Event Status" lines from the RSS description.
-*   **Cleanup**: HTML line breaks (`<br>`) are converted to newlines.
-*   **Display**: The remaining text is shown as the event description.
-
 ## Troubleshooting
 
-*   **Event not showing up?**
-    *   Ensure the Google Calendar is **Public**.
-    *   Ensure the `GOOGLE_CALENDAR_RSS_URL` environment variable is set correctly.
-    *   The feed is cached for 1 hour. Changes might not appear immediately.
+1.  Go to Google Calendar Settings.
+2.  Under "Settings for my calendars", select your calendar.
+3.  Go to "Integrate calendar".
+4.  Copy the **Public address in iCal format**.
+5.  Update your environment variable `GOOGLE_CALENDAR_RSS_URL` with this link (it should end in `.ics`).
+
+**Note**: Ensure the calendar is made **Public** in the "Access permissions" section, otherwise the fetch will fail.
 
 *   **Wrong Date/Time?**
     *   Check the timezone settings of the Google Calendar.
