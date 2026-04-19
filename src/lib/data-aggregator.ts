@@ -73,32 +73,34 @@ export async function aggregateUserData(
     return cachedData;
   }
 
-  // 1. Fetch core security data first to enable reconciled asset lookups
+  // 1. Fetch core security data
   const [breachData, socialData] = await Promise.all([
     performComprehensiveBreachCheck(email),
     scanSocialPlatforms(name, email),
   ]);
 
-  const platformMap = new Map<string, SocialPlatform>(socialData.platforms.map(p => [p.name.toLowerCase(), p]));
+  // 2. Refresh monitored assets statuses concurrently
+  let refreshedAssets = monitoredAssets;
+  if (monitoredAssets.length > 0) {
+     const assetPromises = monitoredAssets.map(async (asset) => {
+         const result = await scanSingleAsset(asset);
+         return { ...asset, status: result.status, lastScan: new Date().toLocaleDateString() };
+     });
+     refreshedAssets = await Promise.all(assetPromises);
+  }
 
-  const refreshedAssets = await Promise.all(monitoredAssets.map(async (asset) => {
-    const result = await scanSingleAsset(asset, platformMap);
-    return { ...asset, status: result.status, lastScan: new Date().toLocaleDateString() };
-  }));
-
-  // 3. Run the deep inference system
-  const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
-  const inferredData = inferenceEngine.compute();
-
-  // 4. Generate personas (depends on breach/social data and inferred data)
+  // 3. Generate personas (depends on breach/social data)
   const threatPersonas = await generateThreatPersona({
     email,
     name,
     breaches: breachData.breachDatabases || [],
     socialPlatforms: socialData.platforms || [],
-    monitoredAssets: refreshedAssets,
-    inferredData: inferredData
+    monitoredAssets: refreshedAssets
   });
+
+  // 4. Run the deep inference system
+  const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
+  const inferredData = inferenceEngine.compute();
 
   const aggregatedData = { 
     breachData, 
@@ -129,8 +131,7 @@ function buildAssetCacheKey(asset: AssetToScan) {
  * @returns A promise that resolves to the asset's status and scan details.
  */
 export async function scanSingleAsset(
-  asset: AssetToScan,
-  platformMap?: Map<string, SocialPlatform>
+  asset: AssetToScan
 ): Promise<{ status: AssetStatus; scanDetails: any, isScoreImpactful: boolean }> {
   const { type, name, platform } = asset;
 
@@ -180,17 +181,6 @@ export async function scanSingleAsset(
             status = "warning";
           }
         }
-
-        // Reconciliation Logic: 
-        // If Hudson Rock finds a hit (warning) AND our social scan confirmed this profile exists,
-        // we upgrade the status to 'breached' for higher confidence.
-        if (platformMap && platform && status === "warning") {
-          const reconciled = platformMap.get(platform.toLowerCase());
-          if (reconciled?.profileFound) {
-            status = "breached";
-          }
-        }
-
         scanDetails = { findings: socialResult.data?.length || 0, platform };
         break;
     }

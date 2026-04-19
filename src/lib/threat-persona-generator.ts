@@ -1,7 +1,6 @@
 /* src/lib/threat-persona-generator.ts */
 import { PERSONA_TEMPLATES, getRandomTemplate } from "./chatbot/chat-templates"
 import { MonitoredAsset } from "./data-aggregator"
-import { InferredData } from "./deep-inference-system"
 
 export interface ThreatPersona {
   attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
@@ -62,12 +61,11 @@ class VectorScoringEngine {
     const mathBoost = (inferredData.deductiveSynthesis.bayesianRiskProbability > 0.7 ? 20 : 0) + (inferredData.deductiveSynthesis.digitalEntropy > 2.0 ? 10 : 0);
 
     return {
-      credentialStuffing: (inferredData.digitalHygiene.breakdown.passwordStrength < 50 ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (inferredData.correlationMatrix.credentialReuseRisk === 'Critical' ? 40 : 0),
-      socialEngineering: (inferredData.socioTechnicalGraph.influencePotential > 50 ? 40 : 0) + (inferredData.deceptionSusceptibility.score > 60 ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + mathBoost,
-      identityTheft: (inferredData.syntheticIdentityProfile.completenessScore > 60 ? 50 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhysicalAddress ? 30 : 0) + (mathBoost / 2),
-      doxing: (signals.hasLocationExposure ? 50 : 0) + (inferredData.socioTechnicalGraph.socialGraphDensity > 40 ? 40 : 0) + (signals.hasDatingExposure ? 20 : 0),
-      scamming: (inferredData.deceptionSusceptibility.profile === 'Vulnerable' ? 50 : 0) + (signals.hasDatingExposure ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (mathBoost / 2),
-      ransomwareTarget: (inferredData.targetAttractiveness.archetype === 'High-Value Individual' ? 40 : 0) + (inferredData.digitalHygiene.score < 50 ? 40 : 0) + (signals.hasMonitoredDomain ? 20 : 0) + mathBoost
+      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0),
+      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0) + (signals.hasMonitoredDomain ? 15 : 0),
+      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasMonitoredDomain ? 20 : 0),
+      doxing: (signals.hasLocationExposure ? 50 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasDatingExposure ? 20 : 0),
+      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0)
     };
   }
 }
@@ -191,10 +189,9 @@ export async function generateThreatPersona(userData: {
   breaches: any[]
   socialPlatforms: any[]
   monitoredAssets: MonitoredAsset[]
-  inferredData: InferredData
 }): Promise<ThreatPersona[]> {
   try {
-    // Layer 1 & 2: Signal Extraction and Normalization
+    // 1. Initialize the Signal Analyzer
     const analyzer = new ThreatSignalAnalyzer(userData.breaches, userData.socialPlatforms, userData.monitoredAssets);
     const signals = analyzer.getSignals();
 
