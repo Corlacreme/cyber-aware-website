@@ -1,50 +1,7 @@
 "use client";
 
-import { createContext, useState, useContext, ReactNode, useEffect, Dispatch, SetStateAction } from 'react';
-import { MonitoredAsset, ScoreData } from '@/src/types/security';
-
-export interface ConfirmedSocialProfile {
-  platform: string;
-  url: string;
-}
-
-export interface DashboardCache {
-  metrics: any[];
-  alerts: any[];
-  scores: ScoreData;
-  recommendations: any[];
-  darkWebHits: any[];
-  inferredAnalysis: any;
-  threatPersonas: any[];
-  foundSocialProfiles: any[];
-  activities: any[];
-  aiInsights: string | null;
-  aiConfidence: { score: number; label: string } | null;
-  lastUpdated: number;
-}
-
-interface UserContextType {
-  userEmail: string;
-  setUserEmail: Dispatch<SetStateAction<string>>;
-  userName: string;
-  setUserName: Dispatch<SetStateAction<string>>;
-  confirmedSocialProfiles: ConfirmedSocialProfile[];
-  setConfirmedSocialProfiles: Dispatch<SetStateAction<ConfirmedSocialProfile[]>>;
-  monitoredAssets: MonitoredAsset[];
-  setMonitoredAssets: Dispatch<SetStateAction<MonitoredAsset[]>>;
-  dashboardCache: DashboardCache | null;
-  setDashboardCache: Dispatch<SetStateAction<DashboardCache | null>>;
-  // Add fields required by MockResponseGenerator
-  preferences: {
-    learningLevel: 'beginner' | 'intermediate' | 'advanced';
-    topicsOfInterest: string[];
-  };
-  interactionHistory: {
-    topics: string[];
-    questions: string[];
-    lastInteraction: number;
-  };
-}
+import { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import { MonitoredAsset, ConfirmedSocialProfile, DashboardCache, UserContextType } from '@/src/types/security';
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 

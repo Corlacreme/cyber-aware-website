@@ -1,3 +1,5 @@
+import { Dispatch, SetStateAction } from 'react';
+
 export type AssetType = "email" | "domain" | "social";
 export type AssetStatus = "secure" | "warning" | "breached" | "scanning";
 export type Severity = "low" | "medium" | "high" | "critical";
@@ -66,14 +68,46 @@ export interface DarkWebHit {
   severity: "critical" | "high" | "medium";
 }
 
+export interface DeductiveAnomaly {
+  anomaly: string;
+  severity: "High" | "Critical";
+  implication: string;
+  mathematicalBasis?: string;
+}
+
+export interface DeductiveAnalysis {
+  anomalies: DeductiveAnomaly[];
+  confidenceScore: number;
+  bayesianRiskProbability: number;
+  digitalEntropy: number;
+}
+
+export interface UserInfoModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (email: string, name: string) => void;
+}
+
+export interface ConfirmationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}
+
+export interface ExposedAttributeDetail {
+  attribute: string;
+  sources: string[];
+}
+
 export interface InferredAnalysis {
   identityCompleteness: number;
   riskAppetite: number;
+  privacyConsciousness: number;
   technicalSophistication: string;
   riskLevel: Severity;
   syntheticIdentityProfile?: {
     completenessScore: number;
-    exposedAttributes: string[];
+    exposedAttributes: ExposedAttributeDetail[];
     inferredAttributes: string[];
   };
   correlationMatrix?: {
@@ -152,17 +186,7 @@ export interface InferredAnalysis {
     synergyScores: { vectorA: string; vectorB: string; synergyScore: number }[];
     highestSynergy: { vectors: string[]; score: number; implication: string } | null;
   };
-  deductiveSynthesis?: {
-    anomalies: {
-      anomaly: string;
-      severity: "High" | "Critical";
-      implication: string;
-      mathematicalBasis?: string;
-    }[];
-    confidenceScore: number;
-    bayesianRiskProbability: number;
-    digitalEntropy: number;
-  };
+  deductiveSynthesis?: DeductiveAnalysis;
 }
 
 export interface ThreatPersona {
@@ -214,37 +238,39 @@ export interface OperationalStatus {
 
 export interface IdentityFootprint {
   assets: MonitoredAsset[];
-  foundSocialProfiles: SocialPlatform[];
+  foundSocialProfiles?: SocialPlatform[];
   darkWebHits: DarkWebHit[];
+}
+
+export interface ThreatIntelligence {
+  emergingThreats: {
+    name: string;
+    description: string;
+    riskLevel: Severity;
+    affectsUser: boolean;
+    mitigation: string[];
+  }[];
+  industryTrends: {
+    trend: string;
+    impact: string;
+    relevance: "low" | "medium" | "high";
+  }[];
+  geographicRisks: {
+    region: string;
+    riskFactors: string[];
+    recommendations: string[];
+  }[];
 }
 
 export interface IntelligenceInsights {
   inferredAnalysis?: InferredAnalysis;
-  deductiveAnalysis?: InferredAnalysis["deductiveSynthesis"];
+  deductiveAnalysis?: DeductiveAnalysis;
   threatPersonas: ThreatPersona[];
   aiInsights?: {
     insights: string;
     confidence: { score: number; label: string };
   };
-  threatIntelligence?: {
-    emergingThreats: {
-      name: string;
-      description: string;
-      riskLevel: Severity;
-      affectsUser: boolean;
-      mitigation: string[];
-    }[];
-    industryTrends: {
-      trend: string;
-      impact: string;
-      relevance: "low" | "medium" | "high";
-    }[];
-    geographicRisks: {
-      region: string;
-      riskFactors: string[];
-      recommendations: string[];
-    }[];
-  };
+  threatIntelligence?: ThreatIntelligence;
 }
 
 export interface AnalyticsAndCompliance {
@@ -273,7 +299,75 @@ export interface AnalyticsAndCompliance {
   };
 }
 
-export interface DashboardData 
-  extends PostureSummary, OperationalStatus, IdentityFootprint, IntelligenceInsights, AnalyticsAndCompliance {
+export interface DashboardData
+  extends PostureSummary,
+    OperationalStatus,
+    IdentityFootprint,
+    IntelligenceInsights,
+    AnalyticsAndCompliance {
   interactivePrompts: string[];
+}
+
+export interface DeltaSummary {
+  scoreDelta: number
+  alertDelta: number
+  recommendationDelta: number
+  darkWebDelta: number
+  lastScan: string
+}
+
+export interface ConfirmedSocialProfile {
+  platform: string;
+  url: string;
+}
+
+export interface DashboardCache {
+  metrics: SecurityMetric[];
+  alerts: SecurityAlert[];
+  scores: ScoreData;
+  recommendations: Recommendation[];
+  darkWebHits: DarkWebHit[];
+  inferredAnalysis: InferredAnalysis | null;
+  deductiveAnalysis: DeductiveAnalysis | null;
+  threatIntelligence: ThreatIntelligence | null;
+  compliance: AnalyticsAndCompliance['compliance'] | null;
+  peerComparison: AnalyticsAndCompliance['peerComparison'] | null;
+  threatPersonas: ThreatPersona[];
+  foundSocialProfiles: SocialPlatform[];
+  activities: ActivityLog[];
+  aiInsights: string | null;
+  aiConfidence: { score: number; label: string } | null;
+  lastUpdated: number;
+}
+
+export interface UserContextType {
+  userEmail: string;
+  setUserEmail: Dispatch<SetStateAction<string>>;
+  userName: string;
+  setUserName: Dispatch<SetStateAction<string>>;
+  confirmedSocialProfiles: ConfirmedSocialProfile[];
+  setConfirmedSocialProfiles: Dispatch<SetStateAction<ConfirmedSocialProfile[]>>;
+  monitoredAssets: MonitoredAsset[];
+  setMonitoredAssets: Dispatch<SetStateAction<MonitoredAsset[]>>;
+  dashboardCache: DashboardCache | null;
+  setDashboardCache: Dispatch<SetStateAction<DashboardCache | null>>;
+  // Add fields required by MockResponseGenerator
+  preferences: {
+    learningLevel: 'beginner' | 'intermediate' | 'advanced';
+    topicsOfInterest: string[];
+  };
+  interactionHistory: {
+    topics: string[];
+    questions: string[];
+    lastInteraction: number;
+  };
+}
+
+export interface ThreatPersona {
+  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
+  likelihood: "low" | "medium" | "high" | "critical"
+  attackVector: string
+  exploitableData: string[]
+  attackScenario: string
+  preventionSteps: string[]
 }

@@ -31,14 +31,23 @@ import {
   Shuffle,
   Calculator,
   ListChecks,
+  History,
+  UserCheck,
+  BarChart3,
+  Compass,
   Key,
   Zap,
+  Contact,
+  MapPin,
+  Briefcase,
   Target,
   Plus,
   Pencil,
-  Trash2
+  ClipboardCheck,
+  Trash2,
+  FileText
 } from "lucide-react"
-import { UserProvider, useUser, type ConfirmedSocialProfile } from "@/src/context/UserContext"
+import { UserProvider, useUser } from "@/src/context/UserContext"
 import type { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 import {
   Dialog,
@@ -62,7 +71,12 @@ import { Input } from "@/src/components/ui/input"
 import { Label } from "@/src/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs"
 import { useDashboardLogic } from "@/src/hooks/useDashboardLogic"
-import type {
+import { socialPlatforms } from "@/src/lib/social-platforms-list"
+import { 
+  DeductiveAnalysis, 
+  UserInfoModalProps, 
+  ConfirmationModalProps, 
+  ConfirmedSocialProfile, 
   SecurityMetric,
   SecurityAlert,
   MonitoredAsset,
@@ -71,15 +85,8 @@ import type {
   Recommendation,
   DarkWebHit,
   InferredAnalysis,
-  ThreatPersona
-} from "@/src/hooks/useDashboardLogic"
-import { socialPlatforms } from "@/src/lib/social-platforms-list"
-
-interface UserInfoModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onSubmit: (email: string, name: string) => void
-}
+  ThreatPersona 
+} from "@/types/security"
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -167,12 +174,6 @@ function UserInfoModal({ isOpen, onClose, onSubmit }: UserInfoModalProps) {
       </DialogContent>
     </Dialog>
   )
-}
-
-interface ConfirmationModalProps {
-  isOpen: boolean
-  onClose: () => void
-  onConfirm: () => void
 }
 
 function ConfirmationModal({ isOpen, onClose, onConfirm }: ConfirmationModalProps) {
@@ -607,7 +608,7 @@ const DashboardHeader = ({ onScan, isScanning }: { onScan: () => void; isScannin
 
 const MetricsGrid = ({ metrics }: { metrics: SecurityMetric[] }) => (
     <motion.div 
-      className="grid grid-cols-1 sm:grid-cols-2 gap-6 h-full"
+      className="grid grid-cols-1 sm:grid-cols-2 gap-6"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -669,7 +670,7 @@ const AlertsSection = ({
   onView: (alert: SecurityAlert) => void
   onResolve: (id: string) => void
 }) => (
-    <Card className="bg-white border-purple-100 shadow-sm h-full">
+    <Card className="bg-white border-purple-100 shadow-sm">
             <CardHeader>
                 <CardTitle className="text-gray-900 flex items-center">
                     <AlertTriangle className="h-5 w-5 mr-2" />
@@ -758,14 +759,14 @@ const AlertsSection = ({
 
 const ScoreBreakdown = ({ scores }: { scores: ScoreData }) => {
     const getScoreColor = (score: number) => {
-        if (score >= 8) return "text-green-600";
-        if (score >= 5) return "text-yellow-600";
+        if (score >= 80) return "text-green-600";
+        if (score >= 50) return "text-yellow-600";
         return "text-red-600";
     };
 
     const getBarColor = (score: number) => {
-        if (score >= 8) return "bg-green-500";
-        if (score >= 5) return "bg-yellow-500";
+        if (score >= 80) return "bg-green-500";
+        if (score >= 50) return "bg-yellow-500";
         return "bg-red-500";
     };
 
@@ -1216,7 +1217,7 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
                     <div className="flex justify-between mb-2">
                         <div className="flex items-center">
                             <span className="text-gray-600 text-sm">Identity Completeness</span>
-                            <ExplanationTooltip text="The percentage of your core identity attributes (Name, DOB, Address, Phone) that can be reconstructed from public breach data. Higher completeness means easier identity theft." />
+                            <ExplanationTooltip text="The percentage of your identity attributes that can be reconstructed from public data." />
                         </div>
                         <span className="text-gray-900 font-bold">{data.identityCompleteness}%</span>
                     </div>
@@ -1225,17 +1226,15 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
                             className="bg-purple-500 h-2 rounded-full" 
                             initial={{ width: 0 }}
                             animate={{ width: `${data.identityCompleteness}%` }}
-                            transition={{ duration: 1, ease: "easeOut" }}
                         />
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Extent of public identity reconstruction possible</p>
                 </div>
                 
                 <div>
                     <div className="flex justify-between mb-2">
                         <div className="flex items-center">
                             <span className="text-gray-600 text-sm">Risk Appetite</span>
-                            <ExplanationTooltip text="An AI-derived score estimating your tolerance for digital risk based on password reuse patterns, platform exposure, and historical behavior." />
+                            <ExplanationTooltip text="AI-derived estimation of your tolerance for digital risk." />
                         </div>
                         <span className="text-gray-900 font-bold">{data.riskAppetite}%</span>
                     </div>
@@ -1244,41 +1243,90 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
                             className={`h-2 rounded-full ${data.riskAppetite > 60 ? 'bg-red-500' : 'bg-blue-500'}`} 
                             initial={{ width: 0 }}
                             animate={{ width: `${data.riskAppetite}%` }}
-                            transition={{ duration: 1, ease: "easeOut", delay: 0.2 }}
                         />
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Inferred willingness to engage in risky digital behavior</p>
                 </div>
 
                 <div className="pt-4 border-t border-gray-100">
                     <div className="flex justify-between mb-2">
                         <div className="flex items-center">
                             <span className="text-gray-600 text-sm">Influence Potential</span>
-                            <ExplanationTooltip text="Your calculated value as a target for social engineering, based on professional role, social reach, and network connections." />
                         </div>
-                        <span className="text-gray-900 font-bold">{data.socioTechnicalGraph.influencePotential}%</span>
+                        <span className="text-gray-900 font-bold">{data.socioTechnicalGraph?.influencePotential || 0}%</span>
                     </div>
                     <div className="w-full bg-gray-100 rounded-full h-2">
                         <motion.div 
                             className="bg-pink-500 h-2 rounded-full" 
                             initial={{ width: 0 }}
-                            animate={{ width: `${data.socioTechnicalGraph.influencePotential}%` }}
-                            transition={{ duration: 1, ease: "easeOut", delay: 0.4 }}
+                            animate={{ width: `${data.socioTechnicalGraph?.influencePotential || 0}%` }}
                         />
-                    </div>
-                    <div className="flex justify-between mt-2 text-xs">
-                        <span className="text-gray-500">Target Value: <span className="text-gray-900">{data.socioTechnicalGraph.targetValue}</span></span>
                     </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                    <div className="flex items-center">
-                        <span className="text-gray-600">Technical Sophistication</span>
-                        <ExplanationTooltip text="Inferred technical capability based on the services you use. Attackers use this to determine the complexity of attacks to launch against you." />
-                    </div>
+                    <span className="text-gray-600">Technical Sophistication</span>
                     <Badge variant="outline" className="text-cyan-600 border-cyan-200 bg-cyan-50">
                         {data.technicalSophistication}
                     </Badge>
+                </div>
+            </CardContent>
+        </Card>
+
+        <Card className="bg-white border-purple-100 shadow-sm">
+            <CardHeader>
+                <CardTitle className="text-gray-900 flex items-center">
+                    <UserCheck className="h-5 w-5 mr-2 text-blue-400" />
+                    Target Attractiveness
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="p-3 bg-blue-50 border border-blue-100 rounded-lg">
+                    <p className="text-xs font-bold text-blue-600 uppercase mb-1">Attacker Archetype</p>
+                    <p className="text-lg font-bold text-gray-900">{data.targetAttractiveness.archetype}</p>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="p-2">
+                        <p className="text-[10px] text-gray-500 uppercase">Financial</p>
+                        <p className="font-bold text-gray-900">{data.targetAttractiveness.factors.financialValue}%</p>
+                    </div>
+                    <div className="p-2 border-x border-gray-100">
+                        <p className="text-[10px] text-gray-500 uppercase">Influence</p>
+                        <p className="font-bold text-gray-900">{data.targetAttractiveness.factors.influenceValue}%</p>
+                    </div>
+                    <div className="p-2">
+                        <p className="text-[10px] text-gray-500 uppercase">Data</p>
+                        <p className="font-bold text-gray-900">{data.targetAttractiveness.factors.dataRichness}%</p>
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+
+        <Card className="bg-white border-purple-100 shadow-sm">
+            <CardHeader>
+                <CardTitle className="text-gray-900 flex items-center">
+                    <Shield className="h-5 w-5 mr-2 text-green-400" />
+                    Digital Hygiene Analysis
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm text-gray-600">Overall Hygiene</span>
+                    <span className="text-xl font-bold text-gray-900">{data.digitalHygiene.score}%</span>
+                </div>
+                <div className="space-y-3">
+                    <div>
+                        <div className="flex justify-between text-xs mb-1">
+                            <span>MFA Adoption</span>
+                            <span>{data.digitalHygiene.breakdown.mfaAdoption}%</span>
+                        </div>
+                        <div className="w-full bg-gray-100 h-1 rounded-full overflow-hidden">
+                            <div className="bg-green-500 h-full" style={{ width: `${data.digitalHygiene.breakdown.mfaAdoption}%` }} />
+                        </div>
+                    </div>
+                    <div className="pt-2 border-t border-gray-50">
+                        <p className="text-[10px] font-bold text-red-600 uppercase">Primary Weakness</p>
+                        <p className="text-sm text-gray-900">{data.digitalHygiene.primaryWeakness}</p>
+                    </div>
                 </div>
             </CardContent>
         </Card>
@@ -1292,29 +1340,19 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
-                    {data.forecastedVectors.length === 0 ? (
-                        <p className="text-gray-500 text-center py-4">No specific high-probability vectors forecasted.</p>
-                    ) : (
-                        data.forecastedVectors.map((vector, idx) => (
-                            <div key={idx} className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                                <div className="flex justify-between items-start mb-1">
-                                    <h4 className="text-gray-900 font-medium">{vector.vector}</h4>
-                                    <Badge className={
-                                        vector.severity === 'Critical'
-                                            ? 'bg-red-50 text-red-600 border-red-200'
-                                            : vector.severity === 'High'
-                                                ? 'bg-orange-50 text-orange-600 border-orange-200'
-                                                : vector.severity === 'Medium'
-                                                    ? 'bg-yellow-50 text-yellow-600 border-yellow-200'
-                                                    : 'bg-gray-50 text-gray-600 border-gray-200'
-                                    }>
-                                        {Math.round(vector.probability * 100)}% Prob.
-                                    </Badge>
-                                </div>
-                                <p className="text-sm text-gray-600">{vector.reasoning}</p>
+                    {data.forecastedVectors.map((vector, idx) => (
+                        <div key={idx} className="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <div className="flex justify-between items-start mb-1">
+                                <h4 className="text-gray-900 font-medium">{vector.vector}</h4>
+                                <Badge className={
+                                    vector.severity === 'Critical' ? 'bg-red-50 text-red-600' : 'bg-orange-50 text-orange-600'
+                                }>
+                                    {Math.round(vector.probability * 100)}% Prob.
+                                </Badge>
                             </div>
-                        ))
-                    )}
+                            <p className="text-sm text-gray-600">{vector.reasoning}</p>
+                        </div>
+                    ))}
                 </div>
             </CardContent>
         </Card>
@@ -1323,186 +1361,334 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
             <CardHeader>
                 <CardTitle className="text-gray-900 flex items-center">
                     <ActivityIcon className="h-5 w-5 mr-2 text-blue-400" />
-                    Attack Surface & Temporal Dynamics
+                    Attack Surface Dynamics
                 </CardTitle>
             </CardHeader>
             <CardContent>
                 <div className="grid md:grid-cols-2 gap-8">
                     <div>
-                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase tracking-wider flex items-center">
-                            Attack Surface Topology
-                            <ExplanationTooltip text="Maps the specific pathways and vulnerabilities that attackers can exploit to compromise your identity. A higher complexity indicates more ways to attack you." />
-                        </h4>
-                        <div className="space-y-4">
-                             <div>
-                                <div className="flex justify-between mb-1">
-                                    <div className="flex items-center">
-                                        <span className="text-gray-600 text-sm">Surface Score</span>
-                                        <ExplanationTooltip text="A quantitative measure of your total vulnerability surface area, factoring in the number and diversity of exposed data points." />
-                                    </div>
-                                    <span className="text-gray-900 font-bold">{data.attackSurfaceTopology.attackSurfaceScore}/100</span>
-                                </div>
-                                <div className="w-full bg-gray-100 rounded-full h-2">
-                                    <motion.div 
-                                        className={`h-2 rounded-full ${data.attackSurfaceTopology.attackSurfaceScore > 50 ? 'bg-red-500' : 'bg-green-500'}`} 
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${data.attackSurfaceTopology.attackSurfaceScore}%` }}
-                                        transition={{ duration: 1, ease: "easeOut" }}
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex items-center mb-2">
-                                    <span className="text-gray-600 text-sm block">Critical Pathways</span>
-                                    <ExplanationTooltip text="Specific chains of vulnerabilities that attackers can chain together to compromise your identity (e.g., Email -> Phone -> Bank)." />
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    {data.attackSurfaceTopology.criticalPathways.length > 0 ? (
-                                        data.attackSurfaceTopology.criticalPathways.map((path, i) => (
-                                            <Badge key={i} variant="outline" className="text-red-600 border-red-200 bg-red-50">
-                                                {path}
-                                            </Badge>
-                                        ))
-                                    ) : (
-                                        <span className="text-gray-500 text-sm">No critical pathways identified.</span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div>
-                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase tracking-wider flex items-center">
-                            Temporal Dynamics
-                            <ExplanationTooltip text="Analyzes the timing and frequency of your data breaches to determine if you are currently being actively targeted or if your data is stale." />
-                        </h4>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                                <div className="flex items-center justify-between mb-1">
-                                    <span className="text-gray-500 text-xs block">Breach Velocity</span>
-                                    <ExplanationTooltip text="The frequency of new data breaches involving your accounts over time." />
-                                </div>
-                                <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.breachVelocity}</span>
-                                <span className="text-gray-500 text-xs block">per year</span>
-                            </div>
-                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                                <div className="flex items-center justify-between mb-1">
-                                    <span className="text-gray-500 text-xs block">Exposure Window</span>
-                                    <ExplanationTooltip text="The total timespan your data has been circulating in the wild." />
-                                </div>
-                                <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.exposureWindowYears}</span>
-                                <span className="text-gray-500 text-xs block">years</span>
-                            </div>
-                            <div className="bg-gray-50 p-3 rounded-lg col-span-2 flex items-center justify-between border border-gray-100">
-                                <div className="flex items-center">
-                                    <span className="text-gray-600 text-sm">Dormancy Status</span>
-                                    <ExplanationTooltip text="Indicates whether the compromised accounts are currently being traded (Active) or are largely historical (Dormant)." />
-                                </div>
-                                <Badge className={`${
-                                    data.temporalDynamics.dormancyStatus === 'Active' ? 'bg-red-50 text-red-600 border-red-200' : 
-                                    data.temporalDynamics.dormancyStatus === 'Sporadic' ? 'bg-yellow-50 text-yellow-600 border-yellow-200' : 
-                                    'bg-green-50 text-green-600 border-green-200'
-                                }`}>
-                                    {data.temporalDynamics.dormancyStatus}
+                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase">Critical Pathways</h4>
+                        <div className="flex flex-wrap gap-2">
+                            {data.attackSurfaceTopology.criticalPathways.map((path, i) => (
+                                <Badge key={i} variant="outline" className="text-red-600 border-red-200 bg-red-50">
+                                    {path}
                                 </Badge>
-                            </div>
+                            ))}
                         </div>
                     </div>
-                </div>
-            </CardContent>
-        </Card>
-
-        <Card className="bg-white border-purple-100 shadow-sm lg:col-span-2">
-            <CardHeader>
-                <CardTitle className="text-gray-900 flex items-center">
-                    <ActivityIcon className="h-5 w-5 mr-2 text-blue-400" />
-                    Attack Surface & Temporal Dynamics
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="grid md:grid-cols-2 gap-8">
-                    <div>
-                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase tracking-wider flex items-center">
-                            Attack Surface Topology
-                            <ExplanationTooltip text="Maps the specific pathways and vulnerabilities that attackers can exploit to compromise your identity. A higher complexity indicates more ways to attack you." />
-                        </h4>
-                        <div className="space-y-4">
-                             <div>
-                                <div className="flex justify-between mb-1">
-                                    <div className="flex items-center">
-                                        <span className="text-gray-600 text-sm">Surface Score</span>
-                                        <ExplanationTooltip text="A quantitative measure of your total vulnerability surface area, factoring in the number and diversity of exposed data points." />
-                                    </div>
-                                    <span className="text-gray-900 font-bold">{data.attackSurfaceTopology.attackSurfaceScore}/100</span>
-                                </div>
-                                <div className="w-full bg-gray-100 rounded-full h-2">
-                                    <motion.div 
-                                        className={`h-2 rounded-full ${data.attackSurfaceTopology.attackSurfaceScore > 50 ? 'bg-red-500' : 'bg-green-500'}`} 
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${data.attackSurfaceTopology.attackSurfaceScore}%` }}
-                                        transition={{ duration: 1, ease: "easeOut" }}
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex items-center mb-2">
-                                    <span className="text-gray-600 text-sm block">Critical Pathways</span>
-                                    <ExplanationTooltip text="Specific chains of vulnerabilities that attackers can chain together to compromise your identity (e.g., Email -> Phone -> Bank)." />
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    {data.attackSurfaceTopology.criticalPathways.length > 0 ? (
-                                        data.attackSurfaceTopology.criticalPathways.map((path, i) => (
-                                            <Badge key={i} variant="outline" className="text-red-600 border-red-200 bg-red-50">
-                                                {path}
-                                            </Badge>
-                                        ))
-                                    ) : (
-                                        <span className="text-gray-500 text-sm">No critical pathways identified.</span>
-                                    )}
-                                </div>
-                            </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <span className="text-gray-500 text-xs block">Exposure Window</span>
+                            <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.exposureWindowYears} Years</span>
                         </div>
-                    </div>
-                    <div>
-                        <h4 className="text-gray-500 text-sm font-semibold mb-4 uppercase tracking-wider flex items-center">
-                            Temporal Dynamics
-                            <ExplanationTooltip text="Analyzes the timing and frequency of your data breaches to determine if you are currently being actively targeted or if your data is stale." />
-                        </h4>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                                <div className="flex items-center justify-between mb-1">
-                                    <span className="text-gray-500 text-xs block">Breach Velocity</span>
-                                    <ExplanationTooltip text="The frequency of new data breaches involving your accounts over time." />
-                                </div>
-                                <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.breachVelocity}</span>
-                                <span className="text-gray-500 text-xs block">per year</span>
-                            </div>
-                            <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
-                                <div className="flex items-center justify-between mb-1">
-                                    <span className="text-gray-500 text-xs block">Exposure Window</span>
-                                    <ExplanationTooltip text="The total timespan your data has been circulating in the wild." />
-                                </div>
-                                <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.exposureWindowYears}</span>
-                                <span className="text-gray-500 text-xs block">years</span>
-                            </div>
-                            <div className="bg-gray-50 p-3 rounded-lg col-span-2 flex items-center justify-between border border-gray-100">
-                                <div className="flex items-center">
-                                    <span className="text-gray-600 text-sm">Dormancy Status</span>
-                                    <ExplanationTooltip text="Indicates whether the compromised accounts are currently being traded (Active) or are largely historical (Dormant)." />
-                                </div>
-                                <Badge className={`${
-                                    data.temporalDynamics.dormancyStatus === 'Active' ? 'bg-red-50 text-red-600 border-red-200' : 
-                                    data.temporalDynamics.dormancyStatus === 'Sporadic' ? 'bg-yellow-50 text-yellow-600 border-yellow-200' : 
-                                    'bg-green-50 text-green-600 border-green-200'
-                                }`}>
-                                    {data.temporalDynamics.dormancyStatus}
-                                </Badge>
-                            </div>
+                        <div className="bg-gray-50 p-3 rounded-lg border border-gray-100">
+                            <span className="text-gray-500 text-xs block">Dormancy Status</span>
+                            <span className="text-xl font-bold text-gray-900">{data.temporalDynamics.dormancyStatus}</span>
                         </div>
                     </div>
                 </div>
             </CardContent>
         </Card>
     </div>
+)
+
+const ScoreHistorySection = ({ history }: { history: { date: string; score: number }[] }) => (
+  <Card className="bg-white border-purple-100 shadow-sm">
+    <CardHeader className="pb-2">
+      <CardTitle className="text-gray-900 flex items-center text-sm">
+        <History className="h-4 w-4 mr-2 text-purple-500" />
+        30-Day Security Trajectory
+      </CardTitle>
+    </CardHeader>
+    <CardContent>
+      <div className="flex items-end justify-between h-20 gap-1 px-1">
+        {history.slice(-20).map((day, i) => (
+          <motion.div
+            key={i}
+            initial={{ height: 0 }}
+            animate={{ height: `${day.score}%` }}
+            className={`w-full rounded-t-sm ${
+              day.score > 80 ? 'bg-green-400' : day.score > 60 ? 'bg-purple-400' : 'bg-red-400'
+            } opacity-60 hover:opacity-100 transition-opacity`}
+            title={`${day.date}: ${day.score}`}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between mt-2 text-[10px] text-gray-400 font-medium uppercase tracking-wider">
+        <span>{history[0]?.date}</span>
+        <span>Progress baseline</span>
+        <span>Today</span>
+      </div>
+    </CardContent>
+  </Card>
+)
+
+const ProfileReconstructorSection = ({ 
+  data, 
+  userName, 
+  userEmail,
+  socialProfiles 
+}: { 
+  data: InferredAnalysis | null, 
+  userName: string, 
+  userEmail: string,
+  socialProfiles: SocialPlatform[]
+}) => {
+  if (!data) return null;
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Core Identity Card */}
+        <Card className="bg-white border-purple-100 shadow-sm lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="text-gray-900 flex items-center">
+              <Contact className="h-5 w-5 mr-2 text-purple-500" />
+              Core Digital Identity
+            </CardTitle>
+            <CardDescription>Verified and discovered PII associations</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
+              <span className="text-sm text-gray-500">Legal Name</span>
+              <span className="text-sm font-semibold text-gray-900">{userName}</span>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-100">
+              <span className="text-sm text-gray-500">Primary Email</span>
+              <span className="text-sm font-semibold text-gray-900">{userEmail}</span>
+            </div>
+            <div className="pt-2">
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-3">Exposed Attributes</p>
+              <div className="flex flex-wrap gap-2">
+                {data.syntheticIdentityProfile?.exposedAttributes.map(attr => (
+                  <Badge key={attr.attribute} variant="secondary" className="bg-red-50 text-red-700 border-red-100">
+                    {attr.attribute}
+                    {attr.sources.length > 0 && (
+                      <ExplanationTooltip text={`Sources: ${attr.sources.join(', ')}`} />
+                    )}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Inferred Context Card */}
+        <Card className="bg-white border-purple-100 shadow-sm lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-gray-900 flex items-center">
+              <BrainCircuit className="h-5 w-5 mr-2 text-pink-500" />
+              AI-Inferred Persona
+            </CardTitle>
+            <CardDescription>Attributes derived from cross-platform correlation and behavioral patterns</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <p className="text-xs font-semibold text-gray-400 uppercase">Discovered Context</p>
+                <div className="space-y-2">
+                  {data.syntheticIdentityProfile?.inferredAttributes.map((attr, i) => (
+                    <div key={i} className="flex items-center gap-3 text-sm text-gray-700">
+                      {attr.includes('Location') ? <MapPin className="h-4 w-4 text-orange-400" /> : 
+                       attr.includes('Employer') ? <Briefcase className="h-4 w-4 text-blue-400" /> : 
+                       <Info className="h-4 w-4 text-purple-400" />}
+                      {attr}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-purple-50/50 p-4 rounded-xl border border-purple-100">
+                <p className="text-xs font-semibold text-purple-600 uppercase mb-3">Reconstruction Confidence</p>
+                <div className="flex items-end gap-2 mb-2">
+                  <span className="text-3xl font-bold text-purple-700">{data.syntheticIdentityProfile?.completenessScore}%</span>
+                  <span className="text-sm text-purple-500 mb-1">Identity Sync</span>
+                </div>
+                <p className="text-xs text-purple-600/80 leading-relaxed">
+                  This percentage represents how easily a third party could reconstruct your full identity using only publicly available and breached data.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-gray-100">
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-4">Confirmed Social Footprint</p>
+              <div className="flex flex-wrap gap-4">
+                {socialProfiles.filter(p => p.profileFound).map(platform => (
+                  <div key={platform.name} className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-100 rounded-full shadow-sm">
+                    <span className="text-xs font-medium text-gray-700">{platform.name}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+const PeerComparisonSection = ({ data }: { data: AnalyticsAndCompliance['peerComparison'] }) => (
+  <Card className="bg-white border-purple-100 shadow-sm">
+    <CardHeader>
+      <CardTitle className="text-gray-900 flex items-center">
+        <BarChart3 className="h-5 w-5 mr-2 text-blue-500" />
+        Peer Benchmarking
+      </CardTitle>
+      <CardDescription>How your security posture compares to others in the {data.category}.</CardDescription>
+    </CardHeader>
+    <CardContent className="space-y-6">
+      <div className="flex justify-between items-end">
+        <div>
+          <p className="text-sm text-gray-500">Your Percentile</p>
+          <p className="text-4xl font-bold text-purple-600">{data.percentile}th</p>
+        </div>
+        <div className="text-right">
+          <p className="text-sm text-gray-500">Avg. Score</p>
+          <p className="text-2xl font-semibold text-gray-700">{data.averageScore}</p>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <div className="flex justify-between text-xs text-gray-500">
+          <span>Industry Average</span>
+          <span>Top Performer: {data.topPerformerScore}</span>
+        </div>
+        <div className="relative h-4 w-full bg-gray-100 rounded-full overflow-hidden">
+          <motion.div 
+            className="absolute top-0 left-0 h-full bg-purple-500"
+            initial={{ width: 0 }}
+            animate={{ width: `${data.userScore}%` }}
+          />
+          <div 
+            className="absolute top-0 h-full w-1 bg-gray-400 z-10"
+            style={{ left: `${data.averageScore}%` }}
+          />
+        </div>
+      </div>
+      <p className="text-xs text-gray-500 italic">
+        * Comparison based on anonymized data from users within the same professional sector.
+      </p>
+    </CardContent>
+  </Card>
+)
+
+const ThreatIntelligenceSection = ({ data }: { data: ThreatIntelligence }) => (
+  <div className="space-y-8">
+    <Card className="bg-white border-purple-100 shadow-sm">
+      <CardHeader>
+        <CardTitle className="text-gray-900 flex items-center">
+          <Zap className="h-5 w-5 mr-2 text-red-500" />
+          Personalized Emerging Threats
+        </CardTitle>
+        <CardDescription>Threats specifically identified based on your exposure profile.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {data.emergingThreats.map((threat, i) => (
+          <div key={i} className="p-4 bg-red-50/30 rounded-xl border border-red-100">
+            <div className="flex justify-between items-start mb-2">
+              <h4 className="font-bold text-gray-900 text-sm">{threat.name}</h4>
+              <Badge className={getSeverityColor(threat.riskLevel)}>{threat.riskLevel}</Badge>
+            </div>
+            <p className="text-xs text-gray-600 mb-3">{threat.description}</p>
+            <div className="space-y-1">
+              <p className="text-[10px] font-bold text-red-700 uppercase">Mitigation</p>
+              {threat.mitigation.slice(0, 2).map((m, j) => (
+                <p key={j} className="text-[10px] text-gray-500 flex items-center gap-1">
+                  <CheckCircle className="h-2 w-2 text-green-500" /> {m}
+                </p>
+              ))}
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <Card className="bg-white border-purple-100 shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-gray-900 flex items-center">
+            <TrendingUp className="h-5 w-5 mr-2 text-orange-500" />
+            Industry Threat Trends
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {data.industryTrends.map((trend, i) => (
+              <div key={i} className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+                <div className="flex justify-between items-start mb-1">
+                  <h4 className="font-semibold text-gray-900 text-sm">{trend.trend}</h4>
+                  <Badge variant="outline" className="text-[10px] capitalize">
+                    {trend.relevance} Relevance
+                  </Badge>
+                </div>
+                <p className="text-xs text-gray-600">{trend.impact}</p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+      <Card className="bg-white border-purple-100 shadow-sm">
+        <CardHeader>
+          <CardTitle className="text-gray-900 flex items-center">
+            <Globe className="h-5 w-5 mr-2 text-blue-500" />
+            Geographic Risk Factors
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {data.geographicRisks.map((risk, i) => (
+            <div key={i} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Badge className="bg-blue-100 text-blue-700 border-blue-200">{risk.region}</Badge>
+                <span className="text-xs text-gray-500">Regional Threats</span>
+              </div>
+              <ul className="space-y-2">
+                {risk.riskFactors.map((factor, j) => (
+                  <li key={j} className="text-xs text-gray-600 flex items-start gap-2">
+                    <div className="h-1.5 w-1.5 rounded-full bg-red-400 mt-1 shrink-0" />
+                    {factor}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  </div>
+)
+
+const ComplianceSection = ({ data }: { data: AnalyticsAndCompliance['compliance'] }) => (
+  <Card className="bg-white border-purple-100 shadow-sm">
+    <CardHeader>
+      <CardTitle className="text-gray-900 flex items-center">
+        <ClipboardCheck className="h-5 w-5 mr-2 text-green-500" />
+        Security Compliance Frameworks
+      </CardTitle>
+    </CardHeader>
+    <CardContent className="grid md:grid-cols-2 gap-6">
+      {data?.frameworks.map((f, i) => (
+        <div key={i} className="p-4 border border-gray-100 rounded-xl bg-gray-50/50">
+          <div className="flex justify-between items-center mb-4">
+            <h4 className="font-bold text-gray-900">{f.name}</h4>
+            <span className="text-2xl font-bold text-purple-600">{f.compliance}%</span>
+          </div>
+          <div className="w-full bg-gray-200 h-1.5 rounded-full mb-4">
+            <div className="bg-purple-500 h-1.5 rounded-full" style={{ width: `${f.compliance}%` }} />
+          </div>
+          <div className="space-y-2">
+            {f.requirements.map((req, j) => (
+              <div key={j} className="flex items-center justify-between text-xs">
+                <span className="text-gray-600">{req.requirement}</span>
+                <Badge className={
+                  req.status === 'compliant' ? 'bg-green-100 text-green-700' :
+                  req.status === 'partial' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                }>
+                  {req.status.replace('_', ' ')}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </CardContent>
+  </Card>
 )
 
 const PersonaCard = ({ persona }: { persona: ThreatPersona }) => {
@@ -1580,7 +1766,7 @@ const PersonaCard = ({ persona }: { persona: ThreatPersona }) => {
   )
 }
 
-const DeductiveAnalysisSection = ({ data }: { data: any }) => {
+const DeductiveAnalysisSection = ({ data }: { data: DeductiveAnalysis }) => {
     if (!data || !data.anomalies || data.anomalies.length === 0) {
         return (
             <Card className="bg-white border-purple-100 shadow-sm">
@@ -1622,7 +1808,7 @@ const DeductiveAnalysisSection = ({ data }: { data: any }) => {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {data.anomalies.map((anomaly: any, index: number) => (
+                {data.anomalies.map((anomaly, index: number) => (
                     <Alert key={index} className="border-red-200 bg-red-50/50">
                         <AlertTriangle className="h-4 w-4 text-red-500" />
                         <div>
@@ -1684,11 +1870,16 @@ function DashboardContent() {
     assets,
     activities,
     scores,
+    threatIntelligence,
+    compliance,
+    peerComparison,
+    trends,
     recommendations,
     aiInsights,
     aiConfidence,
     darkWebHits,
     inferredAnalysis,
+    deductiveAnalysis,
     threatPersonas,
     isLoading,
     loadError,
@@ -1841,6 +2032,7 @@ function DashboardContent() {
         <Tabs defaultValue="overview" className="space-y-8" onValueChange={handleTabChange}>
           <TabsList className="bg-white border border-purple-100 p-1 w-full justify-start overflow-x-auto shadow-sm rounded-xl">
             <TabsTrigger value="overview" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">Overview</TabsTrigger>
+            <TabsTrigger value="profile" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">Profile Reconstructor</TabsTrigger>
             <TabsTrigger value="intelligence" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">AI Intelligence</TabsTrigger>
             <TabsTrigger value="monitoring" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">Monitoring</TabsTrigger>
             <TabsTrigger value="actions" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-600 hover:text-purple-700 rounded-lg">Actions & History</TabsTrigger>
@@ -1849,10 +2041,14 @@ function DashboardContent() {
           <TabsContent value="overview" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
-              {isLoading && <p>Loading Metrics...</p>}
                 <MetricsGrid metrics={metrics} />
               </div>
-              <div className="lg:col-span-1">
+              <div className="lg:col-span-1 space-y-8">
+                {trends?.securityScoreHistory && <ScoreHistorySection history={trends.securityScoreHistory} />}
+                {peerComparison && <PeerComparisonSection data={peerComparison} />}
+                {!peerComparison && (
+                  <div className="h-48 border border-dashed border-gray-200 rounded-xl flex items-center justify-center text-gray-400 text-sm">Benchmarking data pending...</div>
+                )}
                 <AlertsSection
                   alerts={alerts}
                   onDismiss={handleDismissAlert}
@@ -1861,8 +2057,23 @@ function DashboardContent() {
                 />
               </div>
             </div>
-             {isLoading && <p>Loading Score Breakdown...</p>}
             <ScoreBreakdown scores={scores} />
+          </TabsContent>
+
+          <TabsContent value="profile" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
+            {inferredAnalysis ? (
+              <ProfileReconstructorSection 
+                data={inferredAnalysis} 
+                userName={userName} 
+                userEmail={userEmail}
+                socialProfiles={foundSocialProfiles} 
+              />
+            ) : (
+              <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
+                <BrainCircuit className="h-12 w-12 mx-auto mb-3 opacity-50 text-purple-400" />
+                <p>Identity reconstruction is only available after a scan.</p>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="intelligence" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
@@ -1961,13 +2172,14 @@ function DashboardContent() {
                 </div>
             )}
             {deductiveAnalysis ? (
-                <DeductiveAnalysisSection data={deductiveAnalysis as any} />
+                <DeductiveAnalysisSection data={deductiveAnalysis} />
             ) : (
                 <div className="text-center py-12 text-gray-500 bg-white rounded-xl border border-purple-100 shadow-sm">
                     <FileText className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
                     <p>Run a scan to generate the Deductive Analysis report.</p>
                 </div>
             )}
+            {threatIntelligence && <ThreatIntelligenceSection data={threatIntelligence} />}
             <ThreatPersonaSection personas={threatPersonas} />
           </TabsContent>
 
@@ -1991,6 +2203,7 @@ function DashboardContent() {
               onConfirm={handleConfirmProfile}
               onDeny={handleDenyProfile}
             />
+            {compliance && <ComplianceSection data={compliance} />}
             <SecurityRecommendations recommendations={recommendations} onAction={handleRecommendationAction} />
             <RecentActivitySection activities={activities} />
           </TabsContent>

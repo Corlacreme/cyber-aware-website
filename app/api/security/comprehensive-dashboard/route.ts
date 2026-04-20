@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server"
 import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
-import { ThreatPersona, scanSingleAsset } from "@/src/lib/data-aggregator"
+import { scanSingleAsset } from "@/src/lib/data-aggregator"
 import { performComprehensiveBreachCheck } from "@/app/api/security/comprehensive-breach-check/route"
 import { scanSocialPlatforms } from "@/app/api/security/social-platforms-scan/route"
 import { generateThreatPersona } from "@/src/lib/threat-persona-generator"
@@ -17,143 +17,72 @@ import {
   DASHBOARD_RECOMMENDATIONS_TEMPLATES,
   DASHBOARD_OUTRO_TEMPLATES
 } from "@/src/lib/chatbot/chat-templates"
+import { MonitoredAsset, DashboardData, SecurityMetric, SecurityAlert, ScoreData } from "@/types/security"
 
-
-interface ComplianceStatus {
-  frameworks: {
-    name: string
-    compliance: number
-    requirements: {
-      requirement: string
-      status: "compliant" | "partial" | "non_compliant"
-      description: string
-    }[]
-  }[]
-}
-
-interface MonitoredAsset {
-  id: string
-  name: string
-  type: "email" | "domain" | "social"
-  platform?: string
-  status: "secure" | "warning" | "breached" | "scanning"
-  lastScan: string
-  isEditable?: boolean
-}
-
-interface ActivityLog {
-  id: string
-  action: string
-  timestamp: string
-  status: "completed" | "failed" | "in-progress"
-}
-
-function buildDashboardAssets(email: string, breachData?: any, socialData?: any, confirmedProfiles: any[] = [], userAssets: any[] = []): MonitoredAsset[] {
-  const isMetadataPhase = !breachData || !socialData;
-  
-  const assets: MonitoredAsset[] = [
+function generateSecurityMetrics(breachData: any, socialData: any, scores: ScoreData): SecurityMetric[] {
+  return [
     {
-      id: "asset-email",
-      name: email,
-      type: "email",
-      status: isMetadataPhase ? "scanning" : (breachData.totalExposures > 0 ? "breached" : "secure"),
-      lastScan: new Date().toLocaleDateString(),
-      isEditable: false
+      name: "Identity Integrity",
+      value: `${Math.max(0, 100 - (breachData.totalExposures * 5))}/100`,
+      trend: breachData.totalExposures > 0 ? "down" : "stable",
+      severity: breachData.totalExposures > 5 ? "critical" : breachData.totalExposures > 0 ? "medium" : "low",
+      description: "Calculated based on confirmed data exposures and identity fragmentation.",
+    },
+    {
+      name: "Digital Footprint",
+      value: `${socialData.profilesFound} Profiles`,
+      trend: socialData.profilesFound > 8 ? "up" : "stable",
+      severity: socialData.profilesFound > 12 ? "high" : socialData.profilesFound > 5 ? "medium" : "low",
+      description: "Volume of public social presence relative to security baseline.",
+    },
+    {
+      name: "Fraud Risk Score",
+      value: `${Math.round(Math.max(0, 100 - scores.overall))}/100`,
+      trend: "stable",
+      severity: scores.overall < 50 ? "high" : "medium",
+      description: "Probabilistic likelihood of falling victim to financial fraud.",
+    },
+    {
+      name: "Email Security Score",
+      value: `${scores.email}/100`,
+      trend: scores.email < 70 ? "down" : "stable",
+      severity: scores.email < 60 ? "high" : "low",
+      description: "Resilience of primary identity identifiers against compromise.",
     }
   ];
-
-  const platformMap = !isMetadataPhase && socialData?.platforms
-    ? new Map<string, SocialPlatform>(
-        socialData.platforms
-          .filter((p: SocialPlatform) => !!p.profileUrl)
-          .map((p: SocialPlatform) => [p.profileUrl as string, p])
-      )
-    : null;
-
-  confirmedProfiles.forEach((profile: any, index: number) => {
-    let status: MonitoredAsset["status"] = isMetadataPhase ? "scanning" : "secure";
-    
-    if (platformMap && profile.url) {
-      const platformData = platformMap.get(profile.url);
-      if (platformData) {
-        if (platformData.riskLevel === 'high' || platformData.riskLevel === 'critical') status = 'warning';
-        if (breachData.breachDatabases?.some((db: any) => db.found && db.name.toLowerCase().includes(platformData.name.toLowerCase()))) {
-          status = 'breached';
-        }
-      }
-    }
-
-    assets.push({
-      id: `asset-social-${index}`,
-      name: profile.platform,
-      type: "social",
-      status,
-      lastScan: new Date().toLocaleDateString(),
-      isEditable: false
-    });
-  });
-
-interface DashboardData {
-  overallSecurityScore: number
-  riskLevel: "low" | "medium" | "high" | "critical"
-  metrics: SecurityMetric[]
-  alerts: SecurityAlert[]
-  threatIntelligence: ThreatIntelligence
-  compliance: ComplianceStatus
-  recommendations: Recommendation[]
-  trends: {
-    securityScoreHistory: { date: string; score: number }[]
-    alertTrends: { date: string; count: number; severity: string }[]
-    threatLandscape: { category: string; count: number }[]
-  }
-  peerComparison: {
-    category: string
-    userScore: number
-    averageScore: number
-    topPerformerScore: number
-    percentile: number
-  }
-  interactivePrompts: string[]
-  assets: MonitoredAsset[]
-  activities: ActivityLog[]
-  scores: ScoreData
-  darkWebHits: DarkWebHit[]
-  inferredAnalysis?: {
-    identityCompleteness: number
-    riskAppetite: number
-    privacyConsciousness: number
-    technicalSophistication: string
-    forecastedVectors: {
-      vector: string
-      probability: number
-      severity: string
-      reasoning: string
-    }[]
-    temporalDynamics: {
-      breachVelocity: number
-      exposureWindowYears: number
-      dormancyStatus: "Active" | "Dormant" | "Sporadic"
-    }
-    attackSurfaceTopology: {
-      attackSurfaceScore: number
-      criticalPathways: string[]
-      vectorDiversity: number
-    }
-    socioTechnicalGraph: {
-      influencePotential: number
-      targetValue: "Low" | "Medium" | "High" | "Critical"
-      socialGraphDensity: number
-    }
-  }
-  threatPersonas?: ThreatPersona[]
-  foundSocialProfiles?: SocialPlatform[]
 }
 
-function buildDashboardCacheKey(email: string, confirmedProfiles: any[]) {
-  const cacheSecret = process.env.CACHE_SECRET || "dashboard-cache"
-  const profileString = JSON.stringify(confirmedProfiles.map(p => p.url).sort());
-  const digest = createHmac("sha256", cacheSecret).update(email + profileString).digest("hex")
-  return `comprehensive-dashboard:${digest}`
+function generateSecurityAlerts(breachData: any, assets: MonitoredAsset[]): SecurityAlert[] {
+  const alerts: SecurityAlert[] = [];
+  if (breachData.totalExposures > 0) {
+    alerts.push({
+      id: `alert-breach-${Date.now()}`,
+      type: "breach",
+      severity: breachData.totalExposures > 5 ? "critical" : "high",
+      title: "Active Data Exposures Detected",
+      description: `Your identity was found in ${breachData.totalExposures} breaches. High risk of credential stuffing.`,
+      timestamp: new Date().toISOString(),
+      actionRequired: true,
+      status: "new",
+      affectedAssets: ["Email"],
+      recommendations: ["Change passwords", "Audit recent logins"]
+    });
+  }
+  assets.filter(a => a.status === 'warning').forEach(asset => {
+      alerts.push({
+          id: `alert-asset-${asset.id}`,
+          type: "vulnerability",
+          severity: "medium",
+          title: `Security Warning: ${asset.name}`,
+          description: "This asset is linked to high-risk platforms or contains OSINT hits.",
+          timestamp: new Date().toISOString(),
+          actionRequired: false,
+          status: "new",
+          affectedAssets: [asset.name],
+          recommendations: ["Review privacy settings"]
+      });
+  });
+  return alerts;
 }
 
 async function generateComprehensiveDashboard(userProfile: any): Promise<DashboardData> {
@@ -187,6 +116,16 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     })()
     : originalSocialData;
 
+  const mappedDarkWebHits = (breachData.breachDatabases || [])
+    .filter((db: any) => db.found)
+    .map((db: any, index: number) => ({
+      id: `hit-${index}-${Date.now()}`,
+      source: db.name,
+      dataType: (db.details?.[0]?.DataClasses || db.details?.[0]?.fields || ["Email", "PII"]).slice(0, 3).join(", "),
+      date: db.details?.[0]?.AddedDate || "Recently detected",
+      severity: (db.details?.[0]?.IsSensitive || breachData.sensitiveDataExposed) ? "critical" : "high"
+    }));
+
   const dashboard: DashboardData = {
     overallSecurityScore: 0,
     riskLevel: "medium",
@@ -217,17 +156,28 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     assets: [],
     activities: [],
     scores: { overall: 0, email: 0, social: 0 },
-    darkWebHits: [],
+    darkWebHits: mappedDarkWebHits,
     inferredAnalysis: inferredData ? {
       identityCompleteness: inferredData.syntheticIdentityProfile.completenessScore,
       riskAppetite: inferredData.digitalPsychometrics.riskAppetite,
       privacyConsciousness: inferredData.digitalPsychometrics.privacyConsciousness,
       technicalSophistication: inferredData.digitalPsychometrics.technicalSophistication,
+      riskLevel: inferredData.riskLevel,
+      syntheticIdentityProfile: inferredData.syntheticIdentityProfile,
+      correlationMatrix: inferredData.correlationMatrix,
+      digitalPsychometrics: inferredData.digitalPsychometrics,
+      digitalHygiene: inferredData.digitalHygiene,
+      targetAttractiveness: inferredData.targetAttractiveness,
       forecastedVectors: inferredData.forecastedVectors,
       temporalDynamics: inferredData.temporalDynamics,
       attackSurfaceTopology: inferredData.attackSurfaceTopology,
-      socioTechnicalGraph: inferredData.socioTechnicalGraph
+      socioTechnicalGraph: inferredData.socioTechnicalGraph,
+      deceptionSusceptibility: inferredData.deceptionSusceptibility,
+      recoveryPotential: inferredData.recoveryPotential,
+      threatTrajectory: inferredData.threatTrajectory,
+      crossVectorSynergy: inferredData.crossVectorSynergy
     } : undefined,
+    deductiveAnalysis: inferredData?.deductiveSynthesis as any,
     threatPersonas: threatPersonas,
     foundSocialProfiles: originalSocialData.platforms.filter((p: SocialPlatform) => p.profileFound),
   }
@@ -316,147 +266,17 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   baseScore -= assetImpact;
 
   dashboard.overallSecurityScore = Math.max(0, Math.round(baseScore));
+  dashboard.riskLevel = baseScore < 50 ? "critical" : baseScore < 70 ? "high" : baseScore < 85 ? "medium" : "low";
+  
   dashboard.scores = {
     overall: dashboard.overallSecurityScore,
-    email: Math.max(0, 100 - (breachData.totalExposures * 5) - (breachData.sensitiveDataExposed ? 15 : 0)),
-    social: Math.max(0, 100 - socialDataForReport.overallRiskScore)
+    email: Math.max(0, 100 - (breachData.totalExposures * 6)),
+    social: Math.max(0, 100 - (socialDataForReport.profilesFound * 8))
   };
 
-  return {
-    overall: Math.max(0, Math.round(baseScore)),
-    email: Math.max(0, 100 - (breachData.totalExposures * 5) - (breachData.sensitiveDataExposed ? 15 : 0)),
-    social: Math.max(0, 100 - socialDataForReport.overallRiskScore),
-    riskLevel: baseScore < 50 ? "high" : baseScore < 75 ? "medium" : "low"
-  };
-}
-
-function generateSecurityMetrics(breachData: any, socialDataForReport: any, scores: ScoreData): SecurityMetric[] {
-  return [
-    {
-      name: "Identity Integrity",
-      value: `${Math.max(0, 100 - (breachData.totalExposures * 5))}/100`,
-      trend: breachData.totalExposures > 0 ? "down" : "stable",
-      severity: breachData.totalExposures > 5 ? "critical" : breachData.totalExposures > 0 ? "medium" : "low",
-      description: `Integrity calculated based on ${breachData.totalExposures} confirmed data exposures.`,
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      name: "Digital Footprint",
-      value: socialDataForReport.profilesFound > 0 ? `${socialDataForReport.profilesFound} Profiles` : "Minimal",
-      trend: socialDataForReport.profilesFound > 10 ? "up" : "stable",
-      severity: socialDataForReport.profilesFound > 15 ? "high" : socialDataForReport.profilesFound > 5 ? "medium" : "low",
-      description: hasConfirmedProfiles
-        ? `${socialDataForReport.profilesFound} confirmed profiles found. Privacy Grade: ${socialDataForReport.privacyGrade}.`
-        : `${originalSocialData.profilesFound} potential profiles found. Privacy Grade: ${originalSocialData.privacyGrade}.`,
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      name: "Data Sensitivity Risk",
-      value: breachData.sensitiveDataExposed ? "Critical" : "Standard",
-      trend: "stable",
-      severity: socialDataForReport.profilesFound > 15 ? "high" : "low",
-      description: `${socialDataForReport.profilesFound} profiles found. Privacy Grade: ${socialDataForReport.privacyGrade}.`,
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      name: "Fraud Risk Score",
-      value: Math.round(1000 - (scores.overall * 8)),
-      trend: "stable",
-      severity: scores.overall < 50 ? "high" : "medium",
-      description: "Calculated probability of becoming a fraud victim based on exposure.",
-      lastUpdated: new Date().toISOString(),
-    }
-  ];
-}
-
-function generateSecurityAlerts(breachData: any, socialDataForReport: any, assets: MonitoredAsset[]): SecurityAlert[] {
-  const alerts: SecurityAlert[] = [];
-  const exposedTypes = (breachData.dataTypesExposed || []).map((t: string) => t.toLowerCase());
-
-  if (breachData.totalExposures > 0) {
-    alerts.push({
-      id: `alert-breach-${Math.random().toString(36).substr(2, 9)}`,
-      type: "breach",
-      severity: breachData.totalExposures > 5 ? "critical" : "high",
-      title: "Compromised Credentials Detected",
-      description: `Your email address was identified in ${breachData.totalExposures} separate data breaches. Exposed data includes: ${breachData.dataTypesExposed?.slice(0, 3).join(", ")}${breachData.dataTypesExposed?.length > 3 ? "..." : "."}`,
-      timestamp: new Date().toISOString(),
-      actionRequired: true,
-      status: "new",
-      affectedAssets: ["Email Identity", ...breachData.dataTypesExposed?.slice(0, 2) || []],
-      recommendations: ["Initiate password reset cycle", "Check HaveIBeenPwned for specifics", "Enable 2FA on linked accounts"]
-    });
-  } else {
-    alerts.push({
-      id: `alert-clean-${Math.random().toString(36).substr(2, 9)}`,
-      type: "monitoring",
-      severity: "low",
-      title: "No Active Breaches Detected",
-      description: "Your email address does not appear in our current breach database records.",
-      timestamp: new Date().toISOString(),
-      actionRequired: false,
-      status: "resolved",
-      affectedAssets: ["Email"],
-      recommendations: ["Continue monitoring", "Maintain good password hygiene"]
-    });
-  }
-
-  if (exposedTypes.includes("password")) {
-    alerts.push({
-      id: `alert-pwd-${Math.random().toString(36).substr(2, 9)}`,
-      type: "vulnerability",
-      severity: "critical",
-      title: "Password Exposure Confirmed",
-      description: "One or more of your passwords have been exposed in plain text or hash. This is a critical vulnerability.",
-      timestamp: new Date().toISOString(),
-      actionRequired: true,
-      status: "new",
-      affectedAssets: ["Account Access"],
-      recommendations: ["Use a password manager to generate unique passwords", "Change passwords on all high-value accounts"]
-    });
-  }
-
-  // Social Alerts
-  if (socialDataForReport.profilesFound > 0) {
-    dashboard.alerts.push({
-      id: `alert-social-${Date.now()}`,
-      type: "social",
-      severity:
-        socialDataForReport.profilesFound > 15
-          ? "high"
-          : socialDataForReport.profilesFound > 5
-            ? "medium"
-            : "low",
-      title: "Social Media Exposure Analysis",
-      description: `Found ${socialDataForReport.profilesFound} social media profiles. High visibility increases risk of social engineering.`,
-      timestamp: new Date(Date.now() - 3600000).toISOString(),
-      actionRequired: socialDataForReport.profilesFound > 10,
-      status: "acknowledged",
-      affectedAssets: ["Social Media Profiles", "Personal Information", "Location Data"],
-      recommendations: ["Review privacy settings", "Limit personal information sharing", "Audit friend lists"],
-    });
-  }
-  return alerts;
-}
-
-  // General Threat Alert
-  dashboard.alerts.push({
-      id: `alert-threat-${Date.now()}`,
-      type: "threat",
-      severity: "medium",
-      title: "AI-Powered Phishing Campaign Detected",
-      description: "New AI-generated phishing campaign targeting your industry/demographic",
-      timestamp: new Date(Date.now() - 7200000).toISOString(),
-      actionRequired: false,
-      status: "new",
-      affectedAssets: ["Email", "Social Media"],
-      recommendations: [
-        "Be extra cautious of personalized emails",
-        "Verify unexpected communications",
-        "Report suspicious messages",
-      ],
-  });
-
+  dashboard.metrics = generateSecurityMetrics(breachData, socialDataForReport, dashboard.scores);
+  dashboard.alerts = generateSecurityAlerts(breachData, dashboard.assets);
+  
   // 4. Personalized Threat Intelligence
   // Dynamic threats based on exposed data
   const dynamicThreats = [];
@@ -591,9 +411,8 @@ function generateSecurityAlerts(breachData: any, socialDataForReport: any, asset
     ],
   }
 
-  // 6. Tailored Recommendations
   if (breachData.totalExposures > 0) {
-    recommendations.push({
+    dashboard.recommendations.push({
       id: "rec-1",
       title: "Change Compromised Passwords",
       description: `Your email was found in ${breachData.totalExposures} breaches. Change passwords immediately.`,
@@ -601,31 +420,11 @@ function generateSecurityAlerts(breachData: any, socialDataForReport: any, asset
       status: "pending"
     });
   }
-  recommendations.push({
+  dashboard.recommendations.push({
     id: "rec-2",
     title: "Enable Two-Factor Authentication",
     description: "Add 2FA to your email and banking accounts to prevent unauthorized access.",
     impact: "high",
-    status: "pending"
-  });
-
-  if (socialDataForReport.profilesFound > 5) {
-    dashboard.recommendations.push({
-      id: "rec-3",
-      title: "Reduce Social Footprint",
-      description: `You have ${socialDataForReport.profilesFound} public profiles. Consider setting some to private.`,
-      impact: "medium",
-      status: "pending"
-    });
-  }
-  return recommendations;
-}
-
-  dashboard.recommendations.push({
-    id: "rec-4",
-    title: "Review Privacy Settings",
-    description: "Conduct a privacy audit on your major social media accounts.",
-    impact: "medium",
     status: "pending"
   });
 
@@ -673,48 +472,8 @@ function generateSecurityAlerts(breachData: any, socialDataForReport: any, asset
       status: "completed"
     }
   ];
-}
 
-async function generateComprehensiveDashboard(params: any): Promise<DashboardData> {
-  const { email, breachData, socialData, inferredData, threatPersonas, monitoredAssets, confirmedSocialProfiles = [] } = params;
-
-  const socialDataForReport = calculateSocialDataForReport(socialData, confirmedSocialProfiles);
-  const assets = buildDashboardAssets(email, breachData, socialData, confirmedSocialProfiles, monitoredAssets);
-  const scores = calculateDetailedScores(email, breachData, socialDataForReport, assets);
-
-  return {
-    overallSecurityScore: scores.overall,
-    riskLevel: scores.overall < 50 ? "high" : scores.overall < 75 ? "medium" : "low",
-    metrics: generateSecurityMetrics(breachData, socialDataForReport, scores),
-    alerts: generateSecurityAlerts(breachData, socialDataForReport, assets),
-    recommendations: generateRecommendations(breachData, socialDataForReport),
-    assets,
-    activities: generateActivityLog(),
-    scores,
-    darkWebHits: generateDarkWebHits(breachData),
-    inferredAnalysis: inferredData,
-    threatPersonas,
-    foundSocialProfiles: socialData.platforms,
-    deductiveAnalysis: inferredData.deductiveSynthesis,
-    threatIntelligence: { emergingThreats: [], industryTrends: [], geographicRisks: [] },
-    compliance: { frameworks: [] },
-    trends: {
-      securityScoreHistory: generateScoreHistory(scores.overall, email),
-      alertTrends: generateAlertTrends(email),
-      threatLandscape: [],
-    },
-    peerComparison: {
-      category: "Technology Sector",
-      userScore: scores.overall,
-      averageScore: 68,
-      topPerformerScore: 96,
-      percentile: Math.min(99, Math.floor((scores.overall / 100) * 100))
-    },
-    interactivePrompts: [
-      "How can I improve my Email Security Score?",
-      "What are the immediate steps to fix my critical issues?"
-    ]
-  };
+  return dashboard;
 }
 
 // Simple pseudo-random number generator seeded by a string (email)
@@ -836,16 +595,17 @@ export async function POST(request: NextRequest) {
         const refreshedAssets = await Promise.all(assetPromises);
 
         // 3. Generate remaining data that depends on refreshed assets
+        const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
+        const inferredData = inferenceEngine.compute();
+
         const threatPersonas = await generateThreatPersona({
           email,
           name,
           breaches: breachData.breachDatabases || [],
           socialPlatforms: socialData.platforms || [],
-          monitoredAssets: refreshedAssets
+          monitoredAssets: refreshedAssets,
+          inferredData
         });
-
-        const inferenceEngine = new DeepInferenceSystem(breachData, socialData);
-        const inferredData = inferenceEngine.compute();
 
         // 4. Generate the final dashboard object
         const dashboardData = await generateComprehensiveDashboard({
@@ -866,6 +626,11 @@ export async function POST(request: NextRequest) {
         enqueueData(controller, 'recommendations', dashboardData.recommendations);
         enqueueData(controller, 'darkWebHits', dashboardData.darkWebHits);
         enqueueData(controller, 'inferredAnalysis', dashboardData.inferredAnalysis);
+        enqueueData(controller, 'deductiveAnalysis', dashboardData.deductiveAnalysis);
+        enqueueData(controller, 'threatIntelligence', dashboardData.threatIntelligence);
+        enqueueData(controller, 'compliance', dashboardData.compliance);
+        enqueueData(controller, 'peerComparison', dashboardData.peerComparison);
+        enqueueData(controller, 'trends', dashboardData.trends);
         enqueueData(controller, 'threatPersonas', dashboardData.threatPersonas);
         enqueueData(controller, 'foundSocialProfiles', dashboardData.foundSocialProfiles);
         enqueueData(controller, 'activities', dashboardData.activities);
@@ -878,11 +643,11 @@ export async function POST(request: NextRequest) {
           activeAlerts: dashboardData.alerts.filter(a => a.status === 'new').length.toString(),
           criticalIssues: dashboardData.alerts.filter(a => a.severity === 'critical').length.toString()
         });
-        const metricsList = dashboardData.metrics.slice(0, 4).map(m => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
+        const metricsList = dashboardData.metrics.slice(0, 4).map((m: SecurityMetric) => `- **${m.name}:** ${m.value} (${m.trend === 'up' ? 'Improving' : m.trend === 'down' ? 'Declining' : 'Stable'})`).join('\n');
         const metricsSection = getRandomTemplate(DASHBOARD_METRICS_TEMPLATES, { metrics: metricsList });
-        const threatsList = dashboardData.threatIntelligence.emergingThreats.slice(0, 3).map(t => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
+        const threatsList = (dashboardData.threatIntelligence?.emergingThreats || []).slice(0, 3).map((t: any) => `- **${t.name}:** ${t.riskLevel.toUpperCase()} risk`).join('\n');
         const threatsSection = getRandomTemplate(DASHBOARD_THREATS_TEMPLATES, { threats: threatsList });
-        const recsList = dashboardData.recommendations.slice(0, 3).map(r => `- ${r.title}`).join('\n');
+        const recsList = dashboardData.recommendations.slice(0, 3).map((r: any) => `- ${r.title}`).join('\n');
         const recsSection = getRandomTemplate(DASHBOARD_RECOMMENDATIONS_TEMPLATES, { recommendations: recsList });
         const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
         const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;

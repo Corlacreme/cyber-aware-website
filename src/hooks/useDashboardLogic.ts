@@ -1,106 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { useUser, ConfirmedSocialProfile, MonitoredAsset } from "@/src/context/UserContext"
-import { computeInsightConfidence } from "@/src/lib/dashboard-utils"
+import { useUser } from "@/src/context/UserContext"
 import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
-
-export type { MonitoredAsset }
-
-export interface SecurityMetric {
-  name: string
-  value: string
-  trend: "up" | "down" | "stable"
-  severity: "low" | "medium" | "high" | "critical"
-  description?: string
-  change?: string
-}
-
-export interface SecurityAlert {
-  id: string
-  type: string
-  title: string
-  description: string
-  severity: "low" | "medium" | "high" | "critical"
-  timestamp: Date
-  actionRequired: boolean
-  status?: "new" | "acknowledged" | "resolved"
-  affectedAssets?: string[]
-  recommendations?: string[]
-}
-
-export interface ActivityLog {
-  id: string
-  action: string
-  timestamp: Date
-  status: "completed" | "failed" | "in-progress"
-}
-
-export interface ScoreData {
-  overall: number
-  email: number
-  social: number
-}
-
-export interface Recommendation {
-  id: string
-  title: string
-  description: string
-  impact: "high" | "medium" | "low"
-  status: "pending" | "completed" | "ignored"
-}
-
-export interface DarkWebHit {
-  id: string
-  source: string
-  dataType: string
-  date: string
-  severity: "critical" | "high" | "medium"
-}
-
-export interface InferredAnalysis {
-  identityCompleteness: number
-  riskAppetite: number
-  privacyConsciousness: number
-  technicalSophistication: string
-  forecastedVectors: {
-    vector: string
-    probability: number
-    severity: string
-    reasoning: string
-  }[]
-  temporalDynamics: {
-    breachVelocity: number
-    exposureWindowYears: number
-    dormancyStatus: "Active" | "Dormant" | "Sporadic"
-  }
-  attackSurfaceTopology: {
-    attackSurfaceScore: number
-    criticalPathways: string[]
-    vectorDiversity: number
-  }
-  socioTechnicalGraph: {
-    influencePotential: number
-    targetValue: "Low" | "Medium" | "High" | "Critical"
-    socialGraphDensity: number
-  }
-}
-
-export interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
-  likelihood: "low" | "medium" | "high" | "critical"
-  attackVector: string
-  exploitableData: string[]
-  attackScenario: string
-  preventionSteps: string[]
-}
-
-export interface DeltaSummary {
-  scoreDelta: number
-  alertDelta: number
-  recommendationDelta: number
-  darkWebDelta: number
-  lastScan: string
-}
+import { DeductiveAnalysis } from "@/types/security"
+import { MonitoredAsset, ConfirmedSocialProfile, SecurityAlert, SecurityMetric, ActivityLog, ScoreData, Recommendation, DarkWebHit, InferredAnalysis, ThreatPersona, DeltaSummary, ThreatIntelligence, AnalyticsAndCompliance } from "@/types/security"
 
 const parseInsightBlocks = (text: string) => {
   return text
@@ -129,7 +32,7 @@ const parseInsightBlocks = (text: string) => {
 
 export const useDashboardLogic = () => {
   const router = useRouter()
-  const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets } = useUser()
+  const { userEmail, userName, setUserEmail, setUserName, confirmedSocialProfiles, setConfirmedSocialProfiles, monitoredAssets, setMonitoredAssets, dashboardCache, setDashboardCache } = useUser()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false)
   const [pendingScanCredentials, setPendingScanCredentials] = useState<{email: string, name: string} | null>(null)
@@ -144,11 +47,16 @@ export const useDashboardLogic = () => {
   const [alerts, setAlerts] = useState<SecurityAlert[]>([])
   const [activities, setActivities] = useState<ActivityLog[]>([])
   const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0 })
+  const [threatIntelligence, setThreatIntelligence] = useState<ThreatIntelligence | null>(null)
+  const [compliance, setCompliance] = useState<AnalyticsAndCompliance['compliance'] | null>(null)
+  const [peerComparison, setPeerComparison] = useState<AnalyticsAndCompliance['peerComparison'] | null>(null)
+  const [trends, setTrends] = useState<AnalyticsAndCompliance['trends'] | null>(null)
   const [recommendations, setRecommendations] = useState<Recommendation[]>([])
   const [aiInsights, setAiInsights] = useState<string | null>(null)
   const [aiConfidence, setAiConfidence] = useState<{ score: number; label: string } | null>(null)
   const [darkWebHits, setDarkWebHits] = useState<DarkWebHit[]>([])
   const [inferredAnalysis, setInferredAnalysis] = useState<InferredAnalysis | null>(null)
+  const [deductiveAnalysis, setDeductiveAnalysis] = useState<DeductiveAnalysis | null>(null)
   const [threatPersonas, setThreatPersonas] = useState<ThreatPersona[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -171,8 +79,59 @@ export const useDashboardLogic = () => {
       ? insightBlocks.slice(0, -1)
       : insightBlocks
 
+  // Hydrate local state from cache on mount
+  useEffect(() => {
+    if (dashboardCache && metrics.length === 0 && !isStreaming && !isLoading) {
+      setMetrics(dashboardCache.metrics || []);
+      setScores(dashboardCache.scores || { overall: 0, email: 0, social: 0 });
+      setRecommendations(dashboardCache.recommendations || []);
+      setDarkWebHits(dashboardCache.darkWebHits || []);
+      setInferredAnalysis(dashboardCache.inferredAnalysis);
+      setDeductiveAnalysis(dashboardCache.deductiveAnalysis);
+      setThreatPersonas(dashboardCache.threatPersonas || []);
+      setFoundSocialProfiles(dashboardCache.foundSocialProfiles || []);
+      setAiInsights(dashboardCache.aiInsights);
+      setAiConfidence(dashboardCache.aiConfidence);
+      
+      // Restore complex objects with proper typing/dates
+      if (dashboardCache.threatIntelligence) setThreatIntelligence(dashboardCache.threatIntelligence);
+      if (dashboardCache.compliance) setCompliance(dashboardCache.compliance);
+      if (dashboardCache.peerComparison) setPeerComparison(dashboardCache.peerComparison);
+      if (dashboardCache.trends) setTrends(dashboardCache.trends);
+      setAlerts((dashboardCache.alerts || []).map((a: any) => ({ ...a, timestamp: new Date(a.timestamp) })));
+      setActivities((dashboardCache.activities || []).map((a: any) => ({ ...a, timestamp: new Date(a.timestamp) })));
+    }
+  }, [dashboardCache, isStreaming, isLoading, metrics.length]);
+
+  // Use refs to track baseline data for delta calculations and cache updates
+  // to avoid closure staleness during the async streaming loop.
+  const dashboardCacheRef = useRef(dashboardCache);
+  useEffect(() => {
+    dashboardCacheRef.current = dashboardCache;
+  }, [dashboardCache]);
+
   const fetchDashboardData = useCallback(async (options: { forceRefresh?: boolean } = {}) => {
     if (!userEmail || !userName) return;
+
+    // Local tracking object to accumulate stream data for use in the 'complete' event
+    const currentData = {
+      metrics: [] as SecurityMetric[],
+      threatIntelligence: null as ThreatIntelligence | null,
+      compliance: null as AnalyticsAndCompliance['compliance'] | null,
+      peerComparison: null as AnalyticsAndCompliance['peerComparison'] | null,
+      trends: null as AnalyticsAndCompliance['trends'] | null,
+      alerts: [] as SecurityAlert[],
+      scores: { overall: 0, email: 0, social: 0 } as ScoreData,
+      recommendations: [] as Recommendation[],
+      darkWebHits: [] as DarkWebHit[],
+      inferredAnalysis: null as InferredAnalysis | null,
+      deductiveAnalysis: null as DeductiveAnalysis | null,
+      threatPersonas: [] as ThreatPersona[],
+      foundSocialProfiles: [] as SocialPlatform[],
+      activities: [] as ActivityLog[],
+      aiInsights: null as string | null,
+      aiConfidence: null as { score: number; label: string } | null,
+    };
 
     try {
       setIsLoading(true)
@@ -215,24 +174,94 @@ export const useDashboardLogic = () => {
             const { type, payload } = JSON.parse(jsonString);
             
             switch (type) {
-              case 'scores': setScores(payload); break;
+              case 'scores': 
+                currentData.scores = payload;
+                setScores(payload); 
+                break;
               case 'assets': setMonitoredAssets(payload); break; // Sets the initial list with 'scanning' status
               case 'asset-update':
-                setMonitoredAssets(prev =>
-                  prev.map(a => a.id === payload.id ? payload : a)
+                setMonitoredAssets((prev: MonitoredAsset[]) =>
+                  prev.map((a: MonitoredAsset) => a.id === payload.id ? payload : a)
                 );
                 break;
-              case 'metrics': setMetrics(payload); break;
-              case 'alerts': setAlerts((payload || []).map((alert: any) => ({ ...alert, timestamp: new Date(alert.timestamp) }))); break;
-              case 'recommendations': setRecommendations(payload); break;
-              case 'darkWebHits': setDarkWebHits(payload); break;
-              case 'inferredAnalysis': setInferredAnalysis(payload); break;
-              case 'threatPersonas': setThreatPersonas(payload); break;
-              case 'foundSocialProfiles': setFoundSocialProfiles(payload); break;
-              case 'activities': setActivities((payload || []).map((activity: any) => ({ ...activity, timestamp: new Date(activity.timestamp) }))); break;
+              case 'metrics': 
+                currentData.metrics = payload;
+                setMetrics(payload); 
+                break;
+              case 'threatIntelligence': 
+                currentData.threatIntelligence = payload;
+                setThreatIntelligence(payload); 
+                break;
+              case 'compliance': 
+                currentData.compliance = payload;
+                setCompliance(payload); 
+                break;
+              case 'peerComparison': 
+                currentData.peerComparison = payload;
+                setPeerComparison(payload); 
+                break;
+              case 'trends':
+                currentData.trends = payload;
+                setTrends(payload);
+                break;
+              case 'alerts': {
+                const mappedAlerts = (payload || []).map((alert: any) => ({ ...alert, timestamp: new Date(alert.timestamp) }));
+                currentData.alerts = mappedAlerts;
+                setAlerts(mappedAlerts); 
+                break;
+              }
+              case 'recommendations': 
+                currentData.recommendations = payload;
+                setRecommendations(payload); 
+                break;
+              case 'darkWebHits': 
+                currentData.darkWebHits = payload;
+                setDarkWebHits(payload); 
+                break;
+              case 'inferredAnalysis': 
+                currentData.inferredAnalysis = payload;
+                setInferredAnalysis(payload); 
+                break;
+              case 'deductiveAnalysis': 
+                currentData.deductiveAnalysis = payload;
+                setDeductiveAnalysis(payload); 
+                break;
+              case 'threatPersonas': 
+                currentData.threatPersonas = payload;
+                setThreatPersonas(payload); 
+                break;
+              case 'foundSocialProfiles': 
+                currentData.foundSocialProfiles = payload;
+                setFoundSocialProfiles(payload); 
+                break;
+              case 'activities': {
+                const mappedActivities = (payload || []).map((activity: any) => ({ ...activity, timestamp: new Date(activity.timestamp) }));
+                currentData.activities = mappedActivities;
+                setActivities(mappedActivities); 
+                break;
+              }
               case 'aiInsights':
+                currentData.aiInsights = payload.insights;
+                currentData.aiConfidence = payload.confidence;
                 setAiInsights(payload.insights);
                 setAiConfidence(payload.confidence);
+                break;
+              case 'complete':
+                // When the stream completes, calculate deltas vs cache
+                if (dashboardCacheRef.current) {
+                  setDeltaSummary({
+                    scoreDelta: currentData.scores.overall - dashboardCacheRef.current.scores.overall,
+                    alertDelta: currentData.alerts.length - dashboardCacheRef.current.alerts.length,
+                    recommendationDelta: currentData.recommendations.length - dashboardCacheRef.current.recommendations.length,
+                    darkWebDelta: currentData.darkWebHits.length - dashboardCacheRef.current.darkWebHits.length,
+                    lastScan: new Date(dashboardCacheRef.current.lastUpdated).toLocaleDateString()
+                  });
+                }
+                // Update Cache for next time
+                setDashboardCache({
+                  ...currentData,
+                  lastUpdated: Date.now()
+                });
                 break;
             }
           } else if (part.startsWith('event: error')) {
@@ -346,17 +375,17 @@ export const useDashboardLogic = () => {
   }
 
   const handleConfirmProfile = (profile: ConfirmedSocialProfile) => {
-    if (!confirmedSocialProfiles.some(p => p.url === profile.url)) {
+    if (!confirmedSocialProfiles.some((p: ConfirmedSocialProfile) => p.url === profile.url)) {
       setConfirmedSocialProfiles([...confirmedSocialProfiles, profile]);
     }
-    setReviewedProfiles(prev => [...new Set([...prev, profile.url])]);
+    setReviewedProfiles((prev: string[]) => [...new Set([...prev, profile.url])]);
     setIsDataStale(true);
   };
 
   const handleDenyProfile = (url: string) => {
     // Remove from confirmed if it's there
-    setConfirmedSocialProfiles(prev => prev.filter(p => p.url !== url));
-    setReviewedProfiles(prev => [...new Set([...prev, url])]);
+    setConfirmedSocialProfiles((prev: ConfirmedSocialProfile[]) => prev.filter((p: ConfirmedSocialProfile) => p.url !== url));
+    setReviewedProfiles((prev: string[]) => [...new Set([...prev, url])]);
     setIsDataStale(true);
   };
 
@@ -368,7 +397,7 @@ export const useDashboardLogic = () => {
       lastScan: new Date().toLocaleDateString(),
       status: "scanning",
     };
-    setMonitoredAssets(prev => [...prev, newAsset]);
+    setMonitoredAssets((prev: MonitoredAsset[]) => [...prev, newAsset]);
 
     try {
       const response = await fetch('/api/security/scan-asset', {
@@ -388,32 +417,32 @@ export const useDashboardLogic = () => {
         finalStatus = 'warning'; // Indicate scan failure to the user
       }
       
-      setMonitoredAssets(prev => prev.map(a => 
+      setMonitoredAssets((prev: MonitoredAsset[]) => prev.map((a: MonitoredAsset) => 
         a.id === tempId 
         ? { ...a, status: finalStatus, lastScan: new Date().toLocaleDateString(), isScoreImpactful } 
         : a
       ));
     } catch (error) {
       console.error("Failed to call asset scan API:", error);
-      setMonitoredAssets(prev => prev.map(a => 
+      setMonitoredAssets((prev: MonitoredAsset[]) => prev.map((a: MonitoredAsset) => 
         a.id === tempId ? { ...a, status: 'warning' } : a // Indicate scan failure
       ));
     }
   };
 
   const handleUpdateAsset = (updatedAsset: MonitoredAsset) => {
-    setMonitoredAssets(prev => {
-      const assetToUpdate = prev.find(asset => asset.id === updatedAsset.id);
+    setMonitoredAssets((prev: MonitoredAsset[]) => {
+      const assetToUpdate = prev.find((asset: MonitoredAsset) => asset.id === updatedAsset.id);
       if (assetToUpdate?.isEditable === false) {
         console.warn(`Attempted to update a non-editable asset: ${assetToUpdate.name}`);
         return prev;
       }
-      return prev.map(asset => asset.id === updatedAsset.id ? updatedAsset : asset);
+      return prev.map((asset: MonitoredAsset) => asset.id === updatedAsset.id ? updatedAsset : asset);
     });
   };
 
   const handleDeleteAsset = (id: string) => { // This now INITIATES deletion
-    const assetToDelete = monitoredAssets.find(asset => asset.id === id);
+    const assetToDelete = monitoredAssets.find((asset: MonitoredAsset) => asset.id === id);
     if (assetToDelete?.isEditable === false) {
       console.warn(`Attempted to delete a non-editable asset: ${assetToDelete.name}`);
       return;
@@ -424,7 +453,7 @@ export const useDashboardLogic = () => {
 
   const handleConfirmDeleteAsset = () => {
     if (assetIdToDelete) {
-      setMonitoredAssets(prev => prev.filter(asset => asset.id !== assetIdToDelete));
+      setMonitoredAssets((prev: MonitoredAsset[]) => prev.filter((asset: MonitoredAsset) => asset.id !== assetIdToDelete));
     }
     setAssetIdToDelete(null);
     setIsDeleteConfirmOpen(false);
@@ -457,11 +486,16 @@ export const useDashboardLogic = () => {
     assets: monitoredAssets,
     activities,
     scores,
+    threatIntelligence,
+    compliance,
+    peerComparison,
+    trends,
     recommendations,
     aiInsights,
     aiConfidence,
     darkWebHits,
     inferredAnalysis,
+    deductiveAnalysis,
     threatPersonas,
     isLoading,
     loadError,

@@ -1,15 +1,7 @@
 /* src/lib/threat-persona-generator.ts */
 import { PERSONA_TEMPLATES, getRandomTemplate } from "./chatbot/chat-templates"
-import { MonitoredAsset } from "./data-aggregator"
-
-export interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
-  likelihood: "low" | "medium" | "high" | "critical"
-  attackVector: string
-  exploitableData: string[]
-  attackScenario: string
-  preventionSteps: string[]
-}
+import { MonitoredAsset, ThreatPersona } from "@/types/security"
+import { InferredData } from "./deep-inference-system"
 
 /**
  * Layer 1 & 2: Signal Extraction and Normalization
@@ -56,16 +48,29 @@ class ThreatSignalAnalyzer {
  * Calculates risk scores for different attack vectors based on signals.
  */
 class VectorScoringEngine {
-  calculateScores(signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, inferredData: InferredData) {
-    // Incorporating Bayesian Risk and Entropy into scoring logic
-    const mathBoost = (inferredData.deductiveSynthesis.bayesianRiskProbability > 0.7 ? 20 : 0) + (inferredData.deductiveSynthesis.digitalEntropy > 2.0 ? 10 : 0);
+  calculateScores(signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, inferredData?: InferredData) {
+    // 1. Dynamic Synergy Boost (Multiplicative Impact)
+    const synergy = inferredData?.crossVectorSynergy?.highestSynergy?.score || 0;
+    const synergyBoost = synergy > 70 ? 20 : synergy > 40 ? 10 : 0;
+
+    // 2. Behavioral Vulnerability (Psychological Factor)
+    const deceptionBoost = (inferredData?.deceptionSusceptibility?.score || 0) > 65 ? 15 : 0;
+
+    // 3. Trajectory Momentum (Escalation Factor)
+    const trajectoryBoost = inferredData?.threatTrajectory?.vectorEvolution === "Escalating Complexity" ? 10 : 0;
+
+    // 4. Base Cross-Domain Risk (Historical Factor)
+    const correlationBoost = (inferredData?.correlationMatrix?.crosscontaminationScore || 0) > 50 ? 10 : 0;
+
+    const globalBoost = synergyBoost + trajectoryBoost + correlationBoost;
 
     return {
-      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0),
-      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0) + (signals.hasMonitoredDomain ? 15 : 0),
-      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasMonitoredDomain ? 20 : 0),
-      doxing: (signals.hasLocationExposure ? 50 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasDatingExposure ? 20 : 0),
-      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0)
+      credentialStuffing: (signals.hasPasswordLeak ? 50 : 0) + (signals.breachCount > 3 ? 30 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0) + globalBoost,
+      socialEngineering: (signals.hasProfessionalExposure ? 40 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasPhoneLeak ? 30 : 0) + (signals.hasMonitoredDomain ? 15 : 0) + globalBoost + deceptionBoost,
+      identityTheft: (signals.hasPhysicalAddress ? 40 : 0) + (signals.hasFinancialLeak ? 40 : 0) + (signals.hasPhoneLeak ? 20 : 0) + (signals.hasMonitoredDomain ? 20 : 0) + globalBoost,
+      doxing: (signals.hasLocationExposure ? 50 : 0) + (signals.hasHighSocialVisibility ? 30 : 0) + (signals.hasDatingExposure ? 20 : 0) + globalBoost,
+      scamming: (signals.hasPhoneLeak ? 40 : 0) + (signals.hasDatingExposure ? 40 : 0) + (signals.breachCount > 0 ? 20 : 0) + (signals.hasWarningAsset ? 10 : 0) + globalBoost + deceptionBoost,
+      ransomwareTarget: (signals.breachCount > 2 ? 30 : 0) + (signals.hasMonitoredDomain ? 30 : 0) + (signals.hasPasswordLeak ? 20 : 0) + globalBoost
     };
   }
 }
@@ -80,7 +85,7 @@ function getRandomItems<T>(array: T[], count: number): T[] {
  * Generates detailed personas based on high scores.
  */
 class PersonaGenerator {
-  generate(userData: { email: string, name: string }, signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, scores: ReturnType<VectorScoringEngine['calculateScores']>, inferredData: InferredData): ThreatPersona[] {
+  generate(userData: { email: string, name: string }, signals: ReturnType<ThreatSignalAnalyzer['getSignals']>, scores: ReturnType<VectorScoringEngine['calculateScores']>, inferredData?: InferredData): ThreatPersona[] {
     const personas: ThreatPersona[] = [];
 
     const context = {
@@ -167,13 +172,16 @@ class PersonaGenerator {
 
     // Fallback Persona if no specific high risks found
     if (personas.length === 0) {
+      const isVisible = signals.hasHighSocialVisibility || signals.hasProfessionalExposure;
       personas.push({
-        attackerType: "cybercriminal",
+        attackerType: isVisible ? "social_engineer" : "cybercriminal",
         likelihood: "low",
-        attackVector: "Opportunistic Phishing",
-        exploitableData: ["Email"],
-        attackScenario: getRandomTemplate(PERSONA_TEMPLATES.fallback.scenarios, context),
-        preventionSteps: getRandomItems(PERSONA_TEMPLATES.fallback.prevention, 3)
+        attackVector: isVisible ? "Social Discovery & Phishing" : "Opportunistic Phishing",
+        exploitableData: ["Email", ...(isVisible ? ["Social Identifiers"] : [])],
+        attackScenario: isVisible 
+          ? "Attackers utilize your public social identifiers to craft low-complexity but personalized phishing lures."
+          : "Standard automated attempts to access accounts using publicly available email lists and common password combinations.",
+        preventionSteps: ["Maintain good password hygiene", "Enable 2FA", "Review privacy settings"]
       });
     }
 
@@ -189,6 +197,7 @@ export async function generateThreatPersona(userData: {
   breaches: any[]
   socialPlatforms: any[]
   monitoredAssets: MonitoredAsset[]
+  inferredData?: InferredData
 }): Promise<ThreatPersona[]> {
   try {
     // 1. Initialize the Signal Analyzer
