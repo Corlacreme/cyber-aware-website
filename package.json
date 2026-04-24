@@ -7,19 +7,12 @@
     "dev": "next dev",
     "lint": "eslint .",
     "start": "next start",
-    "test": "vitest",
-    "test:ui": "vitest --ui",
-    "test:coverage": "vitest --coverage",
-    "coverage": "vitest run --coverage",
-    "perf:test": "ts-node scripts/performance-test.ts",
-    "perf:monitor": "ts-node scripts/performance-test.ts --type monitoring --duration 300000",
-    "perf:benchmark": "ts-node scripts/performance-test.ts --type benchmarking --iterations 10",
-    "perf:load": "ts-node scripts/performance-test.ts --type load --users 50",
-    "perf:report": "ts-node scripts/performance-test.ts --type report --output html --save",
     "stop": "echo 'Stopping Next.js app...'"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^3.0.53",
     "@hookform/resolvers": "^3.10.0",
+    "@microsoft/clarity": "latest",
     "@radix-ui/react-accordion": "1.2.2",
     "@radix-ui/react-alert-dialog": "1.1.4",
     "@radix-ui/react-aspect-ratio": "1.1.1",
@@ -48,7 +41,6 @@
     "@radix-ui/react-toggle-group": "1.1.1",
     "@radix-ui/react-tooltip": "1.1.6",
     "ai": "^5.0.0",
-    "@microsoft/clarity": "latest",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
@@ -59,6 +51,7 @@
     "lucide-react": "^0.454.0",
     "next": "^15.1.0",
     "next-themes": "^0.4.6",
+    "node-ical": "^0.26.0",
     "react": "^19.0.0",
     "react-calendar": "^5.1.0",
     "react-day-picker": "9.8.0",
@@ -68,7 +61,6 @@
     "react-modal": "^3.16.3",
     "react-resizable-panels": "^2.1.7",
     "recharts": "^3.5.1",
-    "node-ical": "^0.20.1",
     "rss-parser": "^3.13.0",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.5.5",
@@ -77,17 +69,10 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
-    "@playwright/test": "^1.45.3",
-    "@testing-library/jest-dom": "^6.4.8",
-    "@testing-library/react": "^16.0.0",
-    "@testing-library/user-event": "^14.5.2",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/react-modal": "^3.16.3",
-    "@vitejs/plugin-react": "^5.1.2",
-    "@vitest/coverage-v8": "^4.0.15",
-    "@vitest/ui": "^4.0.15",
     "eslint": "^9",
     "eslint-config-next": "^15.1.0",
     "jsdom": "^24.1.1",
@@ -95,14 +80,11 @@
     "prettier": "^3.3.3",
     "tailwindcss": "^4.0.0",
     "tailwindcss-animate": "^1.0.7",
-    "typescript": "^5",
-    "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^4.0.15"
+    "typescript": "^5"
   },
   "overrides": {
     "brace-expansion": "1.1.13",
     "flatted": "3.4.2",
-    "picomatch": "4.0.4",
-    "vite": "7.3.2"
+    "picomatch": "4.0.4"
   }
 }

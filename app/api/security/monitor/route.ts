@@ -82,7 +82,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     nextCheck: new Date(Date.now() + 86400000), // 24 hours from now
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPENAI_MODEL || "gpt-4o",
       cacheEnabled: true
     }
   })

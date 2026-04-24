@@ -17,9 +17,6 @@ export * from './data';
 // UI Interfaces
 export * from './ui';
 
-// Performance Interfaces
-export * from './performance';
-
 // Utility Interfaces
 export * from './utils';
 

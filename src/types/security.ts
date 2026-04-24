@@ -49,6 +49,7 @@ export interface ScoreData {
   overall: number;
   email: number;
   social: number;
+  fraud: number;
   riskLevel?: Severity;
 }
 
@@ -97,6 +98,12 @@ export interface ConfirmationModalProps {
 export interface ExposedAttributeDetail {
   attribute: string;
   sources: string[];
+}
+
+export interface InsightBlock {
+  heading?: string;
+  items?: string[];
+  paragraph?: string;
 }
 
 export interface InferredAnalysis {
@@ -187,15 +194,6 @@ export interface InferredAnalysis {
     highestSynergy: { vectors: string[]; score: number; implication: string } | null;
   };
   deductiveSynthesis?: DeductiveAnalysis;
-}
-
-export interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer";
-  likelihood: Severity;
-  attackVector: string;
-  exploitableData: string[];
-  attackScenario: string;
-  preventionSteps: string[];
 }
 
 export interface SocialPlatform {
@@ -332,6 +330,7 @@ export interface DashboardCache {
   threatIntelligence: ThreatIntelligence | null;
   compliance: AnalyticsAndCompliance['compliance'] | null;
   peerComparison: AnalyticsAndCompliance['peerComparison'] | null;
+  trends: AnalyticsAndCompliance['trends'] | null;
   threatPersonas: ThreatPersona[];
   foundSocialProfiles: SocialPlatform[];
   activities: ActivityLog[];
@@ -364,10 +363,113 @@ export interface UserContextType {
 }
 
 export interface ThreatPersona {
-  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer"
-  likelihood: "low" | "medium" | "high" | "critical"
-  attackVector: string
-  exploitableData: string[]
-  attackScenario: string
-  preventionSteps: string[]
+  attackerType: "cybercriminal" | "scammer" | "identity_thief" | "stalker" | "social_engineer";
+  likelihood: Severity;
+  attackVector: string;
+  exploitableData: string[];
+  attackScenario: string;
+  preventionSteps: string[];
+}
+
+// --- Component Prop Interfaces ---
+
+export interface SocialProfileReviewProps {
+  foundProfiles: SocialPlatform[];
+  confirmedProfiles: ConfirmedSocialProfile[];
+  reviewedProfiles: string[];
+  onConfirm: (profile: ConfirmedSocialProfile) => void;
+  onDeny: (url: string) => void;
+}
+
+export interface LoadingOverlayProps {
+  isLoading: boolean;
+}
+
+export interface ExplanationTooltipProps {
+  text: string;
+}
+
+export interface DashboardHeaderProps {
+  onScan: () => void;
+  isScanning: boolean;
+}
+
+export interface MetricsGridProps {
+  metrics: SecurityMetric[];
+}
+
+export interface AlertsSectionProps {
+  alerts: SecurityAlert[];
+  onDismiss: (id: string) => void;
+  onView: (alert: SecurityAlert) => void;
+  onResolve: (id: string) => void;
+}
+
+export interface ScoreBreakdownProps {
+  scores: ScoreData;
+}
+
+export interface IdentityMonitoringSectionProps {
+  assets: MonitoredAsset[];
+  onAdd: (asset: Omit<MonitoredAsset, "id" | "lastScan" | "status">) => Promise<void>;
+  onUpdate: (asset: MonitoredAsset) => void;
+  onDelete: (id: string) => void;
+}
+
+export interface SecurityRecommendationsProps {
+  recommendations: Recommendation[];
+  onAction: (id: string, action: 'complete' | 'ignore') => void;
+}
+
+export interface DarkWebMonitoringBoardProps {
+  hits: DarkWebHit[];
+}
+
+export interface RecentActivitySectionProps {
+  activities: ActivityLog[];
+}
+
+export interface AIInferenceSectionProps {
+  data: InferredAnalysis;
+}
+
+export interface ScoreHistorySectionProps {
+  history: { date: string; score: number }[];
+}
+
+export interface ProfileReconstructorSectionProps {
+  data: InferredAnalysis | null;
+  userName: string;
+  userEmail: string;
+  socialProfiles: SocialPlatform[];
+}
+
+export interface PeerComparisonSectionProps {
+  data: AnalyticsAndCompliance['peerComparison'];
+}
+
+export interface ThreatIntelligenceSectionProps {
+  data: ThreatIntelligence;
+}
+
+export interface ComplianceSectionProps {
+  data: AnalyticsAndCompliance['compliance'];
+}
+
+export interface PersonaCardProps {
+  persona: ThreatPersona;
+}
+
+export interface DeductiveAnalysisSectionProps {
+  data: DeductiveAnalysis;
+}
+
+export interface ThreatPersonaSectionProps {
+  personas: ThreatPersona[];
+}
+
+export interface DeleteConfirmationDialogProps {
+  isOpen: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
 }

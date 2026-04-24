@@ -1,8 +1,8 @@
 import ical from 'node-ical';
-import { RSSFeed, RSSFeedItem } from '@/src/lib/interfaces/community';
+import { CalendarFeed, CalendarEvent } from '@/src/types';
 
 export class CalendarService {
-  async fetchCalendar(url: string): Promise<RSSFeed> {
+  async fetchCalendar(url: string): Promise<CalendarFeed> {
     try {
       // Use native fetch to get better control over the request and response types
       const response = await fetch(url, {
@@ -32,21 +32,17 @@ export class CalendarService {
           const duration = vevent.end ? (vevent.end.getTime() - vevent.start.getTime()) : 0;
           const eventInstances: RSSFeedItem[] = [];
 
-          // Helper to format the mapping logic to avoid duplication
-          const mapToItem = (start: Date, end?: Date, instanceId?: string): RSSFeedItem => ({
+          const mapToItem = (start: Date, end?: Date, instanceId?: string): CalendarEvent => ({
+            uid: instanceId ? `${vevent.uid}_${instanceId}` : vevent.uid,
             title: vevent.summary || 'Untitled Event',
-            link: vevent.url || '',
             description: vevent.description || '',
-            content: vevent.description || '',
-            pubDate: start.toISOString(),
-            author: typeof vevent.organizer === 'string' 
+            start: start.toISOString(),
+            end: end?.toISOString(),
+            location: vevent.location || 'Online',
+            url: vevent.url || '',
+            organizer: typeof vevent.organizer === 'string' 
               ? vevent.organizer 
-              : (vevent.organizer as any)?.params?.CN || (vevent.organizer as any)?.val || '',
-            guid: instanceId ? `${vevent.uid}_${instanceId}` : vevent.uid,
-            categories: [
-              `location:${vevent.location || 'Online'}`,
-              `end:${end?.toISOString() || ''}`
-            ]
+              : (vevent.organizer as any)?.params?.CN || (vevent.organizer as any)?.val || ''
           });
 
           // 1. Handle Recurring Events

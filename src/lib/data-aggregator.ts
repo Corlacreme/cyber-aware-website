@@ -1,33 +1,14 @@
 // src/lib/data-aggregator.ts
 import { performComprehensiveBreachCheck, ComprehensiveBreachResult } from "@/app/api/security/comprehensive-breach-check/route";
-import { scanSocialPlatforms, SocialFootprintResult, SocialPlatform } from "@/app/api/security/social-platforms-scan/route";
-import { generateThreatPersona, ThreatPersona } from "./threat-persona-generator";
+import { scanSocialPlatforms, SocialFootprintResult } from "@/app/api/security/social-platforms-scan/route";
+import { generateThreatPersona } from "./threat-persona-generator";
 import { DeepInferenceSystem, InferredData } from "./deep-inference-system";
 import { llmCache } from "./cache";
 import { createHmac } from "crypto";
 import { fetchHudsonRock, mapHudsonRockFindings } from "@/src/lib/hudson-rock";
+import { AssetStatus, MonitoredAsset, ThreatPersona } from "@/src/types/security";
 
-export type { ThreatPersona };
 export type { InferredData };
-
-type AssetType = "email" | "domain" | "social";
-type AssetStatus = "secure" | "warning" | "breached" | "scanning";
-
-interface AssetToScan {
-  type: AssetType;
-  name: string;
-  platform?: string;
-}
-
-export interface MonitoredAsset {
-  id: string;
-  name: string;
-  type: AssetType;
-  platform?: string;
-  status: AssetStatus;
-  lastScan: string;
-  isEditable?: boolean;
-}
 
 export interface UserProfile {
   email: string;
@@ -83,6 +64,14 @@ export async function aggregateUserData(
   let refreshedAssets = monitoredAssets;
   if (monitoredAssets.length > 0) {
      const assetPromises = monitoredAssets.map(async (asset) => {
+         // Optimization: Reuse breachData if the asset is the primary email
+         if (asset.type === 'email' && asset.name.toLowerCase() === email.toLowerCase()) {
+             return { 
+                 ...asset, 
+                 status: breachData.totalExposures > 0 ? "breached" : "secure" as AssetStatus, 
+                 lastScan: new Date().toLocaleDateString() 
+             };
+         }
          const result = await scanSingleAsset(asset);
          return { ...asset, status: result.status, lastScan: new Date().toLocaleDateString() };
      });
@@ -115,7 +104,7 @@ export async function aggregateUserData(
   return aggregatedData;
 }
 
-function buildAssetCacheKey(asset: AssetToScan) {
+function buildAssetCacheKey(asset: MonitoredAsset) {
   const { type, name, platform } = asset;
   const cacheSecret = process.env.CACHE_SECRET || "asset-scan-cache";
   const value = platform ? `${name}-${platform}` : name;
@@ -131,7 +120,7 @@ function buildAssetCacheKey(asset: AssetToScan) {
  * @returns A promise that resolves to the asset's status and scan details.
  */
 export async function scanSingleAsset(
-  asset: AssetToScan
+  asset: MonitoredAsset
 ): Promise<{ status: AssetStatus; scanDetails: any, isScoreImpactful: boolean }> {
   const { type, name, platform } = asset;
 

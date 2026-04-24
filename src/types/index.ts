@@ -65,3 +65,21 @@ export interface LearnItem {
   description: string;
   link: string;
 }
+
+export interface CalendarEvent {
+  uid: string;
+  title: string;
+  description: string;
+  start: string;
+  end?: string;
+  location: string;
+  url: string;
+  organizer: string;
+}
+
+export interface CalendarFeed {
+  title: string;
+  description: string;
+  link: string;
+  items: CalendarEvent[];
+}

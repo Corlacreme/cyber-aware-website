@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { llmCache } from "@/src/lib/cache"
 import { aggregateUserData } from "@/src/lib/data-aggregator"
 import { SecurityCalculator, DataValidator, errorManager, withErrorHandling } from "@/src/lib/security-utils"
-import type { SecurityProfile } from "@/src/lib/interfaces"
+import type { SecurityProfile, PersonalizedThreatModel } from "@/src/lib/interfaces"
 import { 
   getRandomTemplate,
   ADVISOR_INTRO_TEMPLATES,
@@ -105,16 +105,16 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     },
     threatModel: {
       primaryThreats: threatModel.primaryThreats,
-      attackScenarios: threatModel.attackScenarios.map((scenario: any) => ({
+      attackScenarios: threatModel.attackScenarios.map((scenario: PersonalizedThreatModel["attackScenarios"][number]) => ({
         scenario: scenario.scenario,
-        likelihood: scenario.likelihood,
-        impact: scenario.impact,
+        likelihood: scenario.likelihood as "high" | "medium" | "low",
+        impact: scenario.impact as "high" | "medium" | "low",
         description: scenario.description,
         prevention: scenario.prevention,
       })),
-      riskFactors: threatModel.riskFactors.map((factor: any) => ({
+      riskFactors: threatModel.riskFactors.map((factor: PersonalizedThreatModel["riskFactors"][number]) => ({
         factor: factor.factor,
-        severity: factor.severity,
+        severity: factor.severity as "high" | "medium" | "low" | "critical",
         explanation: factor.explanation,
         mitigation: factor.mitigation,
       })),
@@ -134,7 +134,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     metadata: {
       timestamp: new Date().toISOString(),
       cacheEnabled: true,
-      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPENAI_MODEL || "gpt-4o",
       cacheKey: cacheKey
     },
   })

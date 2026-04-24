@@ -81,3 +81,89 @@ export interface PersonalizedThreatModel {
     mitigation: string[];
   }[];
 }
+
+export interface FraudRiskFactors {
+  // Personal Information Exposure
+  emailBreaches: number
+  socialMediaExposure: number
+  personalInfoPublic: number
+  contactInfoExposed: boolean
+
+  // Financial Risk Indicators
+  financialDataExposed: boolean
+  creditCardInBreaches: boolean
+  bankingInfoPublic: boolean
+
+  // Behavioral Risk Factors
+  passwordReuse: boolean
+  twoFactorEnabled: boolean
+  securityAwareness: number // 1-10 scale
+
+  // Demographic Risk Factors
+  ageGroup: "18-25" | "26-35" | "36-50" | "51-65" | "65+"
+  location: string
+  incomeLevel: "low" | "medium" | "high"
+
+  // Technology Usage
+  deviceSecurity: number // 1-10 scale
+  internetUsage: "light" | "moderate" | "heavy"
+  onlineShoppingFrequency: "rare" | "occasional" | "frequent"
+
+  // Social Engineering Susceptibility
+  socialTrust: number // 1-10 scale (higher = more trusting)
+  scamAwareness: number // 1-10 scale
+
+  // Recent Activity
+  recentBreaches: boolean
+  suspiciousActivity: boolean
+  newAccountsOpened: number
+}
+
+export interface FraudScore {
+  overallScore: number // 0-1000 scale
+  riskLevel: "very_low" | "low" | "medium" | "high" | "very_high" | "critical"
+
+  categoryScores: {
+    identityTheft: number
+    financialFraud: number
+    socialEngineering: number
+    accountTakeover: number
+    investmentScams: number
+    romanceScams: number
+    techSupportScams: number
+    phishingAttacks: number
+  }
+
+  riskFactors: {
+    factor: string
+    impact: number
+    severity: "low" | "medium" | "high" | "critical"
+    explanation: string
+  }[]
+
+  protectiveFactors: {
+    factor: string
+    protection: number
+    explanation: string
+  }[]
+
+  vulnerabilityProfile: {
+    primaryVulnerabilities: string[]
+    attackVectors: string[]
+    targetValue: number // How attractive you are to fraudsters
+  }
+
+  recommendations: {
+    immediate: string[]
+    shortTerm: string[]
+    longTerm: string[]
+    monitoring: string[]
+  }
+
+  trendingThreats: {
+    threat: string
+    relevance: number
+    description: string
+    prevention: string[]
+  }[]
+}

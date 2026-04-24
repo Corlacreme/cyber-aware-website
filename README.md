@@ -48,7 +48,7 @@ The platform serves as both an educational resource and a practical security too
 | | Zod | ^3.25.76 | Runtime type checking and validation |
 | **Testing** | Vitest | ^4.0.15 | Fast, modern testing framework with coverage |
 | | Playwright | ^1.45.3 | End-to-end browser testing and automation |
-| **AI/ML** | OpenRouter AI SDK | ^1.2.5 | Multi-provider LLM integration with cost optimization |
+| **AI/ML** | OpenAI SDK | ^1.0.0 | Direct OpenAI integration for advanced security logic |
 | **Performance** | Framer Motion | ^11.5.1 | Smooth animations and transitions |
 | | Embla Carousel | ^8.6.0 | Touch-friendly carousel components |
 | **Build Tools** | ESLint | ^9 | Modern linting with TypeScript support |
@@ -90,9 +90,9 @@ Create a `.env.local` file in the project root with the following optional varia
 GOOGLE_SHEETS_API_KEY=your-api-key
 GOOGLE_SHEETS_SPREADSHEET_ID=your-spreadsheet-id
 
-# AI Configuration (for AI Shield features)
-OPENROUTER_API_KEY=your-openrouter-api-key
-OPENROUTER_MODEL=gpt-4  # or other supported models
+# OpenAI Configuration (for AI Shield features)
+OPENAI_API_KEY=your-openai-api-key
+OPENAI_MODEL=gpt-4o  # or other supported models
 
 # Performance Monitoring
 PERFORMANCE_MONITORING_ENABLED=true

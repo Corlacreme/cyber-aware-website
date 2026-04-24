@@ -7,20 +7,20 @@ import { scanSocialPlatforms } from "@/app/api/security/social-platforms-scan/ro
 import { generateThreatPersona } from "@/src/lib/threat-persona-generator"
 import { DeepInferenceSystem } from "@/src/lib/deep-inference-system"
 import { computeInsightConfidence } from "@/src/lib/dashboard-utils"
-import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
-import {
+import { SecurityDataNormalizer } from "@/src/lib/security-utils"
+import { 
   getRandomTemplate,
   DASHBOARD_INTRO_TEMPLATES,
   DASHBOARD_SUMMARY_TEMPLATES,
   DASHBOARD_METRICS_TEMPLATES,
   DASHBOARD_THREATS_TEMPLATES,
   DASHBOARD_RECOMMENDATIONS_TEMPLATES,
-  DASHBOARD_OUTRO_TEMPLATES
+  DASHBOARD_OUTRO_TEMPLATES 
 } from "@/src/lib/chatbot/chat-templates"
-import { MonitoredAsset, DashboardData, SecurityMetric, SecurityAlert, ScoreData } from "@/types/security"
+import { MonitoredAsset, DashboardData, SecurityMetric, SecurityAlert, ScoreData, SocialPlatform } from "@/src/types/security"
 
-function generateSecurityMetrics(breachData: any, socialData: any, scores: ScoreData): SecurityMetric[] {
-  return [
+function generateSecurityMetrics(breachData: any, socialData: any, scores: ScoreData, inferredData?: any): SecurityMetric[] {
+  const metrics: SecurityMetric[] = [
     {
       name: "Identity Integrity",
       value: `${Math.max(0, 100 - (breachData.totalExposures * 5))}/100`,
@@ -36,24 +36,47 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
       description: "Volume of public social presence relative to security baseline.",
     },
     {
-      name: "Fraud Risk Score",
-      value: `${Math.round(Math.max(0, 100 - scores.overall))}/100`,
-      trend: "stable",
-      severity: scores.overall < 50 ? "high" : "medium",
-      description: "Probabilistic likelihood of falling victim to financial fraud.",
-    },
-    {
       name: "Email Security Score",
       value: `${scores.email}/100`,
       trend: scores.email < 70 ? "down" : "stable",
       severity: scores.email < 60 ? "high" : "low",
       description: "Resilience of primary identity identifiers against compromise.",
-    }
+    },
   ];
+
+  if (inferredData) {
+    metrics.push(
+      {
+        name: "Attack Surface Index",
+        value: `${inferredData.attackSurfaceTopology?.attackSurfaceScore || 0}/100`,
+        trend: "stable",
+        severity: (inferredData.attackSurfaceTopology?.attackSurfaceScore || 0) > 60 ? "high" : "low",
+        description: "Measures the breadth of pathways an attacker could use to compromise your accounts.",
+      },
+      {
+        name: "Target Attractiveness",
+        value: `${inferredData.targetAttractiveness?.score || 0}/100`,
+        trend: "stable",
+        severity: (inferredData.targetAttractiveness?.score || 0) > 70 ? "critical" : "medium",
+        description: "Evaluates how lucrative your data profile appears to professional cybercriminals.",
+      },
+      {
+        name: "Deception Susceptibility",
+        value: `${inferredData.deceptionSusceptibility?.score || 0}/100`,
+        trend: "stable",
+        severity: (inferredData.deceptionSusceptibility?.score || 0) > 50 ? "high" : "low",
+        description: "AI-assessed vulnerability to psychological manipulation and social engineering.",
+      }
+    );
+  }
+
+  return metrics;
 }
 
-function generateSecurityAlerts(breachData: any, assets: MonitoredAsset[]): SecurityAlert[] {
+function generateSecurityAlerts(breachData: any, assets: MonitoredAsset[], inferredData?: any): SecurityAlert[] {
   const alerts: SecurityAlert[] = [];
+  const exposedTypes = (breachData.dataTypesExposed || []).map((t: string) => t.toLowerCase());
+
   if (breachData.totalExposures > 0) {
     alerts.push({
       id: `alert-breach-${Date.now()}`,
@@ -68,6 +91,52 @@ function generateSecurityAlerts(breachData: any, assets: MonitoredAsset[]): Secu
       recommendations: ["Change passwords", "Audit recent logins"]
     });
   }
+
+  if (exposedTypes.includes("password") || exposedTypes.includes("passwords")) {
+    alerts.push({
+      id: `alert-pwd-${Date.now()}`,
+      type: "breach",
+      severity: "critical",
+      title: "Plain-Text Password Exposure",
+      description: "One or more breaches contained your actual password. Your accounts are at immediate risk of takeover.",
+      timestamp: new Date().toISOString(),
+      actionRequired: true,
+      status: "new",
+      affectedAssets: ["Multiple Accounts"],
+      recommendations: ["Change passwords immediately", "Use a password manager"]
+    });
+  }
+
+  if (breachData.sensitiveDataExposed) {
+    alerts.push({
+      id: `alert-sensitive-${Date.now()}`,
+      type: "breach",
+      severity: "critical",
+      title: "Sensitive Identity Exposure",
+      description: "Critical PII (financial data or IDs) found in dark web leaks. High risk of identity theft.",
+      timestamp: new Date().toISOString(),
+      actionRequired: true,
+      status: "new",
+      affectedAssets: ["Legal Identity"],
+      recommendations: ["Freeze credit reports", "Enable fraud alerts"]
+    });
+  }
+
+  if (inferredData?.deceptionSusceptibility?.score > 60) {
+    alerts.push({
+      id: `alert-deception-${Date.now()}`,
+      type: "threat",
+      severity: "high",
+      title: "High Deception Susceptibility",
+      description: "AI analysis suggests your digital footprint makes you a prime target for social engineering and phishing.",
+      timestamp: new Date().toISOString(),
+      actionRequired: false,
+      status: "new",
+      affectedAssets: ["Social Persona"],
+      recommendations: ["Set profiles to private", "Enable 2FA on social media"]
+    });
+  }
+
   assets.filter(a => a.status === 'warning').forEach(asset => {
       alerts.push({
           id: `alert-asset-${asset.id}`,
@@ -121,8 +190,12 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     .map((db: any, index: number) => ({
       id: `hit-${index}-${Date.now()}`,
       source: db.name,
-      dataType: (db.details?.[0]?.DataClasses || db.details?.[0]?.fields || ["Email", "PII"]).slice(0, 3).join(", "),
-      date: db.details?.[0]?.AddedDate || "Recently detected",
+      dataType: Array.from(new Set(
+        (db.details?.[0]?.DataClasses || db.details?.[0]?.fields || ["Email", "PII"])
+          .slice(0, 5)
+          .map((t: string) => SecurityDataNormalizer.standardizeDataType(t))
+      )).join(", "),
+      date: SecurityDataNormalizer.standardizeDate(db.details?.[0]?.BreachDate || db.details?.[0]?.date || db.details?.[0]?.AddedDate),
       severity: (db.details?.[0]?.IsSensitive || breachData.sensitiveDataExposed) ? "critical" : "high"
     }));
 
@@ -155,7 +228,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     interactivePrompts: [],
     assets: [],
     activities: [],
-    scores: { overall: 0, email: 0, social: 0 },
+    scores: { overall: 0, email: 0, social: 0, fraud: 0 },
     darkWebHits: mappedDarkWebHits,
     inferredAnalysis: inferredData ? {
       identityCompleteness: inferredData.syntheticIdentityProfile.completenessScore,
@@ -268,14 +341,18 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
   dashboard.overallSecurityScore = Math.max(0, Math.round(baseScore));
   dashboard.riskLevel = baseScore < 50 ? "critical" : baseScore < 70 ? "high" : baseScore < 85 ? "medium" : "low";
   
+  const fraudRisk = Math.min(100, (breachData.totalExposures * 4) + (socialDataForReport.profilesFound * 2) + (breachData.sensitiveDataExposed ? 20 : 0));
+  const fraudScoreValue = Math.max(0, 100 - fraudRisk);
+
   dashboard.scores = {
     overall: dashboard.overallSecurityScore,
     email: Math.max(0, 100 - (breachData.totalExposures * 6)),
-    social: Math.max(0, 100 - (socialDataForReport.profilesFound * 8))
+    social: Math.max(0, 100 - (socialDataForReport.profilesFound * 8)),
+    fraud: fraudScoreValue
   };
 
-  dashboard.metrics = generateSecurityMetrics(breachData, socialDataForReport, dashboard.scores);
-  dashboard.alerts = generateSecurityAlerts(breachData, dashboard.assets);
+  dashboard.metrics = generateSecurityMetrics(breachData, socialDataForReport, dashboard.scores, inferredData);
+  dashboard.alerts = generateSecurityAlerts(breachData, dashboard.assets, inferredData);
   
   // 4. Personalized Threat Intelligence
   // Dynamic threats based on exposed data
@@ -427,6 +504,16 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     impact: "high",
     status: "pending"
   });
+
+  if (breachData.sensitiveDataExposed) {
+    dashboard.recommendations.push({
+      id: "rec-3",
+      title: "Freeze Credit Reports",
+      description: "Sensitive data was exposed. Prevent unauthorized accounts by freezing your credit with major bureaus.",
+      impact: "high",
+      status: "pending"
+    });
+  }
 
   // 7. Trend Data
   dashboard.trends = {
@@ -586,6 +673,18 @@ export async function POST(request: NextRequest) {
 
         // 2. Concurrently scan assets and stream updates
         const assetPromises = initialAssets.map(async (asset: MonitoredAsset) => {
+          // Optimization: If the asset is the primary email, reuse the breach data already fetched
+          if (asset.type === 'email' && asset.name.toLowerCase() === email.toLowerCase()) {
+            const status = breachData.totalExposures > 0 ? 'breached' : 'secure';
+            const updatedAsset = { 
+              ...asset, 
+              status, 
+              lastScan: new Date().toLocaleDateString(), 
+              isScoreImpactful: breachData.totalExposures > 0 
+            };
+            enqueueData(controller, 'asset-update', updatedAsset);
+            return updatedAsset;
+          }
           const result = await scanSingleAsset(asset);
           const updatedAsset = { ...asset, status: result.status, lastScan: new Date().toLocaleDateString(), isScoreImpactful: result.isScoreImpactful };
           enqueueData(controller, 'asset-update', updatedAsset);
