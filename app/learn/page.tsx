@@ -2,8 +2,6 @@
 'use client';
 
 import LearningDashboard from '@/src/components/learning/LearningDashboard';
-import { LearnCard } from '@/src/components/cards';
-import { learnData, playAreaData } from '@/src/lib/data';
 
 export default function LearnPage() {
     return (

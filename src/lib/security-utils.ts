@@ -3,9 +3,9 @@ import type {
   SecurityProfile,
   PersonalizedThreatModel,
   AIRecommendation,
-  FraudRiskFactors,
-  FraudScore,
-} from "@/types/security";
+  FraudRiskFactors, // Now correctly imported from src/lib/interfaces/security.ts
+  FraudScore, // Renamed to match the actual interface name
+} from "@/src/lib/interfaces";
 import { errorManager, withErrorHandling } from "./error-handler";
 
 /**
@@ -143,89 +143,137 @@ export class SecurityCalculator {
    */
   static calculateFraudScore(factors: FraudRiskFactors): FraudScore {
     let score = 0;
-    const riskFactors: string[] = [];
-    const protectiveFactors: string[] = [];
+    const riskFactors: FraudScore["riskFactors"] = [];
+    const protectiveFactors: FraudScore["protectiveFactors"] = [];
 
     // Email breach risk (0-30 points)
     const breachScore = Math.min(factors.emailBreaches * 5, 30);
     score += breachScore;
     if (factors.emailBreaches > 0) {
-      riskFactors.push(`${factors.emailBreaches} data breach(es) found`);
+      riskFactors.push({
+        factor: "Data Breach Exposure",
+        impact: breachScore,
+        severity: factors.emailBreaches > 5 ? "high" : "medium",
+        explanation: `${factors.emailBreaches} data breach(es) found associated with your identity.`
+      });
     } else {
-      protectiveFactors.push("No known data breaches");
+      protectiveFactors.push({
+        factor: "No Data Breaches",
+        protection: 30,
+        explanation: "No known data breaches were found for your email address."
+      });
     }
 
     // Social exposure (0-25 points)
-    const socialScore = Math.min(factors.socialExposure * 3, 25);
+    const socialScore = Math.min(factors.socialMediaExposure * 3, 25);
     score += socialScore;
-    if (factors.socialExposure > 5) {
-      riskFactors.push("High social media exposure");
+    if (factors.socialMediaExposure > 5) {
+      riskFactors.push({
+        factor: "Social Media Footprint",
+        impact: socialScore,
+        severity: "medium",
+        explanation: "Extensive social media presence increases your digital attack surface."
+      });
     }
 
     // Password security (0-20 points)
     if (factors.passwordReuse) {
       score += 20;
-      riskFactors.push("Password reuse detected");
+      riskFactors.push({
+        factor: "Password Reuse",
+        impact: 20,
+        severity: "high",
+        explanation: "Using the same password across multiple services leads to cascading account takeovers."
+      });
     } else {
-      protectiveFactors.push("Unique passwords used");
+      protectiveFactors.push({
+        factor: "Unique Passwords",
+        protection: 20,
+        explanation: "You appear to follow good password hygiene by using unique credentials."
+      });
     }
 
     // Two-factor authentication (-10 points if enabled)
     if (factors.twoFactorEnabled) {
       score -= 10;
-      protectiveFactors.push("Two-factor authentication enabled");
+      protectiveFactors.push({
+        factor: "2FA Protection",
+        protection: 10,
+        explanation: "Two-factor authentication provides a critical second layer of defense."
+      });
     } else {
       score += 10;
-      riskFactors.push("Two-factor authentication not enabled");
+      riskFactors.push({
+        factor: "Missing 2FA",
+        impact: 10,
+        severity: "high",
+        explanation: "Accounts without 2FA are significantly more vulnerable to unauthorized access."
+      });
     }
 
     // Public personal information (0-15 points)
-    const personalInfoScore = Math.min(factors.publicPersonalInfo * 2, 15);
+    const personalInfoScore = Math.min(factors.personalInfoPublic * 2, 15);
     score += personalInfoScore;
-    if (factors.publicPersonalInfo > 5) {
-      riskFactors.push("Extensive personal information publicly available");
+    if (factors.personalInfoPublic > 5) {
+      riskFactors.push({
+        factor: "Public PII",
+        impact: personalInfoScore,
+        severity: "medium",
+        explanation: "A high volume of personal information is publicly accessible."
+      });
     }
 
-    // Demographic and location risk (0-10 points each)
-    const demographicPoints = factors.demographicRisk === "high" ? 10 : factors.demographicRisk === "medium" ? 5 : 0;
-    const locationPoints = factors.locationRisk === "high" ? 10 : factors.locationRisk === "medium" ? 5 : 0;
-    score += demographicPoints + locationPoints;
-
-    // Ensure score is between 0-100
-    score = Math.max(0, Math.min(100, score));
+    // Overall score normalized to 0-1000 scale as per FraudScore interface
+    let finalScore = Math.max(0, Math.min(100, score)) * 10;
 
     // Calculate risk level
-    let riskLevel: "low" | "medium" | "high" | "critical";
-    if (score < 25) riskLevel = "low";
-    else if (score < 50) riskLevel = "medium";
-    else if (score < 75) riskLevel = "high";
+    let riskLevel: FraudScore["riskLevel"];
+    if (finalScore < 200) riskLevel = "very_low";
+    else if (finalScore < 400) riskLevel = "low";
+    else if (finalScore < 600) riskLevel = "medium";
+    else if (finalScore < 800) riskLevel = "high";
+    else if (finalScore < 900) riskLevel = "very_high";
     else riskLevel = "critical";
 
     // Calculate breakdown scores
-    const breakdown = {
-      identityTheft: Math.min(100, score + factors.publicPersonalInfo * 3),
-      financialFraud: Math.min(100, score + factors.emailBreaches * 4),
-      socialEngineering: Math.min(100, score + factors.socialExposure * 4),
-      accountTakeover: Math.min(100, score + (factors.passwordReuse ? 20 : 0)),
+    const categoryScores = {
+      identityTheft: Math.min(1000, finalScore + factors.personalInfoPublic * 30),
+      financialFraud: Math.min(1000, finalScore + factors.emailBreaches * 40),
+      socialEngineering: Math.min(1000, finalScore + factors.socialMediaExposure * 40),
+      accountTakeover: Math.min(1000, finalScore + (factors.passwordReuse ? 200 : 0)),
+      investmentScams: Math.round(finalScore * 0.8),
+      romanceScams: Math.round(finalScore * 0.7),
+      techSupportScams: Math.round(finalScore * 0.6),
+      phishingAttacks: Math.round(finalScore * 0.9),
     };
 
-    const recommendations = [
-      "Enable two-factor authentication on all important accounts",
-      "Use a password manager with unique passwords",
-      "Review and tighten social media privacy settings",
-      "Monitor your credit report regularly",
-      "Be cautious of unsolicited communications",
-      "Keep personal information private online",
+    const recommendations = {
+      immediate: ["Enable 2FA on all financial accounts", "Change reused passwords"],
+      shortTerm: ["Review social media privacy settings", "Check haveibeenpwned.com"],
+      longTerm: ["Monitor credit reports regularly"],
+      monitoring: ["Set up transaction alerts"]
+    };
+
+    const trendingThreats = [
+      {
+        threat: "AI Voice Cloning",
+        relevance: 80,
+        description: "Scammers using AI to impersonate loved ones.",
+        prevention: ["Establish a family safe-word"]
+      }
     ];
 
-    const trendingThreats = factors.recentScamTrends;
-
     return {
-      overallScore: Math.round(score),
+      overallScore: Math.round(finalScore),
       riskLevel,
-      breakdown,
+      categoryScores,
       riskFactors,
       protectiveFactors,
+      vulnerabilityProfile: {
+        primaryVulnerabilities: ["Data Exposure", "Identity Fragmentation"],
+        attackVectors: ["Credential Stuffing", "Social Engineering"],
+        targetValue: factors.emailBreaches * 5
+      },
       recommendations,
       trendingThreats,
     };
@@ -352,7 +400,7 @@ export class SecurityCalculator {
   }
 
   private static generateAttackScenarios(profile: SecurityProfile): PersonalizedThreatModel["attackScenarios"] {
-    const scenarios = [];
+    const scenarios: PersonalizedThreatModel["attackScenarios"] = [];
 
     if (profile.breachData?.totalExposures > 0) {
       scenarios.push({
@@ -378,7 +426,7 @@ export class SecurityCalculator {
   }
 
   private static identifyRiskFactors(profile: SecurityProfile): PersonalizedThreatModel["riskFactors"] {
-    const factors = [];
+    const factors: PersonalizedThreatModel["riskFactors"] = [];
 
     if (profile.vulnerabilities.length > 0) {
       factors.push({
@@ -498,6 +546,63 @@ export class PerformanceMonitor {
       console.error(`Performance: ${operation} failed after ${duration}ms`);
       throw error;
     }
+  }
+}
+
+/**
+ * Utilities for normalizing and standardizing raw security data for UI display
+ */
+export class SecurityDataNormalizer {
+  private static DATA_TYPE_PATTERNS = [
+    { pattern: /email/i, label: "Email" },
+    { pattern: /pass|pwd/i, label: "Password" },
+    { pattern: /username/i, label: "Username" },
+    { pattern: /name/i, label: "Name" },
+    { pattern: /phone|mobile/i, label: "Phone Number" },
+    { pattern: /^ip$|ip[_ ]?address|ip\d/i, label: "IP Address" },
+    { pattern: /geo|location|zip|postal|state|city|country|address/i, label: "Location" },
+    { pattern: /^id$|account[ _]id/i, label: "Account ID" },
+    { pattern: /gender/i, label: "Gender" },
+    { pattern: /dob|birth/i, label: "Date of Birth" },
+    { pattern: /social/i, label: "Social Media Profile" },
+    { pattern: /token/i, label: "Auth Token" },
+    { pattern: /job/i, label: "Job Title" },
+    { pattern: /employ/i, label: "Employer" },
+    { pattern: /browser|agent/i, label: "Browser Info" },
+    { pattern: /salutation/i, label: "Salutation" },
+    { pattern: /credit card|ssn|social security/i, label: "Sensitive PII" },
+  ];
+
+  /**
+   * Maps raw data field names to clean, user-friendly labels
+   */
+  static standardizeDataType(type: string): string {
+    const cleaned = type.trim();
+    for (const { pattern, label } of this.DATA_TYPE_PATTERNS) {
+      if (pattern.test(cleaned)) return label;
+    }
+    // Fallback: Title case and replace underscores
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).replace(/_/g, " ");
+  }
+
+  /**
+   * Standardizes various date formats (YYYY, YYYY-MM, ISO) into "MMM YYYY"
+   */
+  static standardizeDate(dateStr: any): string {
+    if (!dateStr || dateStr === "Recently detected") return "Recently detected";
+    const str = String(dateStr);
+    
+    // Handle YYYY-MM
+    if (/^\d{4}-\d{2}$/.test(str)) {
+      const [year, month] = str.split('-');
+      const d = new Date(parseInt(year), parseInt(month) - 1);
+      return d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+    }
+    // Handle YYYY
+    if (/^\d{4}$/.test(str)) return str;
+
+    const date = new Date(str);
+    return isNaN(date.getTime()) ? str : date.toLocaleString('en-US', { month: 'short', year: 'numeric' });
   }
 }
 

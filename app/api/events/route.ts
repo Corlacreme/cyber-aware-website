@@ -17,16 +17,12 @@ export async function GET() {
     const feed = await calendar.fetchCalendar(ICS_URL);
 
     const events = feed.items.map((item) => {
-      // Extract data from the temporary category storage in service
-      const location = item.categories?.find(c => c.startsWith('location:'))?.replace('location:', '') || 'Online';
-      const endDateStr = item.categories?.find(c => c.startsWith('end:'))?.replace('end:', '');
-      
       // Format the time string for the frontend UI
-      const startDate = new Date(item.pubDate);
+      const startDate = new Date(item.start);
       let timeDisplay = startDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       
-      if (endDateStr && endDateStr !== '') {
-        const endDate = new Date(endDateStr);
+      if (item.end) {
+        const endDate = new Date(item.end);
         if (!isNaN(endDate.getTime())) {
           timeDisplay += ` - ${endDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
         }
@@ -35,9 +31,9 @@ export async function GET() {
       return {
         title: item.title,
         description: item.description || item.title,
-        date: item.pubDate, // Frontend expects 'date'
+        date: item.start, // Frontend expects 'date'
         time: timeDisplay,  // Frontend expects 'time'
-        location: location,
+        location: item.location,
         rating: 0
       };
     });

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
+import { FraudRiskFactors, FraudScore } from "@/src/lib/interfaces/security"
 import { withErrorHandling } from "@/src/lib/security-utils"
 import { 
   getRandomTemplate,
@@ -12,93 +14,31 @@ import {
   FRAUD_OUTRO_TEMPLATES
 } from "@/src/lib/chatbot/chat-templates"
 
-interface FraudRiskFactors {
-  // Personal Information Exposure
-  emailBreaches: number
-  socialMediaExposure: number
-  personalInfoPublic: number
-  contactInfoExposed: boolean
+const fraudRiskFactorsSchema = z.object({
+  emailBreaches: z.number().min(0),
+  socialMediaExposure: z.number().min(0),
+  personalInfoPublic: z.number().min(0),
+  contactInfoExposed: z.boolean(),
+  financialDataExposed: z.boolean(),
+  creditCardInBreaches: z.boolean(),
+  bankingInfoPublic: z.boolean(),
+  passwordReuse: z.boolean(),
+  twoFactorEnabled: z.boolean(),
+  securityAwareness: z.number().min(1).max(10),
+  ageGroup: z.enum(["18-25", "26-35", "36-50", "51-65", "65+"]),
+  location: z.string(),
+  incomeLevel: z.enum(["low", "medium", "high"]),
+  deviceSecurity: z.number().min(1).max(10),
+  internetUsage: z.enum(["light", "moderate", "heavy"]),
+  onlineShoppingFrequency: z.enum(["rare", "occasional", "frequent"]),
+  socialTrust: z.number().min(1).max(10),
+  scamAwareness: z.number().min(1).max(10),
+  recentBreaches: z.boolean(),
+  suspiciousActivity: z.boolean(),
+  newAccountsOpened: z.number().min(0),
+});
 
-  // Financial Risk Indicators
-  financialDataExposed: boolean
-  creditCardInBreaches: boolean
-  bankingInfoPublic: boolean
-
-  // Behavioral Risk Factors
-  passwordReuse: boolean
-  twoFactorEnabled: boolean
-  securityAwareness: number // 1-10 scale
-
-  // Demographic Risk Factors
-  ageGroup: "18-25" | "26-35" | "36-50" | "51-65" | "65+"
-  location: string
-  incomeLevel: "low" | "medium" | "high"
-
-  // Technology Usage
-  deviceSecurity: number // 1-10 scale
-  internetUsage: "light" | "moderate" | "heavy"
-  onlineShoppingFrequency: "rare" | "occasional" | "frequent"
-
-  // Social Engineering Susceptibility
-  socialTrust: number // 1-10 scale (higher = more trusting)
-  scamAwareness: number // 1-10 scale
-
-  // Recent Activity
-  recentBreaches: boolean
-  suspiciousActivity: boolean
-  newAccountsOpened: number
-}
-
-interface FraudScoreBreakdown {
-  overallScore: number // 0-1000 scale
-  riskLevel: "very_low" | "low" | "medium" | "high" | "very_high" | "critical"
-
-  categoryScores: {
-    identityTheft: number
-    financialFraud: number
-    socialEngineering: number
-    accountTakeover: number
-    investmentScams: number
-    romanceScams: number
-    techSupportScams: number
-    phishingAttacks: number
-  }
-
-  riskFactors: {
-    factor: string
-    impact: number
-    severity: "low" | "medium" | "high" | "critical"
-    explanation: string
-  }[]
-
-  protectiveFactors: {
-    factor: string
-    protection: number
-    explanation: string
-  }[]
-
-  vulnerabilityProfile: {
-    primaryVulnerabilities: string[]
-    attackVectors: string[]
-    targetValue: number // How attractive you are to fraudsters
-  }
-
-  recommendations: {
-    immediate: string[]
-    shortTerm: string[]
-    longTerm: string[]
-    monitoring: string[]
-  }
-
-  trendingThreats: {
-    threat: string
-    relevance: number
-    description: string
-    prevention: string[]
-  }[]
-}
-
-function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreakdown {
+function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScore {
   // 1. Vector Analysis
   
   // Exposure Vector: How much info is out there?
@@ -139,8 +79,8 @@ function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreak
 
   let rawScore = (exposureScore * 0.30) + (vulnerabilityScore * 0.35) + (targetScore * 0.20) + (behavioralScore * 0.15);
   let multiplier = 1.0;
-  const riskFactors: FraudScoreBreakdown["riskFactors"] = []
-  const protectiveFactors: FraudScoreBreakdown["protectiveFactors"] = []
+  const riskFactors: FraudScore["riskFactors"] = []
+  const protectiveFactors: FraudScore["protectiveFactors"] = []
 
   // Multiplier: The "Credential Cascade"
   if (factors.emailBreaches > 0 && factors.passwordReuse) {
@@ -191,7 +131,7 @@ function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScoreBreak
   finalScore = Math.min(1000, Math.round(finalScore));
 
   // Calculate risk level
-  let riskLevel: FraudScoreBreakdown["riskLevel"]
+  let riskLevel: FraudScore["riskLevel"]
   if (finalScore < 200) riskLevel = "very_low"
   else if (finalScore < 400) riskLevel = "low"
   else if (finalScore < 600) riskLevel = "medium"
@@ -368,7 +308,10 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     newAccountsOpened: additionalFactors?.newAccountsOpened || 0,
   }
 
-  const fraudScore = calculateAdvancedFraudScore(riskFactors)
+  // Validate the risk factors using the schema
+  const validatedRiskFactors = fraudRiskFactorsSchema.parse(riskFactors);
+
+  const fraudScore = calculateAdvancedFraudScore(validatedRiskFactors)
 
   // Prepare data for templates
   const primaryConcern = fraudScore.vulnerabilityProfile.primaryVulnerabilities.length > 0 
@@ -436,7 +379,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     nextReviewDate: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(), // 90 days
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPENAI_MODEL || "gpt-4o",
       cacheEnabled: true
     }
   })

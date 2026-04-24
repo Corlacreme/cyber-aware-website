@@ -1,0 +1,35 @@
+import { 
+  Settings, 
+  Lock, 
+  Globe, 
+  Server, 
+  Fingerprint, 
+  Shuffle, 
+  Zap, 
+  Key, 
+  Activity as ActivityIcon, 
+  Calculator, 
+  Target, 
+  BrainCircuit, 
+  ListChecks, 
+  User, 
+  RefreshCw 
+} from "lucide-react"
+
+export const loadingPhases = [
+  { text: "Initializing scan parameters...", icon: Settings },
+  { text: "Establishing secure connection to intelligence servers...", icon: Lock },
+  { text: "Querying 15+ billion records from global breach databases...", icon: Globe },
+  { text: "Scanning dark web marketplaces and forums for credential leaks...", icon: Server },
+  { text: "Analyzing digital footprint across 50+ social platforms...", icon: Fingerprint },
+  { text: "Cross-referencing data points for identity correlation...", icon: Shuffle },
+  { text: "Aggregating data from live threat intelligence feeds...", icon: Zap },
+  { text: "Analyzing password reuse patterns from known breaches...", icon: Key },
+  { text: "Building socio-technical graph for influence analysis...", icon: ActivityIcon },
+  { text: "Calculating comprehensive risk and fraud scores...", icon: Calculator },
+  { text: "Simulating potential attack vectors based on your profile...", icon: Target },
+  { text: "Engaging AI for predictive threat modeling...", icon: BrainCircuit },
+  { text: "Generating personalized security recommendations...", icon: ListChecks },
+  { text: "Finalizing threat persona profiles...", icon: User },
+  { text: "Compiling your dashboard data...", icon: RefreshCw },
+];

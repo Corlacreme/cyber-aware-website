@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useId, type ReactNode, useEffect } from "react"
+import { useState, useId, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card"
@@ -11,12 +11,10 @@ import {
   Shield,
   AlertTriangle,
   CheckCircle,
-  Eye,
   Mail,
   Globe,
   TrendingUp,
   Users,
-  Lock,
   X,
   Activity as ActivityIcon,
   RefreshCw,
@@ -24,31 +22,31 @@ import {
   Fingerprint,
   User,
   Info,
-  ChevronDown,
-  ChevronUp,
-  Settings,
-  Server,
-  Shuffle,
-  Calculator,
-  ListChecks,
   History,
   UserCheck,
   BarChart3,
-  Compass,
-  Key,
   Zap,
   Contact,
   MapPin,
   Briefcase,
-  Target,
+  ChevronDown,
+  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Plus,
   Pencil,
   ClipboardCheck,
   Trash2,
   FileText
 } from "lucide-react"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/components/ui/select"
 import { UserProvider, useUser } from "@/src/context/UserContext"
-import type { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
 import {
   Dialog,
   DialogContent,
@@ -72,21 +70,44 @@ import { Label } from "@/src/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs"
 import { useDashboardLogic } from "@/src/hooks/useDashboardLogic"
 import { socialPlatforms } from "@/src/lib/social-platforms-list"
-import { 
-  DeductiveAnalysis, 
+import { loadingPhases } from "@/src/lib/loading-phases"
+import {
   UserInfoModalProps, 
   ConfirmationModalProps, 
-  ConfirmedSocialProfile, 
-  SecurityMetric,
-  SecurityAlert,
-  MonitoredAsset,
-  ActivityLog,
-  ScoreData,
-  Recommendation,
-  DarkWebHit,
-  InferredAnalysis,
-  ThreatPersona 
-} from "@/types/security"
+  SocialProfileReviewProps,
+  LoadingOverlayProps,
+  ExplanationTooltipProps,
+  DashboardHeaderProps,
+  MetricsGridProps,
+  AlertsSectionProps,
+  ScoreBreakdownProps,
+  IdentityMonitoringSectionProps,
+  SecurityRecommendationsProps,
+  DarkWebMonitoringBoardProps,
+  RecentActivitySectionProps,
+  AIInferenceSectionProps,
+  ScoreHistorySectionProps,
+  ProfileReconstructorSectionProps,
+  PeerComparisonSectionProps,
+  ThreatIntelligenceSectionProps,
+  ComplianceSectionProps,
+  PersonaCardProps,
+  DeductiveAnalysisSectionProps,
+  ThreatPersonaSectionProps,
+  DeleteConfirmationDialogProps,
+  MonitoredAsset
+} from "@/src/types/security"
+import {
+  getSeverityColor,
+  getSeverityIcon,
+  getMetricExplanation,
+  getAlertStatusBadgeClass,
+  renderInlineMarkdown,
+  getThreatPriorityDot,
+  renderThreatItem,
+  normalizeHeading,
+  getConfidenceBadgeClass
+} from "@/src/lib/dashboard-utils"
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -210,7 +231,7 @@ function ConfirmationModal({ isOpen, onClose, onConfirm }: ConfirmationModalProp
   )
 }
 
-function DeleteConfirmationDialog({ isOpen, onCancel, onConfirm }: { isOpen: boolean, onCancel: () => void, onConfirm: () => void }) {
+function DeleteConfirmationDialog({ isOpen, onCancel, onConfirm }: DeleteConfirmationDialogProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={onCancel}>
       <AlertDialogContent className="bg-white text-gray-900">
@@ -237,13 +258,7 @@ const SocialProfileReviewSection = ({
   reviewedProfiles,
   onConfirm,
   onDeny,
-}: {
-  foundProfiles: SocialPlatform[];
-  confirmedProfiles: ConfirmedSocialProfile[];
-  reviewedProfiles: string[];
-  onConfirm: (profile: ConfirmedSocialProfile) => void;
-  onDeny: (url: string) => void;
-}) => {
+}: SocialProfileReviewProps) => {
   // Show all found profiles so user can change their mind.
   // The visual state will indicate whether it's confirmed or denied.
   if (foundProfiles.length === 0) {
@@ -320,25 +335,7 @@ const SocialProfileReviewSection = ({
   );
 };
 
-const loadingPhases = [
-  { text: "Initializing scan parameters...", icon: Settings },
-  { text: "Establishing secure connection to intelligence servers...", icon: Lock },
-  { text: "Querying 15+ billion records from global breach databases...", icon: Globe },
-  { text: "Scanning dark web marketplaces and forums for credential leaks...", icon: Server },
-  { text: "Analyzing digital footprint across 50+ social platforms...", icon: Fingerprint },
-  { text: "Cross-referencing data points for identity correlation...", icon: Shuffle },
-  { text: "Aggregating data from live threat intelligence feeds...", icon: Zap },
-  { text: "Analyzing password reuse patterns from known breaches...", icon: Key },
-  { text: "Building socio-technical graph for influence analysis...", icon: ActivityIcon },
-  { text: "Calculating comprehensive risk and fraud scores...", icon: Calculator },
-  { text: "Simulating potential attack vectors based on your profile...", icon: Target },
-  { text: "Engaging AI for predictive threat modeling...", icon: BrainCircuit },
-  { text: "Generating personalized security recommendations...", icon: ListChecks },
-  { text: "Finalizing threat persona profiles...", icon: User },
-  { text: "Compiling your dashboard data...", icon: RefreshCw },
-];
-
-function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
+function LoadingOverlay({ isLoading }: LoadingOverlayProps) {
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [isShowing, setIsShowing] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
@@ -419,42 +416,12 @@ function LoadingOverlay({ isLoading }: { isLoading: boolean }) {
   );
 }
 
-const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case "low":
-        return "text-green-600 bg-green-50 border-green-200"
-      case "medium":
-        return "text-yellow-600 bg-yellow-50 border-yellow-200"
-      case "high":
-        return "text-orange-600 bg-orange-50 border-orange-200"
-      case "critical":
-        return "text-red-600 bg-red-50 border-red-200"
-      default:
-        return "text-gray-600 bg-gray-50 border-gray-200"
-    }
-}
-
-const getSeverityIcon = (severity: string) => {
-    switch (severity) {
-      case "low":
-        return <CheckCircle className="h-4 w-4" />
-      case "medium":
-        return <Eye className="h-4 w-4" />
-      case "high":
-        return <AlertTriangle className="h-4 w-4" />
-      case "critical":
-        return <AlertTriangle className="h-4 w-4" />
-      default:
-        return <Shield className="h-4 w-4" />
-    }
-}
-
-const ExplanationTooltip = ({ text }: { text: string }) => {
+const ExplanationTooltip = ({ text }: ExplanationTooltipProps) => {
   const [isVisible, setIsVisible] = useState(false)
   const tooltipId = useId()
   return (
     <div className="relative inline-flex items-center ml-2">
-      <button
+      <Button
         type="button"
         className="text-gray-400 hover:text-purple-600 transition-colors focus:outline-none"
         onMouseEnter={() => setIsVisible(true)}
@@ -472,7 +439,7 @@ const ExplanationTooltip = ({ text }: { text: string }) => {
         aria-describedby={isVisible ? tooltipId : undefined}
       >
         <Info className="h-3.5 w-3.5" />
-      </button>
+      </Button>
       {isVisible && (
         <div
           id={tooltipId}
@@ -487,105 +454,7 @@ const ExplanationTooltip = ({ text }: { text: string }) => {
   )
 }
 
-const getMetricExplanation = (name: string) => {
-  const explanations: Record<string, string> = {
-    "Identity Integrity": "Measures the structural integrity of your digital identity. A lower score indicates your personal data is fragmented across multiple breaches, making it easier for attackers to impersonate you.",
-    "Digital Footprint": "Quantifies the size of your online presence. A larger footprint increases your attack surface, providing more data points for social engineering and targeted attacks.",
-    "Data Sensitivity Risk": "Assesses the criticality of the data exposed in breaches. Exposure of high-sensitivity data like passwords, SSNs, or financial info triggers a critical risk level.",
-    "Email Security Score": "Evaluates the resilience of your primary email address against compromise, factoring in breach history, spam list presence, and domain reputation.",
-    "Fraud Risk Score": "A predictive score indicating the likelihood of you becoming a victim of fraud in the next 12 months, based on your current exposure and behavioral patterns.",
-    "Password Strength": "An aggregate assessment of your password hygiene based on exposed password hashes. 'Compromised' means your actual passwords have been found in plain text.",
-  }
-  return explanations[name] || "A key performance indicator for your security posture."
-}
-
-const getAlertStatusBadgeClass = (status?: SecurityAlert["status"]) => {
-  switch (status) {
-    case "resolved":
-      return "border-green-200 bg-green-50 text-green-700"
-    case "acknowledged":
-      return "border-yellow-200 bg-yellow-50 text-yellow-700"
-    case "new":
-      return "border-gray-200 bg-gray-50 text-gray-600"
-    default:
-      return "border-gray-200 bg-gray-50 text-gray-600"
-  }
-}
-
-const renderInlineMarkdown = (text: string) => {
-  const parts: Array<string | ReactNode> = []
-  const regex = /\*\*(.+?)\*\*/g
-  let lastIndex = 0
-  let match: RegExpExecArray | null
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index))
-    }
-    parts.push(<strong key={`strong-${match.index}`}>{match[1]}</strong>)
-    lastIndex = regex.lastIndex
-  }
-
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex))
-  }
-
-  return parts
-}
-
-const getThreatPriorityDot = (text: string) => {
-  const upper = text.toUpperCase()
-  if (upper.includes("CRITICAL")) return "bg-red-500"
-  if (upper.includes("HIGH")) return "bg-orange-500"
-  if (upper.includes("MEDIUM")) return "bg-yellow-500"
-  if (upper.includes("LOW")) return "bg-green-500"
-  return "bg-purple-400"
-}
-
-const getThreatPriorityText = (text: string) => {
-  const upper = text.toUpperCase()
-  if (upper.includes("CRITICAL")) return "text-red-600"
-  if (upper.includes("HIGH")) return "text-orange-600"
-  if (upper.includes("MEDIUM")) return "text-yellow-700"
-  if (upper.includes("LOW")) return "text-green-600"
-  return "text-gray-600"
-}
-
-const renderThreatItem = (item: string) => {
-  const match = item.match(/\b(CRITICAL|HIGH|MEDIUM|LOW)\b/i)
-  if (!match || match.index === undefined) {
-    return renderInlineMarkdown(item)
-  }
-
-  const start = match.index
-  const end = start + match[0].length
-  const before = item.slice(0, start)
-  const after = item.slice(end)
-
-  return (
-    <>
-      {renderInlineMarkdown(before)}
-      <span className={getThreatPriorityText(match[0])}>{match[0]}</span>
-      {renderInlineMarkdown(after)}
-  </>
-  )
-}
-
-const normalizeHeading = (heading?: string) => {
-  if (!heading) return undefined
-  if (/executive summary|security snapshot/i.test(heading)) {
-    return "Security Snapshot"
-  }
-  return heading
-}
-
-const getConfidenceBadgeClass = (score: number) => {
-  if (score >= 80) return "border-green-200 bg-green-50 text-green-700"
-  if (score >= 60) return "border-yellow-200 bg-yellow-50 text-yellow-700"
-  return "border-red-200 bg-red-50 text-red-700"
-}
-
-const DashboardHeader = ({ onScan, isScanning }: { onScan: () => void; isScanning: boolean }) => (
+const DashboardHeader = ({ onScan, isScanning }: DashboardHeaderProps) => (
     <div className="flex items-center justify-between mb-8">
         <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Security Dashboard</h1>
@@ -606,7 +475,7 @@ const DashboardHeader = ({ onScan, isScanning }: { onScan: () => void; isScannin
     </div>
 )
 
-const MetricsGrid = ({ metrics }: { metrics: SecurityMetric[] }) => (
+const MetricsGrid = ({ metrics }: MetricsGridProps) => (
     <motion.div 
       className="grid grid-cols-1 sm:grid-cols-2 gap-6"
       variants={containerVariants}
@@ -664,100 +533,167 @@ const AlertsSection = ({
   onDismiss,
   onView,
   onResolve,
-}: {
-  alerts: SecurityAlert[]
-  onDismiss: (id: string) => void
-  onView: (alert: SecurityAlert) => void
-  onResolve: (id: string) => void
-}) => (
-    <Card className="bg-white border-purple-100 shadow-sm">
-            <CardHeader>
-                <CardTitle className="text-gray-900 flex items-center">
-                    <AlertTriangle className="h-5 w-5 mr-2" />
-                    Recent Security Alerts
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div aria-live="polite" aria-atomic="true" className="space-y-4">
-                    <AnimatePresence mode="popLayout">
-                    {alerts.length === 0 ? (
-                        <motion.p 
-                            initial={{ opacity: 0 }} 
-                            animate={{ opacity: 1 }} 
-                            exit={{ opacity: 0 }}
-                            className="text-gray-500 text-center py-8"
-                        >
-                            No active security alerts. You are safe!
-                        </motion.p>
-                    ) : alerts.map((alert) => (
-                        <motion.div key={alert.id} layout initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }}>
-                        <Alert className={`${getSeverityColor(alert.severity)} transition-all`}>
-                            <AlertDescription className="w-full">
-                                <div className="flex items-start justify-between w-full gap-2">
-                                    <div className="flex items-start gap-3 flex-1 min-w-0">
-                                        <AlertTriangle className="h-4 w-4 mt-1 flex-shrink-0" />
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h4 className="font-semibold break-words text-gray-900">{alert.title}</h4>
-                                                {alert.actionRequired && (
-                                                    <Badge variant="destructive" className="whitespace-nowrap flex-shrink-0">
-                                                        Action Required
-                                                    </Badge>
-                                                )}
-                                                <Badge
-                                                  variant="outline"
-                                                  className={`whitespace-nowrap ${getAlertStatusBadgeClass(alert.status)}`}
-                                                >
-                                                  {(alert.status
-                                                    ? alert.status.replace("_", " ")
-                                                    : "New")}
-                                                </Badge>
-                                            </div>
-                                            <p className="text-sm mt-1 break-words whitespace-normal text-gray-700">{alert.description}</p>
-                                            <p className="text-xs mt-2 opacity-70 text-gray-500">{alert.timestamp.toLocaleString()}</p>
-                                            <div className="mt-3 flex flex-wrap gap-2">
-                                                <Button
-                                                  variant="outline"
-                                                  size="sm"
-                                                  onClick={() => onView(alert)}
-                                                  className="text-xs border-gray-200 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                                                >
-                                                  View details
-                                                </Button>
-                                                {alert.status !== "resolved" && (
-                                                  <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => onResolve(alert.id)}
-                                                    className="text-xs border-green-200 text-green-700 hover:bg-green-50"
-                                                  >
-                                                    Mark resolved
-                                                  </Button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <Button 
-                                        variant="ghost" 
-                                        size="sm" 
-                                        onClick={() => onDismiss(alert.id)}
-                                        className="h-6 w-6 p-0 hover:bg-gray-100 flex-shrink-0 text-gray-400 hover:text-gray-600"
-                                    >
-                                        <X className="h-4 w-4" />
-                                        <span className="sr-only">Dismiss</span>
-                                    </Button>
-                                </div>
-                            </AlertDescription>
-                        </Alert>
-                        </motion.div>
-                    ))}
-                    </AnimatePresence>
-                </div>
-            </CardContent>
-    </Card>
-)
+}: AlertsSectionProps) => {
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
 
-const ScoreBreakdown = ({ scores }: { scores: ScoreData }) => {
+  useEffect(() => {
+    if (alerts.length > 0 && currentIndex >= alerts.length) {
+      setCurrentIndex(alerts.length - 1)
+    }
+  }, [alerts.length, currentIndex])
+
+  const nextAlert = useCallback(() => {
+    if (alerts.length > 0) {
+      setCurrentIndex((prev) => (prev + 1) % alerts.length)
+    }
+  }, [alerts.length])
+
+  const prevAlert = useCallback(() => {
+    if (alerts.length > 0) {
+      setCurrentIndex((prev) => (prev - 1 + alerts.length) % alerts.length)
+    }
+  }, [alerts.length])
+
+  useEffect(() => {
+    if (alerts.length <= 1 || isPaused) return
+
+    const timer = setInterval(() => {
+      nextAlert()
+    }, 10000) // 10 seconds
+
+    return () => clearInterval(timer)
+  }, [alerts.length, isPaused, nextAlert])
+
+  const alert = alerts[currentIndex]
+
+  return (
+    <Card 
+      className="bg-white border-purple-100 shadow-sm flex flex-col"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-gray-900 flex items-center">
+            <AlertTriangle className="h-5 w-5 mr-2 text-orange-500" />
+            Security Alerts
+          </CardTitle>
+          {alerts.length > 0 && (
+            <Badge variant="secondary" className="bg-purple-50 text-purple-700 border-none font-bold">
+              {currentIndex + 1} / {alerts.length}
+            </Badge>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col relative min-h-0 pt-0">
+        {alerts.length === 0 ? (
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex-1 flex flex-col items-center justify-center text-gray-500 py-8"
+          >
+            <CheckCircle className="h-12 w-12 text-green-400 mb-3 opacity-50" />
+            <p>No active alerts. You are safe!</p>
+          </motion.div>
+        ) : (
+          <div className="relative flex-1 flex flex-col h-full">
+            {/* Stacked Visual Effect Backgrounds */}
+            {alerts.length > 1 && (
+              <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute top-2 left-2 right-2 bottom-20 bg-gray-50 border border-gray-100 rounded-xl translate-y-2 scale-[0.98] -z-10" />
+                <div className="absolute top-4 left-4 right-4 bottom-20 bg-gray-100/50 border border-gray-100 rounded-xl translate-y-4 scale-[0.96] -z-20" />
+              </div>
+            )}
+
+            <AnimatePresence mode="popLayout" initial={false}>
+                <motion.div
+                  key={alert.id}
+                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex-1 flex flex-col rounded-xl overflow-hidden shadow-sm mb-1"
+                >
+                  <Alert className={`flex-1 flex flex-col border-none border-l-4 ${getSeverityColor(alert.severity)}`}>
+                    <AlertDescription className="flex-1 flex flex-col w-full h-full">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="h-4 w-4 shrink-0" />
+                          <h4 className="font-bold text-gray-900 line-clamp-1">{alert.title}</h4>
+                        </div>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => onDismiss(alert.id)}
+                          className="h-6 w-6 p-0 hover:bg-black/5 text-gray-400"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      
+                      <div className="flex-1 overflow-y-auto mb-4 pr-1 scrollbar-hide">
+                        <p className="text-sm text-gray-700 leading-relaxed">{alert.description}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-3">
+                          {alert.actionRequired && (
+                            <Badge variant="destructive" className="text-[10px] h-5 px-1.5 uppercase font-bold tracking-wider">Required</Badge>
+                          )}
+                          <Badge variant="outline" className={`text-[10px] h-5 px-1.5 bg-white uppercase font-semibold ${getAlertStatusBadgeClass(alert.status)}`}>
+                            {alert.status.replace("_", " ")}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="mt-auto space-y-3">
+                        <p className="text-[10px] font-medium text-gray-400 uppercase tracking-tighter">
+                          Detected {new Date(alert.timestamp).toLocaleTimeString()} · {new Date(alert.timestamp).toLocaleDateString()}
+                        </p>
+                        <div className="flex gap-2">
+                          <Button variant="outline" size="sm" onClick={() => onView(alert)} className="text-xs h-9 flex-1 bg-white hover:bg-gray-50 border-gray-200">
+                            Details
+                          </Button>
+                          {alert.status !== "resolved" && (
+                            <Button variant="outline" size="sm" onClick={() => onResolve(alert.id)} className="text-xs h-9 flex-1 border-green-200 text-green-700 hover:bg-green-50 bg-white">
+                              Resolve
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                </motion.div>
+            </AnimatePresence>
+
+              {/* Pagination Controls */}
+              {alerts.length > 1 && (
+                <div className="flex items-center justify-between mt-4 px-1">
+                  <Button variant="ghost" size="sm" onClick={prevAlert} className="h-8 w-8 p-0 rounded-full hover:bg-purple-50 hover:text-purple-600">
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <div className="flex gap-1.5">
+                    {alerts.map((_, i) => (
+                      <Button
+                        key={i}
+                        type="button"
+                        onClick={() => setCurrentIndex(i)}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${i === currentIndex ? 'bg-purple-600 w-4' : 'bg-gray-200 w-1.5'}`}
+                      />
+                    ))}
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={nextAlert} className="h-8 w-8 p-0 rounded-full hover:bg-purple-50 hover:text-purple-600">
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+const ScoreBreakdown = ({ scores }: ScoreBreakdownProps) => {
     const getScoreColor = (score: number) => {
         if (score >= 80) return "text-green-600";
         if (score >= 50) return "text-yellow-600";
@@ -779,7 +715,7 @@ const ScoreBreakdown = ({ scores }: { scores: ScoreData }) => {
             </CardTitle>
         </CardHeader>
         <CardContent>
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div className="text-center">
           <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.overall)}`}>{scores.overall}/100</div>
                     <p className="text-gray-500">Overall Score</p>
@@ -816,6 +752,18 @@ const ScoreBreakdown = ({ scores }: { scores: ScoreData }) => {
                         />
                     </div>
                 </div>
+                <div className="text-center">
+          <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.fraud)}`}>{scores.fraud}/100</div>
+                    <p className="text-gray-500">Fraud Risk</p>
+                    <div className="w-full bg-gray-100 rounded-full h-2 mt-2">
+                        <motion.div 
+                            className={`${getBarColor(scores.fraud)} h-2 rounded-full`} 
+                            initial={{ width: 0 }}
+              animate={{ width: `${scores.fraud}%` }}
+                            transition={{ duration: 1, ease: "easeOut", delay: 0.6 }}
+                        />
+                    </div>
+                </div>
             </div>
         </CardContent>
     </Card>
@@ -827,12 +775,7 @@ const IdentityMonitoringSection = ({
   onAdd,
   onUpdate,
   onDelete
-}: { 
-  assets: MonitoredAsset[] 
-  onAdd: (asset: Omit<MonitoredAsset, "id" | "lastScan" | "status">) => Promise<void>
-  onUpdate: (asset: MonitoredAsset) => void
-  onDelete: (id: string) => void
-}) => {
+}: IdentityMonitoringSectionProps) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingAsset, setEditingAsset] = useState<MonitoredAsset | null>(null)
   const [formData, setFormData] = useState({ name: "", type: "email" as MonitoredAsset["type"], platform: "" });
@@ -992,19 +935,22 @@ const IdentityMonitoringSection = ({
                 Type
               </Label>
               <div className="col-span-3">
-                 <select
-                  id="asset-type"
-                  className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                 <Select
                   value={formData.type}
-                  onChange={(e) => {
-                      setFormData({ ...formData, type: e.target.value as MonitoredAsset["type"] });
+                  onValueChange={(value: MonitoredAsset["type"]) => {
+                      setFormData({ ...formData, type: value });
                       setFormErrors({});
                   }}
                 >
-                  <option value="email">Email</option>
-                  <option value="domain">Domain</option>
-                  <option value="social">Social Media Username</option>
-                </select>
+                  <SelectTrigger id="asset-type" className="w-full">
+                    <SelectValue placeholder="Select asset type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="email">Email</SelectItem>
+                    <SelectItem value="domain">Domain</SelectItem>
+                    <SelectItem value="social">Social Media Username</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -1014,17 +960,18 @@ const IdentityMonitoringSection = ({
                     Platform
                   </Label>
                   <div className="col-span-3">
-                    <select
-                      id="asset-platform"
-                      className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    <Select
                       value={formData.platform}
-                      onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
+                      onValueChange={(value) => setFormData({ ...formData, platform: value })}
                     >
-                      <option value="">Select Platform</option>
-                      {socialPlatforms.map(p => (
-                          <option key={p.name} value={p.name}>{p.name}</option>
-                      ))}
-                    </select>
+                      <SelectTrigger id="asset-platform" className="w-full">
+                        <SelectValue placeholder="Select Platform" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">Select Platform</SelectItem>
+                        {socialPlatforms.map(p => (<SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
             )}
@@ -1065,7 +1012,7 @@ const IdentityMonitoringSection = ({
   )
 }
 
-const SecurityRecommendations = ({ recommendations, onAction }: { recommendations: Recommendation[], onAction: (id: string, action: 'complete' | 'ignore') => void }) => {
+const SecurityRecommendations = ({ recommendations, onAction }: SecurityRecommendationsProps) => {
     const impactWeight = { high: 3, medium: 2, low: 1 }
     const pendingRecommendations = recommendations
       .filter(r => r.status === 'pending')
@@ -1122,7 +1069,7 @@ const SecurityRecommendations = ({ recommendations, onAction }: { recommendation
   )
 }
 
-const DarkWebMonitoringBoard = ({ hits }: { hits: DarkWebHit[] }) => (
+const DarkWebMonitoringBoard = ({ hits }: DarkWebMonitoringBoardProps) => (
     <Card className="bg-white border-purple-100 mb-8 shadow-sm">
         <CardHeader>
             <CardTitle className="text-gray-900 flex items-center">
@@ -1137,7 +1084,7 @@ const DarkWebMonitoringBoard = ({ hits }: { hits: DarkWebHit[] }) => (
                         <tr>
                             <th className="px-6 py-4 font-semibold">Source</th>
                             <th className="px-6 py-4 font-semibold">Data Type</th>
-                            <th className="px-6 py-4 font-semibold">Date Detected</th>
+                            <th className="px-6 py-4 font-semibold">Breach or Exposure Date</th>
                             <th className="px-6 py-4 font-semibold">Severity</th>
                         </tr>
                     </thead>
@@ -1150,7 +1097,7 @@ const DarkWebMonitoringBoard = ({ hits }: { hits: DarkWebHit[] }) => (
                             hits.map((hit) => (
                                 <tr key={hit.id} className="hover:bg-purple-50 transition-colors">
                                     <td className="px-6 py-4 font-medium text-gray-900">{hit.source}</td>
-                                    <td className="px-6 py-4">{hit.dataType}</td>
+                                    <td className="px-6 py-4 capitalize">{hit.dataType.replace(/_/g, ' ')}</td>
                                     <td className="px-6 py-4">{hit.date}</td>
                                     <td className="px-6 py-4">
                                         <Badge className={`${
@@ -1171,7 +1118,7 @@ const DarkWebMonitoringBoard = ({ hits }: { hits: DarkWebHit[] }) => (
     </Card>
 )
 
-const RecentActivitySection = ({ activities }: { activities: ActivityLog[] }) => (
+const RecentActivitySection = ({ activities }: RecentActivitySectionProps) => (
     <Card className="bg-white border-purple-100 shadow-sm">
         <CardHeader>
             <CardTitle className="text-gray-900 flex items-center">
@@ -1203,7 +1150,7 @@ const RecentActivitySection = ({ activities }: { activities: ActivityLog[] }) =>
     </Card>
 )
 
-const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
+const AIInferenceSection = ({ data }: AIInferenceSectionProps) => (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
         <Card className="bg-white border-purple-100 shadow-sm">
             <CardHeader>
@@ -1392,7 +1339,7 @@ const AIInferenceSection = ({ data }: { data: InferredAnalysis }) => (
     </div>
 )
 
-const ScoreHistorySection = ({ history }: { history: { date: string; score: number }[] }) => (
+const ScoreHistorySection = ({ history }: ScoreHistorySectionProps) => (
   <Card className="bg-white border-purple-100 shadow-sm">
     <CardHeader className="pb-2">
       <CardTitle className="text-gray-900 flex items-center text-sm">
@@ -1428,12 +1375,7 @@ const ProfileReconstructorSection = ({
   userName, 
   userEmail,
   socialProfiles 
-}: { 
-  data: InferredAnalysis | null, 
-  userName: string, 
-  userEmail: string,
-  socialProfiles: SocialPlatform[]
-}) => {
+}: ProfileReconstructorSectionProps) => {
   if (!data) return null;
 
   return (
@@ -1526,7 +1468,7 @@ const ProfileReconstructorSection = ({
   );
 };
 
-const PeerComparisonSection = ({ data }: { data: AnalyticsAndCompliance['peerComparison'] }) => (
+const PeerComparisonSection = ({ data }: PeerComparisonSectionProps) => (
   <Card className="bg-white border-purple-100 shadow-sm">
     <CardHeader>
       <CardTitle className="text-gray-900 flex items-center">
@@ -1570,7 +1512,7 @@ const PeerComparisonSection = ({ data }: { data: AnalyticsAndCompliance['peerCom
   </Card>
 )
 
-const ThreatIntelligenceSection = ({ data }: { data: ThreatIntelligence }) => (
+const ThreatIntelligenceSection = ({ data }: ThreatIntelligenceSectionProps) => (
   <div className="space-y-8">
     <Card className="bg-white border-purple-100 shadow-sm">
       <CardHeader>
@@ -1610,7 +1552,7 @@ const ThreatIntelligenceSection = ({ data }: { data: ThreatIntelligence }) => (
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {data.industryTrends.map((trend, i) => (
+          {data.industryTrends.map((trend, i) => (
               <div key={i} className="p-3 bg-gray-50 rounded-lg border border-gray-100">
                 <div className="flex justify-between items-start mb-1">
                   <h4 className="font-semibold text-gray-900 text-sm">{trend.trend}</h4>
@@ -1632,14 +1574,14 @@ const ThreatIntelligenceSection = ({ data }: { data: ThreatIntelligence }) => (
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {data.geographicRisks.map((risk, i) => (
+        {data.geographicRisks.map((risk, i) => (
             <div key={i} className="space-y-3">
               <div className="flex items-center gap-2">
                 <Badge className="bg-blue-100 text-blue-700 border-blue-200">{risk.region}</Badge>
                 <span className="text-xs text-gray-500">Regional Threats</span>
               </div>
               <ul className="space-y-2">
-                {risk.riskFactors.map((factor, j) => (
+              {risk.riskFactors.map((factor, j) => (
                   <li key={j} className="text-xs text-gray-600 flex items-start gap-2">
                     <div className="h-1.5 w-1.5 rounded-full bg-red-400 mt-1 shrink-0" />
                     {factor}
@@ -1654,7 +1596,7 @@ const ThreatIntelligenceSection = ({ data }: { data: ThreatIntelligence }) => (
   </div>
 )
 
-const ComplianceSection = ({ data }: { data: AnalyticsAndCompliance['compliance'] }) => (
+const ComplianceSection = ({ data }: ComplianceSectionProps) => (
   <Card className="bg-white border-purple-100 shadow-sm">
     <CardHeader>
       <CardTitle className="text-gray-900 flex items-center">
@@ -1691,7 +1633,7 @@ const ComplianceSection = ({ data }: { data: AnalyticsAndCompliance['compliance'
   </Card>
 )
 
-const PersonaCard = ({ persona }: { persona: ThreatPersona }) => {
+const PersonaCard = ({ persona }: PersonaCardProps) => {
   const [isExpanded, setIsExpanded] = useState(false)
   
   return (
@@ -1766,7 +1708,7 @@ const PersonaCard = ({ persona }: { persona: ThreatPersona }) => {
   )
 }
 
-const DeductiveAnalysisSection = ({ data }: { data: DeductiveAnalysis }) => {
+const DeductiveAnalysisSection = ({ data }: DeductiveAnalysisSectionProps) => {
     if (!data || !data.anomalies || data.anomalies.length === 0) {
         return (
             <Card className="bg-white border-purple-100 shadow-sm">
@@ -1808,7 +1750,7 @@ const DeductiveAnalysisSection = ({ data }: { data: DeductiveAnalysis }) => {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {data.anomalies.map((anomaly, index: number) => (
+                {data.anomalies.map((anomaly, index) => (
                     <Alert key={index} className="border-red-200 bg-red-50/50">
                         <AlertTriangle className="h-4 w-4 text-red-500" />
                         <div>
@@ -1829,7 +1771,7 @@ const DeductiveAnalysisSection = ({ data }: { data: DeductiveAnalysis }) => {
     );
 };
 
-const ThreatPersonaSection = ({ personas }: { personas: ThreatPersona[] }) => (
+const ThreatPersonaSection = ({ personas }: ThreatPersonaSectionProps) => (
     <Card className="bg-white border-purple-100 mb-8 shadow-sm">
         <CardHeader>
             <CardTitle className="text-gray-900 flex items-center">
@@ -2039,25 +1981,25 @@ function DashboardContent() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
+            <ScoreBreakdown scores={scores} />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
                 <MetricsGrid metrics={metrics} />
               </div>
               <div className="lg:col-span-1 space-y-8">
-                {trends?.securityScoreHistory && <ScoreHistorySection history={trends.securityScoreHistory} />}
-                {peerComparison && <PeerComparisonSection data={peerComparison} />}
-                {!peerComparison && (
-                  <div className="h-48 border border-dashed border-gray-200 rounded-xl flex items-center justify-center text-gray-400 text-sm">Benchmarking data pending...</div>
-                )}
                 <AlertsSection
                   alerts={alerts}
                   onDismiss={handleDismissAlert}
                   onView={handleViewAlert}
                   onResolve={handleResolveAlert}
                 />
+                {peerComparison && <PeerComparisonSection data={peerComparison} />}
+                {!peerComparison && (
+                  <div className="h-48 border border-dashed border-gray-200 rounded-xl flex items-center justify-center text-gray-400 text-sm">Benchmarking data pending...</div>
+                )}
+                {trends?.securityScoreHistory && <ScoreHistorySection history={trends.securityScoreHistory} />}
               </div>
             </div>
-            <ScoreBreakdown scores={scores} />
           </TabsContent>
 
           <TabsContent value="profile" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
@@ -2133,7 +2075,7 @@ function DashboardContent() {
                             )}
                             {block.items && (
                               <ul className="space-y-1.5">
-                                {block.items.map((item, itemIndex) => (
+                                {(block.items as string[]).map((item: string, itemIndex: number) => (
                                   <li key={`${index}-${itemIndex}`} className="flex gap-2">
                                     <span
                                       className={`mt-2 h-1.5 w-1.5 rounded-full flex-shrink-0 ${getThreatPriorityDot(item)}`}

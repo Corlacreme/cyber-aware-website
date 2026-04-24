@@ -537,7 +537,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     },
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPENAI_MODEL || "gpt-3.5-turbo",
       cacheEnabled: true
     }
   })

@@ -178,7 +178,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     queryProcessed: query,
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPENAI_MODEL || "gpt-4o",
       cacheEnabled: true
     }
   })

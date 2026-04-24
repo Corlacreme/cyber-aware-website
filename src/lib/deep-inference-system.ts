@@ -1,6 +1,6 @@
 import { ComprehensiveBreachResult } from "@/app/api/security/comprehensive-breach-check/route";
 import { SocialFootprintResult } from "@/app/api/security/social-platforms-scan/route";
-import { DeductiveAnalysis, DeductiveAnomaly, ExposedAttributeDetail } from "@/types/security";
+import { DeductiveAnalysis, DeductiveAnomaly, ExposedAttributeDetail } from "@/src/types/security";
 
 export interface InferredData {
   // Layer 1: Identity Synthesis

@@ -37,7 +37,7 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     timestamp: new Date().toISOString(),
     metadata: {
       cacheKey: cacheKey,
-      modelUsed: process.env.OPEN_ROUTER_MODEL || "allenai/olmo-3-32b-think:free",
+      modelUsed: process.env.OPENAI_MODEL || "gpt-4o",
       cacheEnabled: true
     }
   })

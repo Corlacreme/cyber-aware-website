@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createHmac } from "crypto"
 import { llmCache } from "@/src/lib/cache"
 import { MockResponseGenerator } from "@/src/lib/chatbot/mock-responses"
+import { SecurityDataNormalizer } from "@/src/lib/security-utils"
 import { fetchHudsonRock, mapHudsonRockFindings } from "@/src/lib/hudson-rock"
 
 interface BreachDatabase {
@@ -395,37 +396,6 @@ const breachDatabases: BreachDatabase[] = [
   // },
 ]
 
-const DATA_TYPE_PATTERNS = [
-  { pattern: /email/i, label: "Email" },
-  { pattern: /pass/i, label: "Password" },
-  { pattern: /username/i, label: "Username" },
-  { pattern: /name/i, label: "Name" },
-  { pattern: /birth/i, label: "Date of Birth" },
-  { pattern: /phone/i, label: "Phone Number" },
-  { pattern: /ip[_ ]?address/i, label: "IP Address" },
-  { pattern: /geo|location|zip|postal|state|city|country|address/i, label: "Location" },
-  { pattern: /social/i, label: "Social Media Profile" },
-  { pattern: /token/i, label: "Auth Token" },
-  { pattern: /job/i, label: "Job Title" },
-  { pattern: /employ/i, label: "Employer" },
-  { pattern: /browser|agent/i, label: "Browser Info" },
-  { pattern: /gender/i, label: "Gender" },
-  { pattern: /salutation/i, label: "Salutation" },
-]
-
-function normalizeDataType(type: string): string {
-  const cleaned = type.trim()
-
-  for (const { pattern, label } of DATA_TYPE_PATTERNS) {
-    if (pattern.test(cleaned)) {
-      return label
-    }
-  }
-
-  // Fallback: capitalize first letter and replace underscores
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).replace(/_/g, " ")
-}
-
 export async function performComprehensiveBreachCheck(email: string): Promise<ComprehensiveBreachResult> {
   const results: ComprehensiveBreachResult = {
     email,
@@ -473,7 +443,7 @@ export async function performComprehensiveBreachCheck(email: string): Promise<Co
           const processTypes = (types: string[]) => {
             types.forEach((type) => {
               type.split(/[;,]/).forEach((t) => {
-                const normalized = normalizeDataType(t)
+                const normalized = SecurityDataNormalizer.standardizeDataType(t)
                 if (normalized) allDataTypes.add(normalized)
               })
             })
@@ -586,7 +556,7 @@ function buildSuccessResponse(email: string, results: ComprehensiveBreachResult,
   const cacheKey = buildBreachCacheKey(email);
   llmCache.set(cacheKey, responseData, { customTTL: 600000 }); // 10 minutes
 
-  return NextResponse.json({ ...responseData, metadata: { cacheKey, modelUsed: process.env.OPEN_ROUTER_MODEL, cacheEnabled: true } });
+  return NextResponse.json({ ...responseData, metadata: { cacheKey, modelUsed: process.env.OPENAI_MODEL || "gpt-4o", cacheEnabled: true } });
 }
 
 /**

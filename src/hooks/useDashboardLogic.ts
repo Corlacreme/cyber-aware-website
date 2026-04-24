@@ -2,33 +2,9 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { useUser } from "@/src/context/UserContext"
 import { SocialPlatform } from "@/app/api/security/social-platforms-scan/route"
-import { DeductiveAnalysis } from "@/types/security"
-import { MonitoredAsset, ConfirmedSocialProfile, SecurityAlert, SecurityMetric, ActivityLog, ScoreData, Recommendation, DarkWebHit, InferredAnalysis, ThreatPersona, DeltaSummary, ThreatIntelligence, AnalyticsAndCompliance } from "@/types/security"
-
-const parseInsightBlocks = (text: string) => {
-  return text
-    .split(/\n{2,}/)
-    .map((section) => section.split("\n").map((line) => line.trim()).filter(Boolean))
-    .filter((lines) => lines.length > 0)
-    .map((lines) => {
-      let heading: string | undefined
-      const hasHeading = lines[0].startsWith("**") && lines[0].endsWith("**")
-      const remainingLines = hasHeading ? lines.slice(1) : lines
-
-      if (hasHeading) {
-        heading = lines[0].replace(/^\*\*|\*\*$/g, "").trim()
-      }
-
-      const items = remainingLines.filter((line) => line.startsWith("- "))
-      const paragraphLines = remainingLines.filter((line) => !line.startsWith("- "))
-
-      return {
-        heading,
-        items: items.length ? items.map((line) => line.replace(/^- /, "").trim()) : undefined,
-        paragraph: paragraphLines.length ? paragraphLines.join(" ") : undefined,
-      }
-    })
-}
+import { DeductiveAnalysis } from "@/src/types/security"
+import { MonitoredAsset, ConfirmedSocialProfile, SecurityAlert, SecurityMetric, ActivityLog, ScoreData, Recommendation, DarkWebHit, InferredAnalysis, ThreatPersona, DeltaSummary, ThreatIntelligence, AnalyticsAndCompliance } from "@/src/types/security"
+import { parseInsightBlocks } from "@/src/lib/dashboard-utils"
 
 export const useDashboardLogic = () => {
   const router = useRouter()
@@ -46,7 +22,7 @@ export const useDashboardLogic = () => {
   const [reviewedProfiles, setReviewedProfiles] = useState<string[]>([])
   const [alerts, setAlerts] = useState<SecurityAlert[]>([])
   const [activities, setActivities] = useState<ActivityLog[]>([])
-  const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0 })
+  const [scores, setScores] = useState<ScoreData>({ overall: 0, email: 0, social: 0, fraud: 0 })
   const [threatIntelligence, setThreatIntelligence] = useState<ThreatIntelligence | null>(null)
   const [compliance, setCompliance] = useState<AnalyticsAndCompliance['compliance'] | null>(null)
   const [peerComparison, setPeerComparison] = useState<AnalyticsAndCompliance['peerComparison'] | null>(null)
@@ -66,12 +42,6 @@ export const useDashboardLogic = () => {
   const [deltaSummary, setDeltaSummary] = useState<DeltaSummary | null>(null)
   const [lastScanDuration, setLastScanDuration] = useState<number | null>(null)
   const [isNewScanRequested, setIsNewScanRequested] = useState(false)
-  const lastSnapshotRef = useRef<{
-    scores: ScoreData
-    alerts: number
-    recommendations: number
-    darkWeb: number
-  } | null>(null)
 
   const insightBlocks = aiInsights ? parseInsightBlocks(aiInsights) : []
   const visibleInsightBlocks =
@@ -83,7 +53,7 @@ export const useDashboardLogic = () => {
   useEffect(() => {
     if (dashboardCache && metrics.length === 0 && !isStreaming && !isLoading) {
       setMetrics(dashboardCache.metrics || []);
-      setScores(dashboardCache.scores || { overall: 0, email: 0, social: 0 });
+      setScores(dashboardCache.scores || { overall: 0, email: 0, social: 0, fraud: 0 });
       setRecommendations(dashboardCache.recommendations || []);
       setDarkWebHits(dashboardCache.darkWebHits || []);
       setInferredAnalysis(dashboardCache.inferredAnalysis);
@@ -121,7 +91,7 @@ export const useDashboardLogic = () => {
       peerComparison: null as AnalyticsAndCompliance['peerComparison'] | null,
       trends: null as AnalyticsAndCompliance['trends'] | null,
       alerts: [] as SecurityAlert[],
-      scores: { overall: 0, email: 0, social: 0 } as ScoreData,
+      scores: { overall: 0, email: 0, social: 0, fraud: 0 } as ScoreData,
       recommendations: [] as Recommendation[],
       darkWebHits: [] as DarkWebHit[],
       inferredAnalysis: null as InferredAnalysis | null,
@@ -297,7 +267,6 @@ export const useDashboardLogic = () => {
       setAiInsights(null)
       setAiConfidence(null)
       setDeltaSummary(null)
-      lastSnapshotRef.current = null
     } else {
       setIsModalOpen(false)
       if (isNewScanRequested) {
