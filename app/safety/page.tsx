@@ -325,6 +325,24 @@ export default function SafetyPage() {
                     <p className="text-gray-600">Develop critical thinking skills to distinguish fact from fiction online.</p>
                   </CardContent>
                 </Card>
+                <Card className="text-center border-red-100 bg-red-50/20">
+                  <CardHeader>
+                    <LifeBuoy className="h-10 w-10 text-red-600 mx-auto mb-3" />
+                    <CardTitle>AI Voice Cloning</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-600">Be aware of 'Grandparent Scams' using AI to clone a family member's voice.</p>
+                  </CardContent>
+                </Card>
+                <Card className="text-center border-orange-100 bg-orange-50/20">
+                  <CardHeader>
+                    <MessageSquareWarning className="h-10 w-10 text-orange-600 mx-auto mb-3" />
+                    <CardTitle>Pig Butchering Scams</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-600">Long-term confidence tricks involving fake crypto investments and social engineering.</p>
+                  </CardContent>
+                </Card>
               </div>
             </div>
 

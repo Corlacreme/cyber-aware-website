@@ -154,10 +154,10 @@ export interface FraudScore {
   }
 
   recommendations: {
-    immediate: string[]
-    shortTerm: string[]
-    longTerm: string[]
-    monitoring: string[]
+    immediate: { description: string; items: string[] }
+    shortTerm: { description: string; items: string[] }
+    longTerm: { description: string; items: string[] }
+    monitoring: { description: string; items: string[] }
   }
 
   trendingThreats: {

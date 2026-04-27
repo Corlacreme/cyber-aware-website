@@ -52,6 +52,22 @@ export default function AccessibilityPage() {
                   <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
                   <span className="text-gray-700">Alternative text for images</span>
                 </li>
+                <li className="flex items-start space-x-2">
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                  <span className="text-gray-700">High-contrast dashboard visualization for low-vision users</span>
+                </li>
+                <li className="flex items-start space-x-2">
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                  <span className="text-gray-700">Semantic HTML5 structure to aid assistive technologies in navigating complex data tables</span>
+                </li>
+                <li className="flex items-start space-x-2">
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                  <span className="text-gray-700">Voice-first interaction via our AI Shield Sentinel assistant</span>
+                </li>
+                <li className="flex items-start space-x-2">
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                  <span className="text-gray-700">Aria-compliant dynamic dashboard charts and security metrics</span>
+                </li>
               </ul>
             </CardContent>
           </Card>

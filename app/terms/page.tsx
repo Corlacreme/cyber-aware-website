@@ -24,6 +24,14 @@ export default function TermsPage() {
                 this website are protected by applicable copyright and
                 trademark law.
               </p>
+              <p>
+                By using the <b>AI Shield Sentinel</b> or <b>Fraud Score</b> features, you authorize 
+                Cyber Aware Group to use your provided PII (email/name) to query third-party security databases.
+              </p>
+              <p>
+                You acknowledge that the results generated are based on <b>probabilistic inference</b> and historical 
+                public data, which may not account for the entirety of your private digital footprint.
+              </p>
             </CardContent>
           </Card>
 
@@ -54,6 +62,10 @@ export default function TermsPage() {
                 warranties or conditions of merchantability, fitness for a
                 particular purpose, or non-infringement of intellectual
                 property or other violation of rights.
+              </p>
+              <p>
+                The security advice and risk scores provided by our AI tools are 
+                for educational purposes and do not guarantee 100% immunity from cyberattacks.
               </p>
             </CardContent>
           </Card>

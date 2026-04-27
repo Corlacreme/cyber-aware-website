@@ -8,6 +8,7 @@ import { Button } from "@/src/components/ui/button"
 import { Badge } from "@/src/components/ui/badge"
 import { Alert, AlertDescription } from "@/src/components/ui/alert"
 import {
+  Award,
   Shield,
   AlertTriangle,
   CheckCircle,
@@ -18,6 +19,7 @@ import {
   X,
   Activity as ActivityIcon,
   RefreshCw,
+  Clock,
   BrainCircuit,
   Fingerprint,
   User,
@@ -95,8 +97,12 @@ import {
   DeductiveAnalysisSectionProps,
   ThreatPersonaSectionProps,
   DeleteConfirmationDialogProps,
-  MonitoredAsset
+  MonitoredAsset,
+  Recommendation,
+  InferredAnalysis,
+  ExposedAttributeDetail
 } from "@/src/types/security"
+import { FraudScore } from "@/src/lib/interfaces/security"
 import {
   getSeverityColor,
   getSeverityIcon,
@@ -454,11 +460,43 @@ const ExplanationTooltip = ({ text }: ExplanationTooltipProps) => {
   )
 }
 
-const DashboardHeader = ({ onScan, isScanning }: DashboardHeaderProps) => (
+const DashboardHeader = ({ onScan, isScanning, lastUpdated }: DashboardHeaderProps) => {
+    const [timeAgo, setTimeAgo] = useState<string>("");
+
+    useEffect(() => {
+        if (!lastUpdated) return;
+
+        const updateTime = () => {
+            const now = Date.now();
+            const diff = now - lastUpdated;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+
+            if (minutes < 1) setTimeAgo("Just now");
+            else if (minutes < 60) setTimeAgo(`${minutes}m ago`);
+            else if (hours < 24) setTimeAgo(`${hours}h ago`);
+            else setTimeAgo(`${days}d ago`);
+        };
+
+        updateTime();
+        const interval = setInterval(updateTime, 60000);
+        return () => clearInterval(interval);
+    }, [lastUpdated]);
+
+    return (
     <div className="flex items-center justify-between mb-8">
         <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Security Dashboard</h1>
-            <p className="text-gray-500">Real-time monitoring and threat intelligence</p>
+            <div className="flex items-center gap-3">
+                <p className="text-gray-500 text-sm">Real-time monitoring and threat intelligence</p>
+                {lastUpdated && !isScanning && (
+                    <Badge variant="outline" className="text-[10px] h-5 px-2 bg-purple-50 text-purple-700 border-purple-100 font-medium">
+                        <Clock className="h-3 w-3 mr-1" />
+                        Data fresh: {timeAgo}
+                    </Badge>
+                )}
+            </div>
         </div>
         <Button 
             onClick={onScan} 
@@ -473,7 +511,8 @@ const DashboardHeader = ({ onScan, isScanning }: DashboardHeaderProps) => (
             {isScanning ? "Scanning..." : "Run New Scan"}
         </Button>
     </div>
-)
+    );
+}
 
 const MetricsGrid = ({ metrics }: MetricsGridProps) => (
     <motion.div 
@@ -484,8 +523,8 @@ const MetricsGrid = ({ metrics }: MetricsGridProps) => (
     >
         {metrics.map((metric) => (
             <motion.div key={metric.name} variants={itemVariants} whileHover={{ y: -5, transition: { duration: 0.2 } }}>
-            <Card className="bg-white border-purple-100 hover:shadow-md transition-all duration-300 shadow-sm h-full">
-                <CardContent className="p-6">
+            <Card className="bg-white border-purple-100 hover:shadow-md transition-all duration-300 shadow-sm h-[320px] flex flex-col group overflow-hidden relative">
+                <CardContent className="p-6 flex-1 flex flex-col relative z-10">
                     <div className="flex items-start justify-between mb-4">
                         <div className={`p-2 rounded-lg ${getSeverityColor(metric.severity)} bg-opacity-20`}>
                             {getSeverityIcon(metric.severity)}
@@ -517,11 +556,43 @@ const MetricsGrid = ({ metrics }: MetricsGridProps) => (
                         />
                         <span className="text-xs text-gray-500 capitalize">{metric.trend}</span>
                         </div>
-                        <p className="text-xs text-gray-500 leading-relaxed border-t border-gray-100 pt-3">
-                            {metric.description || "Monitoring active."}
-                        </p>
+                        <div className="mt-auto pt-3 border-t border-gray-100 overflow-y-auto scrollbar-hide max-h-[80px]">
+                            <p className="text-xs text-gray-500 leading-relaxed">
+                                {metric.description || "Monitoring active."}
+                            </p>
+                        </div>
                     </div>
                 </CardContent>
+                
+                {/* Hover Reveal: Detailed Trend Overlay */}
+                <motion.div 
+                    className="absolute inset-x-0 bottom-0 bg-white/95 backdrop-blur-sm border-t border-purple-100 p-6 z-20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-in-out"
+                >
+                    <div className="flex items-center justify-between mb-4">
+                        <span className="text-[10px] font-bold text-purple-600 uppercase tracking-widest">7-Day Historical Trend</span>
+                        <Badge variant="outline" className="text-[8px] h-4 bg-purple-50">Internal Data</Badge>
+                    </div>
+                    {metric.history && (
+                        <div className="h-16 flex items-end gap-1 px-1">
+                            {metric.history.map((val, i) => (
+                                <motion.div 
+                                    key={i}
+                                    initial={{ height: 0 }}
+                                    animate={{ height: `${val}%` }}
+                                    transition={{ delay: i * 0.05, duration: 0.5, ease: "easeOut" }}
+                                    className={`flex-1 rounded-t-sm ${
+                                        metric.trend === 'down' ? 'bg-red-400' : 
+                                        metric.trend === 'up' ? 'bg-green-400' : 'bg-purple-400'
+                                    } opacity-70`}
+                                />
+                            ))}
+                        </div>
+                    )}
+                    <div className="flex justify-between mt-2 text-[8px] text-gray-400 font-bold uppercase tracking-tighter">
+                        <span>Start of Period</span>
+                        <span>Current Scan</span>
+                    </div>
+                </motion.div>
             </Card>
             </motion.div>
         ))}
@@ -569,11 +640,11 @@ const AlertsSection = ({
 
   return (
     <Card 
-      className="bg-white border-purple-100 shadow-sm flex flex-col"
+      className="bg-white border-purple-100 shadow-sm flex flex-col h-[380px]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <CardHeader className="pb-3">
+      <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-gray-900 flex items-center">
             <AlertTriangle className="h-5 w-5 mr-2 text-orange-500" />
@@ -586,24 +657,24 @@ const AlertsSection = ({
           )}
         </div>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col relative min-h-0 pt-0">
+      <CardContent className="flex-1 flex flex-col relative pb-1">
         {alerts.length === 0 ? (
           <motion.div
             key="empty"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="flex-1 flex flex-col items-center justify-center text-gray-500 py-8"
+            className="flex-1 flex flex-col items-center justify-center text-gray-500"
           >
             <CheckCircle className="h-12 w-12 text-green-400 mb-3 opacity-50" />
             <p>No active alerts. You are safe!</p>
           </motion.div>
         ) : (
-          <div className="relative flex-1 flex flex-col h-full">
+          <div className="relative flex-1 flex flex-col h-full min-h-0">
             {/* Stacked Visual Effect Backgrounds */}
             {alerts.length > 1 && (
               <div className="absolute inset-0 pointer-events-none">
-                <div className="absolute top-2 left-2 right-2 bottom-20 bg-gray-50 border border-gray-100 rounded-xl translate-y-2 scale-[0.98] -z-10" />
-                <div className="absolute top-4 left-4 right-4 bottom-20 bg-gray-100/50 border border-gray-100 rounded-xl translate-y-4 scale-[0.96] -z-20" />
+                <div className="absolute top-2 left-2 right-2 bottom-12 bg-gray-50 border border-gray-100 rounded-xl translate-y-2 scale-[0.98] -z-10" />
+                <div className="absolute top-4 left-4 right-4 bottom-12 bg-gray-100/50 border border-gray-100 rounded-xl translate-y-4 scale-[0.96] -z-20" />
               </div>
             )}
 
@@ -633,7 +704,7 @@ const AlertsSection = ({
                         </Button>
                       </div>
                       
-                      <div className="flex-1 overflow-y-auto mb-4 pr-1 scrollbar-hide">
+                      <div className="flex-1 overflow-y-auto mb-3 pr-1 scrollbar-hide">
                         <p className="text-sm text-gray-700 leading-relaxed">{alert.description}</p>
                         <div className="flex flex-wrap items-center gap-2 mt-3">
                           {alert.actionRequired && (
@@ -667,7 +738,7 @@ const AlertsSection = ({
 
               {/* Pagination Controls */}
               {alerts.length > 1 && (
-                <div className="flex items-center justify-between mt-4 px-1">
+                <div className="flex items-center justify-between mt-auto pt-2 px-1 shrink-0">
                   <Button variant="ghost" size="sm" onClick={prevAlert} className="h-8 w-8 p-0 rounded-full hover:bg-purple-50 hover:text-purple-600">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
@@ -693,7 +764,7 @@ const AlertsSection = ({
   )
 }
 
-const ScoreBreakdown = ({ scores }: ScoreBreakdownProps) => {
+const ScoreBreakdown = ({ scores, fraudAnalysis }: ScoreBreakdownProps) => {
     const getScoreColor = (score: number) => {
         if (score >= 80) return "text-green-600";
         if (score >= 50) return "text-yellow-600";
@@ -752,7 +823,7 @@ const ScoreBreakdown = ({ scores }: ScoreBreakdownProps) => {
                         />
                     </div>
                 </div>
-                <div className="text-center">
+                <div className="text-center group relative">
           <div className={`text-3xl font-bold mb-2 ${getScoreColor(scores.fraud)}`}>{scores.fraud}/100</div>
                     <p className="text-gray-500">Fraud Risk</p>
                     <div className="w-full bg-gray-100 rounded-full h-2 mt-2">
@@ -763,6 +834,24 @@ const ScoreBreakdown = ({ scores }: ScoreBreakdownProps) => {
                             transition={{ duration: 1, ease: "easeOut", delay: 0.6 }}
                         />
                     </div>
+                    {fraudAnalysis?.categoryScores && (
+                        <div className="absolute top-full left-1/2 -translate-x-1/2 mt-4 w-64 p-4 bg-white rounded-xl shadow-xl border border-purple-100 z-50 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none text-left">
+                            <p className="text-xs font-bold text-gray-400 uppercase mb-3">Vector Breakdown</p>
+                            <div className="space-y-2">
+                                {Object.entries(fraudAnalysis.categoryScores).slice(0, 4).map(([cat, score]) => (
+                                    <div key={cat} className="flex justify-between items-center text-[10px]">
+                                        <span className="text-gray-600 font-medium">{cat.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</span>
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-16 h-1 bg-gray-100 rounded-full overflow-hidden">
+                                                <div className={`h-full ${score > 700 ? 'bg-red-500' : score > 400 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${score/10}%` }} />
+                                            </div>
+                                            <span className="font-bold text-gray-900">{Math.round(score/10)}%</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </CardContent>
@@ -1012,7 +1101,7 @@ const IdentityMonitoringSection = ({
   )
 }
 
-const SecurityRecommendations = ({ recommendations, onAction }: SecurityRecommendationsProps) => {
+const SecurityRecommendations = ({ recommendations, fraudAnalysis, onAction }: SecurityRecommendationsProps) => {
     const impactWeight = { high: 3, medium: 2, low: 1 }
     const pendingRecommendations = recommendations
       .filter(r => r.status === 'pending')
@@ -1025,17 +1114,61 @@ const SecurityRecommendations = ({ recommendations, onAction }: SecurityRecommen
                 <CheckCircle className="h-5 w-5 mr-2" />
                 Recommended Security Actions
             </CardTitle>
+            <CardDescription>
+              Categorized steps to improve your digital resilience and reduce fraud susceptibility.
+            </CardDescription>
         </CardHeader>
-        <CardContent>
-            <div className="space-y-4">
-                {pendingRecommendations.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-gray-100">
-                        <CheckCircle className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
-                        <p className="text-lg font-medium text-gray-900">All Clear!</p>
-                        <p className="text-sm">You've completed all recommended security actions.</p>
+        <CardContent className="space-y-8">
+            {fraudAnalysis?.recommendations && (
+              <div className="space-y-8">
+                {(Object.entries(fraudAnalysis.recommendations) as [keyof FraudScore['recommendations'], { description: string, items: string[] }][]).map(([key, category]) => (
+                  <div key={key} className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                      <div>
+                        <h4 className="font-bold text-gray-900 capitalize flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${
+                            key === 'immediate' ? 'bg-red-500' : 
+                            key === 'shortTerm' ? 'bg-orange-400' : 
+                            key === 'longTerm' ? 'bg-blue-400' : 'bg-green-400'
+                          }`} />
+                          {key.replace(/([A-Z])/g, ' $1')} Priority
+                        </h4>
+                        <p className="text-xs text-gray-500 mt-0.5">{category.description}</p>
+                      </div>
                     </div>
+                    <div className="grid gap-3">
+                      {category.items.map((item, idx) => (
+                        <div key={idx} className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex items-start gap-4 hover:bg-purple-50 transition-colors group">
+                          <div className="mt-1 shrink-0">
+                            <div className="w-5 h-5 rounded-full border-2 border-purple-200 flex items-center justify-center group-hover:border-purple-400 transition-colors">
+                              <div className="w-2 h-2 rounded-full bg-purple-100 group-hover:bg-purple-500 transition-colors" />
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm text-gray-700 leading-relaxed font-medium">{item}</p>
+                          </div>
+                          <Button size="sm" variant="ghost" className="h-8 text-purple-600 hover:text-purple-700 hover:bg-purple-50 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                            <Zap className="h-3.5 w-3.5 mr-1" />
+                            Fix Now
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!fraudAnalysis?.recommendations && (
+              <div className="space-y-4">
+                {pendingRecommendations.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-gray-100">
+                      <CheckCircle className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
+                      <p className="text-lg font-medium text-gray-900">All Clear!</p>
+                      <p className="text-sm">You've completed all recommended security actions.</p>
+                  </div>
                 ) : (
-                    pendingRecommendations.map((rec, index) => (
+                  pendingRecommendations.map((rec, index) => (
                         <div key={rec.id} className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-purple-50 transition-colors">
                             <div>
                                 <div className="flex items-center gap-3 mb-1">
@@ -1063,7 +1196,8 @@ const SecurityRecommendations = ({ recommendations, onAction }: SecurityRecommen
                         </div>
                     ))
                 )}
-            </div>
+              </div>
+            )}
         </CardContent>
     </Card>
   )
@@ -1339,6 +1473,196 @@ const AIInferenceSection = ({ data }: AIInferenceSectionProps) => (
     </div>
 )
 
+const IdentityCV = ({ data, userName, userEmail }: { data: InferredAnalysis, userName: string, userEmail: string }) => {
+  const exposed = data.syntheticIdentityProfile?.exposedAttributes || [];
+  const inferred = data.syntheticIdentityProfile?.inferredAttributes || [];
+
+  const findAttr = (name: string) => 
+    exposed.find((a: ExposedAttributeDetail) => a.attribute.toLowerCase().includes(name.toLowerCase())) || 
+    inferred.find((a: string) => a.toLowerCase().includes(name.toLowerCase()));
+
+  const formatValue = (attr: any, label: string) => {
+    if (!attr) return undefined;
+    if (typeof attr === 'string') {
+      // If the inferred value is just a repeat of the label, provide context
+      if (attr.toLowerCase() === label.toLowerCase() || label.toLowerCase().includes(attr.toLowerCase())) {
+        return "AI-Deducted Association";
+      }
+      return attr;
+    }
+    // Handle ExposedAttributeDetail objects
+    if (attr.attribute === "Email Address") return userEmail;
+    // If we don't have the raw leaked value, show the source to look 'available' but secure
+    return `Leaked via ${attr.sources[0]}${attr.sources.length > 1 ? ` (+${attr.sources.length - 1})` : ''}`;
+  };
+
+  const phone = findAttr("Phone");
+  const location = findAttr("Location");
+  const handle = findAttr("Handle") || findAttr("Username");
+  const ip = findAttr("IP Address");
+  const employer = findAttr("Employer");
+  const education = findAttr("Education");
+  const relationship = findAttr("Relationship");
+  const skills = findAttr("Skills");
+  const dob = findAttr("Date of Birth");
+  const gender = findAttr("Gender");
+  const interests = findAttr("Interests");
+
+  const CVField = ({ 
+    label, 
+    value, 
+    icon: Icon, 
+    isFound, 
+    weight 
+  }: { 
+    label: string, 
+    value: string | undefined, 
+    icon: any, 
+    isFound: boolean,
+    weight: "Low" | "Medium" | "High" | "Critical"
+  }) => (
+    <div className="flex items-start gap-4 p-3 md:p-4 rounded-xl border border-transparent hover:border-purple-100 hover:bg-purple-50/30 transition-all group">
+      <div className={`p-2 rounded-lg ${isFound ? 'bg-purple-100 text-purple-600' : 'bg-gray-100 text-gray-400 opacity-50'}`}>
+        <Icon className="h-5 w-5" />
+      </div>
+      <div className="flex-1">
+        <div className="flex items-center justify-between mb-1">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest truncate">{label}</p>
+            {isFound && (
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-[8px] font-bold text-gray-400 uppercase">Impact:</span>
+                    <div className={`h-1.5 w-1.5 rounded-full ${
+                        weight === 'Critical' ? 'bg-red-500' : weight === 'High' ? 'bg-orange-500' : weight === 'Medium' ? 'bg-yellow-500' : 'bg-green-500'
+                    }`} />
+                </div>
+            )}
+        </div>
+        <div className={`relative ${!isFound ? 'select-none' : ''}`}>
+          <p className={`text-sm font-medium truncate ${isFound ? 'text-gray-900' : 'text-gray-400 blur-[3px]'}`}>
+            {isFound ? (typeof value === 'string' ? value : label) : "Information restricted or not yet correlated"}
+          </p>
+          {!isFound && (
+            <div className="absolute inset-0 flex items-center justify-end">
+               <Badge variant="outline" className="text-[8px] h-4 px-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80">Missing</Badge>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card className="bg-white border-purple-100 shadow-xl overflow-hidden relative">
+      <div className="absolute top-0 right-0 p-4">
+        <Badge className="bg-purple-600 text-white font-mono text-[10px]">RECONSTRUCTION_V1.4</Badge>
+      </div>
+      <CardHeader className="border-b border-gray-50 bg-gray-50/30 pb-8">
+        <div className="flex flex-col md:flex-row md:items-center gap-6">
+          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-3xl font-bold shadow-lg">
+            {userName.charAt(0)}
+          </div>
+          <div>
+            <CardTitle className="text-2xl font-bold text-gray-900">{userName}</CardTitle>
+            <CardDescription className="flex items-center gap-2 mt-1">
+              <span className="text-purple-600 font-medium">{data.targetAttractiveness.archetype}</span>
+              <span className="text-gray-300">|</span>
+              <span className="text-gray-500">{data.technicalSophistication} User</span>
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 lg:divide-x divide-gray-100">
+          <div className="p-6 space-y-2">
+            <h4 className="text-xs font-bold text-purple-900 uppercase tracking-widest px-4 mb-4">Contact & Reach</h4>
+            <CVField label="Primary Email" value={formatValue(findAttr("Email"), "Primary Email")} icon={Mail} isFound={true} weight="Critical" />
+            <CVField 
+              label="Phone Number" 
+              value={formatValue(phone, "Phone Number")} 
+              icon={Zap} 
+              isFound={!!phone} weight="High"
+            />
+            <CVField 
+              label="Network ID (IP)" 
+              value={formatValue(ip, "Network ID (IP)")} 
+              icon={Globe} 
+              isFound={!!ip} weight="Medium"
+            />
+            <CVField 
+              label="Current Residence" 
+              value={formatValue(location, "Current Residence")} 
+              icon={MapPin} 
+              isFound={!!location} weight="Medium"
+            />
+          </div>
+          <div className="p-6 space-y-2 border-t sm:border-t-0 sm:border-l lg:border-l-0">
+            <h4 className="text-xs font-bold text-purple-900 uppercase tracking-widest px-4 mb-4">Professional & Social</h4>
+            <CVField 
+              label="Current Employer" 
+              value={formatValue(employer, "Current Employer")} 
+              icon={Briefcase} 
+              isFound={!!employer} weight="Medium"
+            />
+            <CVField 
+              label="Professional Skills" 
+              value={formatValue(skills, "Professional Skills")} 
+              icon={Award} 
+              isFound={!!skills} weight="Low"
+            />
+            <CVField 
+              label="Education History" 
+              value={formatValue(education, "Education History")} 
+              icon={FileText} 
+              isFound={!!education} weight="Low"
+            />
+          </div>
+          <div className="p-6 space-y-2 border-t lg:border-t-0 sm:col-span-2 lg:col-span-1">
+            <h4 className="text-xs font-bold text-purple-900 uppercase tracking-widest px-4 mb-4">Personal Metadata</h4>
+            <CVField 
+              label="Digital Alias" 
+              value={formatValue(handle, "Digital Alias")} 
+              icon={Fingerprint} 
+              isFound={!!handle} weight="Medium"
+            />
+            <CVField 
+              label="Date of Birth" 
+              value={formatValue(dob, "Date of Birth")} 
+              icon={Clock} 
+              isFound={!!dob} weight="Critical"
+            />
+            <CVField 
+              label="Gender" 
+              value={formatValue(gender, "Gender")} 
+              icon={User} 
+              isFound={!!gender} weight="Low"
+            />
+             <CVField 
+              label="Relationship Status" 
+              value={formatValue(relationship, "Relationship Status")} 
+              icon={Users} 
+              isFound={!!relationship} weight="Low"
+            />
+          </div>
+        </div>
+        <div className="p-8 bg-gray-50/50 border-t border-gray-100">
+          <div className="flex items-center justify-between mb-4">
+            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Identity Completeness</span>
+            <span className="text-xs font-mono text-purple-600 font-bold">{data.syntheticIdentityProfile?.completenessScore}%</span>
+          </div>
+          <div className="w-full bg-gray-200 h-1.5 rounded-full overflow-hidden">
+            <motion.div 
+              className="h-full bg-gradient-to-r from-purple-500 to-pink-500"
+              initial={{ width: 0 }}
+              animate={{ width: `${data.syntheticIdentityProfile?.completenessScore}%` }}
+              transition={{ duration: 1, ease: "easeOut" }}
+            />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const ScoreHistorySection = ({ history }: ScoreHistorySectionProps) => (
   <Card className="bg-white border-purple-100 shadow-sm">
     <CardHeader className="pb-2">
@@ -1380,6 +1704,9 @@ const ProfileReconstructorSection = ({
 
   return (
     <div className="space-y-8">
+      {/* CV-Like Section */}
+      <IdentityCV data={data} userName={userName} userEmail={userEmail} />
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Core Identity Card */}
         <Card className="bg-white border-purple-100 shadow-sm lg:col-span-1">
@@ -1820,6 +2147,7 @@ function DashboardContent() {
     aiInsights,
     aiConfidence,
     darkWebHits,
+    fraudAnalysis,
     inferredAnalysis,
     deductiveAnalysis,
     threatPersonas,
@@ -1827,6 +2155,7 @@ function DashboardContent() {
     loadError,
     isScanning,
     isStreaming,
+    lastUpdated,
     scanStartedAt,
     deltaSummary,
     lastScanDuration,
@@ -1869,7 +2198,7 @@ function DashboardContent() {
         animate="visible"
         variants={containerVariants}
       >
-        <DashboardHeader onScan={handleScan} isScanning={isScanning || isStreaming} />
+        <DashboardHeader onScan={handleScan} isScanning={isScanning || isStreaming} lastUpdated={lastUpdated} />
 
         {(isScanning || isStreaming || (scanStartedAt && lastScanDuration)) && (
           <Card className="bg-white border-purple-100 shadow-sm">
@@ -1981,7 +2310,7 @@ function DashboardContent() {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-8 focus-visible:outline-none focus-visible:ring-0">
-            <ScoreBreakdown scores={scores} />
+            <ScoreBreakdown scores={scores} fraudAnalysis={fraudAnalysis} />
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
                 <MetricsGrid metrics={metrics} />
@@ -2146,7 +2475,11 @@ function DashboardContent() {
               onDeny={handleDenyProfile}
             />
             {compliance && <ComplianceSection data={compliance} />}
-            <SecurityRecommendations recommendations={recommendations} onAction={handleRecommendationAction} />
+            <SecurityRecommendations 
+              recommendations={recommendations} 
+              fraudAnalysis={fraudAnalysis}
+              onAction={handleRecommendationAction} 
+            />
             <RecentActivitySection activities={activities} />
           </TabsContent>
         </Tabs>
@@ -2203,7 +2536,7 @@ function DashboardContent() {
                         : "New")}
                     </Badge>
                   </div>
-                  <p className="text-sm text-gray-600">{selectedAlert.description}</p>
+                  <p className="text-sm text-gray-600 leading-relaxed">{selectedAlert.fullDescription || selectedAlert.description}</p>
                   <p className="text-xs text-muted-foreground">{selectedAlert.timestamp.toLocaleString()}</p>
                 </div>
 

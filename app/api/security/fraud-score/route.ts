@@ -209,25 +209,49 @@ function calculateAdvancedFraudScore(factors: FraudRiskFactors): FraudScore {
     cat.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()) // CamelCase to Title Case
   );
 
-  // Generate recommendations
-  const recommendations = {
-    immediate: [] as string[],
-    shortTerm: [] as string[],
-    longTerm: [] as string[],
-    monitoring: [] as string[]
-  }
+  const immediateItems: string[] = [];
+  const shortTermItems: string[] = [];
+  const longTermItems: string[] = [];
+  const monitoringItems: string[] = [];
 
-  if (factors.passwordReuse) recommendations.immediate.push("Stop reusing passwords immediately. Use a password manager.");
-  if (!factors.twoFactorEnabled) recommendations.immediate.push("Enable 2FA on email, banking, and social media.");
-  if (factors.financialDataExposed) recommendations.immediate.push("Freeze your credit reports to prevent unauthorized accounts.");
-  
-  recommendations.shortTerm.push("Audit your social media privacy settings.");
-  recommendations.shortTerm.push("Check haveibeenpwned.com for specific breach details.");
-  
-  recommendations.longTerm.push("Build a habit of verifying urgent requests via a second channel.");
-  recommendations.longTerm.push("Regularly review bank statements for small, unauthorized charges.");
-  
-  recommendations.monitoring.push("Set up transaction alerts on all bank cards.");
+  if (factors.passwordReuse) immediateItems.push("Stop reusing passwords immediately. Use a password manager.");
+  if (!factors.twoFactorEnabled) immediateItems.push("Enable 2FA on email, banking, and social media.");
+  if (factors.financialDataExposed) immediateItems.push("Freeze your credit reports to prevent unauthorized accounts.");
+  if (factors.suspiciousActivity) immediateItems.push("Force a logout of all active sessions across your primary identity platforms.");
+  if (factors.bankingInfoPublic) immediateItems.push("Directly notify your bank of public PII exposure and request enhanced account verification.");
+
+  shortTermItems.push("Audit your social media privacy settings.");
+  shortTermItems.push("Check haveibeenpwned.com for specific breach details.");
+  if (factors.deviceSecurity < 7) shortTermItems.push("Perform a specialized audit of device permissions and remove unused legacy applications.");
+  if (factors.onlineShoppingFrequency === "frequent") shortTermItems.push("Transition to single-use virtual cards for all non-recurring online purchases.");
+
+  longTermItems.push("Build a habit of verifying urgent requests via a second channel.");
+  longTermItems.push("Regularly review bank statements for small, unauthorized charges.");
+  if (factors.scamAwareness < 5) longTermItems.push("Schedule a quarterly review of new phishing techniques and AI-based social engineering trends.");
+  if (factors.incomeLevel === "high") longTermItems.push("Consult with a financial advisor about setting up an irrevocable trust for sensitive assets to obscure ownership.");
+
+  monitoringItems.push("Set up transaction alerts on all bank cards.");
+  if (factors.creditCardInBreaches) monitoringItems.push("Subscribe to active dark web alerting that triggers on matches of your full name combined with Zip code.");
+  if (factors.newAccountsOpened > 0) monitoringItems.push("Set up a credit monitoring trigger that notifies you via phone call for any new inquiry.");
+
+  const recommendations = {
+    immediate: {
+      description: "Critical emergency responses to active compromise signals.",
+      items: immediateItems
+    },
+    shortTerm: {
+      description: "Tactical adjustments to your digital footprint and device hygiene.",
+      items: shortTermItems
+    },
+    longTerm: {
+      description: "Behavioral planning and strategic defense to provide multi-year resilience.",
+      items: longTermItems
+    },
+    monitoring: {
+      description: "Ongoing habits and systems to maintain situational awareness.",
+      items: monitoringItems
+    }
+  };
 
   // Trending threats relevant to user
   const trendingThreats = [
@@ -327,8 +351,8 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     : "• No specific protective factors identified.";
 
   const recommendationsList = [
-    ...fraudScore.recommendations.immediate.map(r => `• [Immediate] ${r}`),
-    ...fraudScore.recommendations.shortTerm.map(r => `• [Short Term] ${r}`)
+    ...fraudScore.recommendations.immediate.items.map(r => `• [Immediate] ${r}`),
+    ...fraudScore.recommendations.shortTerm.items.map(r => `• [Short Term] ${r}`)
   ].slice(0, 5).join("\n");
 
   // Generate message using templates

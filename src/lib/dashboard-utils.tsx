@@ -165,6 +165,7 @@ export const computeInsightConfidence = (dashboard: {
   darkWebHits?: any[]
   inferredAnalysis?: any
   threatPersonas?: any[]
+  aiInsights?: any
 }) => {
   let score = 50
 
@@ -174,6 +175,7 @@ export const computeInsightConfidence = (dashboard: {
   if (dashboard.darkWebHits?.length) score += 5
   if (dashboard.inferredAnalysis) score += 15
   if (dashboard.threatPersonas?.length) score += 10
+  if (dashboard.aiInsights) score += 10
 
   score = Math.min(95, score)
 

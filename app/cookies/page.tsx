@@ -73,14 +73,24 @@ export default function CookiesPage() {
                 third parties. The following section details which third party
                 cookies you might encounter through this site.
               </p>
+              <div className="space-y-4">
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <h4 className="font-bold text-gray-900 mb-1">Microsoft Clarity & Bing</h4>
+                  <p className="text-sm">These services set cookies to record session behavior and track conversion from search engines. They allow us to see how users interact with the AI Shield dashboard to improve usability.</p>
+                </div>
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
+                  <h4 className="font-bold text-gray-900 mb-1">Umami Analytics</h4>
+                  <p className="text-sm">Umami is a privacy-first analytics tool. It does <b>not</b> use cookies and does not track you across different websites. It provides us with basic usage stats like page views and device types.</p>
+                </div>
+                <div className="p-4 bg-purple-50 rounded-lg border border-purple-100">
+                  <h4 className="font-bold text-purple-900 mb-1">Session Storage (Functional)</h4>
+                  <p className="text-sm">We use browser sessionStorage to temporarily hold your scan results while you navigate the dashboard. This data is cleared when you close your browser tab.</p>
+                </div>
+              </div>
               <p>
-                This site uses Google Analytics which is one of the most
-                widespread and trusted analytics solution on the web for
-                helping us to understand how you use the site and ways that
-                we can improve your experience. These cookies may track
-                things such as how long you spend on the site and the pages
-                that you visit so we can continue to produce engaging
-                content.
+                Additionally, we use <b>sessionStorage</b> to maintain your dashboard results 
+                and security scan data locally in your browser during your active session. 
+                This is essential for the functionality of the AI Shield Sentinel dashboard.
               </p>
             </CardContent>
           </Card>

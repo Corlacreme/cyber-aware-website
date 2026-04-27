@@ -187,10 +187,15 @@ export class DeepInferenceSystem {
           const lowerC = c.toLowerCase();
           if (lowerC.match(/phone|mobile/i)) addExposedAttribute("Phone Number", breachName);
           if (lowerC.match(/password|pwd/i)) addExposedAttribute("Credentials", breachName);
-          if (lowerC.match(/address|location|city/i)) addExposedAttribute("Physical Location", breachName);
-          if (lowerC.match(/dob|birth/i)) addExposedAttribute("Date of Birth", breachName);
+          if (lowerC.match(/address|location|city|zip|state/i)) addExposedAttribute("Physical Location", breachName);
+          if (lowerC.match(/dob|birth|born/i)) addExposedAttribute("Date of Birth", breachName);
           if (lowerC.match(/email/i)) addExposedAttribute("Email Address", breachName);
-          if (lowerC.match(/ip/i)) inferredAttributes.add("Network Provider");
+          if (lowerC.match(/username|handle|screen_name/i)) addExposedAttribute("Social Handle", breachName);
+          if (lowerC.match(/^ip$|ip[_ ]?address/i)) addExposedAttribute("IP Address", breachName);
+          if (lowerC.match(/gender|sex/i)) addExposedAttribute("Gender Identity", breachName);
+          if (lowerC.match(/job|occup|title/i)) inferredAttributes.add("Job Title");
+          if (lowerC.match(/skill/i)) inferredAttributes.add("Professional Skills");
+          if (lowerC.match(/interest/i)) inferredAttributes.add("Interests");
         });
       });
     });
@@ -199,13 +204,27 @@ export class DeepInferenceSystem {
     this.socialData.platforms.filter(p => p.profileFound).forEach(p => {
       if (p.category === "Professional") inferredAttributes.add("Employer");
       if (p.category === "Dating") inferredAttributes.add("Relationship Status");
+      if (p.name === "LinkedIn") inferredAttributes.add("Professional Skills");
+      if (p.publicInfo.some(info => info.toLowerCase().includes("interest") || info.toLowerCase().includes("hobby"))) inferredAttributes.add("Personal Interests");
+      if (p.publicInfo.some(info => info.toLowerCase().includes("handle") || info.toLowerCase().includes("username"))) addExposedAttribute("Social Handle", p.name);
+      if (p.profileUrl) addExposedAttribute("Social Handle", p.name);
+
       if (p.exposureDetails.locationData.length > 0) addExposedAttribute("Physical Location", p.name);
       if (p.exposureDetails.contactInfo.some(info => info.includes('@'))) addExposedAttribute("Email Address", p.name);
       if (p.exposureDetails.contactInfo.some(info => info.match(/\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/))) addExposedAttribute("Phone Number", p.name);
     });
 
     const exposedAttributes = Array.from(exposedAttributesMap.entries()).map(([attr, sourcesSet]) => ({ attribute: attr, sources: Array.from(sourcesSet) }));
-    const score = Math.min(100, (exposedAttributes.length * 15) + (inferredAttributes.size * 10));
+    
+    // Accuracy Fix: Base completeness on a standard set of 14 digital identity pillars
+    const identityPillars = [
+      "Email Address", "Phone Number", "Credentials", "Physical Location", 
+      "Date of Birth", "Social Handle", "IP Address", "Gender Identity",
+      "Job Title", "Professional Skills", "Interests", "Employer", 
+      "Education History", "Relationship Status"
+    ];
+    const foundPillars = identityPillars.filter(key => exposedAttributesMap.has(key) || inferredAttributes.has(key)).length;
+    const score = Math.round((foundPillars / identityPillars.length) * 100);
 
     return { completenessScore: score, exposedAttributes, inferredAttributes: Array.from(inferredAttributes) };
   }

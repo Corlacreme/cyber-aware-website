@@ -20,6 +20,25 @@ export default function PrivacyPage() {
                 <a href="https://cyberawaregroup.org" className="text-purple-600 hover:text-purple-700">https://cyberawaregroup.org</a>, and
                 other sites we own and operate.
               </p>
+              <p>
+                Specifically, our <b>AI Shield Sentinel</b> dashboard processes user-provided 
+                names and email addresses to perform security scans. This data is used to query 
+                third-party breach databases and is not stored long-term on our servers.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="mb-8 border-purple-100">
+            <CardHeader>
+              <CardTitle>Data Processing Lifecycle</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-gray-700">
+              <p>
+                When you initiate a scan, your email and name are used to query specialized security providers including 
+                <b> Hudson Rock</b> (for stealer logs), <b>LeakCheck</b>, <b>IntelligenceX</b>, and <b>XposedOrNot</b>. 
+                This information is processed in-memory to generate your risk score and is subsequently cached for 10 minutes 
+                using encrypted identifiers to ensure performance without persistent storage of raw PII.
+              </p>
             </CardContent>
           </Card>
 
@@ -33,6 +52,9 @@ export default function PrivacyPage() {
                 provide a service to you. We collect it by fair and lawful
                 means, with your knowledge and consent. We also let you know
                 why we’re collecting it and how it will be used.
+              </p>
+              <p>
+                We do not sell your personal data. Any PII used for security diagnostics is transient.
               </p>
             </CardContent>
           </Card>
@@ -53,6 +75,23 @@ export default function PrivacyPage() {
                 We don’t share any personally identifying information publicly
                 or with third-parties, except when required to by law.
               </p>
+            </CardContent>
+          </Card>
+
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Analytics & Tracking</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-gray-700">
+              <p>
+                To improve our service, we use <b>Microsoft Clarity</b>, <b>Umami Analytics</b>, and <b>Bing</b> services. 
+              </p>
+              <ul className="list-disc pl-6 space-y-2">
+                <li><b>Microsoft Clarity:</b> Captures session recordings and heatmaps to identify UI friction. It may collect telemetry data and IP addresses.</li>
+                <li><b>Umami Analytics:</b> A privacy-centric, cookie-less service that tracks page views without collecting any PII or utilizing cross-site tracking.</li>
+                <li><b>Bing Webmaster Tools:</b> Used for SEO diagnostics and traffic source analysis.</li>
+              </ul>
+              <p>All services are configured to mask sensitive input fields to ensure your passwords or scan results are never recorded.</p>
             </CardContent>
           </Card>
 

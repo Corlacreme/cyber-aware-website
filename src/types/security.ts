@@ -1,4 +1,5 @@
 import { Dispatch, SetStateAction } from 'react';
+import { FraudScore } from '@/src/lib/interfaces/security';
 
 export type AssetType = "email" | "domain" | "social";
 export type AssetStatus = "secure" | "warning" | "breached" | "scanning";
@@ -23,6 +24,7 @@ export interface SecurityMetric {
   description?: string;
   change?: string;
   lastUpdated?: string;
+  history?: number[];
 }
 
 export interface SecurityAlert {
@@ -32,6 +34,7 @@ export interface SecurityAlert {
   title: string;
   description: string;
   timestamp: string | Date;
+  fullDescription?: string;
   actionRequired: boolean;
   status: "new" | "acknowledged" | "resolved";
   affectedAssets: string[];
@@ -50,7 +53,7 @@ export interface ScoreData {
   email: number;
   social: number;
   fraud: number;
-  riskLevel?: Severity;
+  riskLevel: Severity | null;
 }
 
 export interface Recommendation {
@@ -112,21 +115,21 @@ export interface InferredAnalysis {
   privacyConsciousness: number;
   technicalSophistication: string;
   riskLevel: Severity;
-  syntheticIdentityProfile?: {
+  syntheticIdentityProfile: {
     completenessScore: number;
     exposedAttributes: ExposedAttributeDetail[];
     inferredAttributes: string[];
-  };
-  correlationMatrix?: {
+  } | null;
+  correlationMatrix: {
     platformOverlap: number;
     credentialReuseRisk: "Low" | "Medium" | "High" | "Critical";
     crosscontaminationScore: number;
-  };
-  digitalPsychometrics?: {
+  } | null;
+  digitalPsychometrics: {
     riskAppetite: number;
     privacyConsciousness: number;
     technicalSophistication: string;
-  };
+  } | null;
   forecastedVectors: {
     vector: string;
     probability: number;
@@ -166,7 +169,7 @@ export interface InferredAnalysis {
     };
     archetype: "High-Value Individual" | "Influencer" | "Data-Rich Consumer" | "Standard User";
   };
-  deceptionSusceptibility?: {
+  deceptionSusceptibility: {
     score: number;
     factors: {
       psychologicalTrust: number;
@@ -174,8 +177,8 @@ export interface InferredAnalysis {
       urgencyResponse: number;
     };
     profile: string;
-  };
-  recoveryPotential?: {
+  } | null;
+  recoveryPotential: {
     score: number;
     factors: {
       technicalSkill: number;
@@ -183,17 +186,17 @@ export interface InferredAnalysis {
       accountRedundancy: number;
     };
     outlook: string;
-  };
-  threatTrajectory?: {
+  } | null;
+  threatTrajectory: {
     primaryVector: string;
     emergingVectors: { vector: string; confidence: number }[];
     vectorEvolution: string;
-  };
-  crossVectorSynergy?: {
+  } | null;
+  crossVectorSynergy: {
     synergyScores: { vectorA: string; vectorB: string; synergyScore: number }[];
     highestSynergy: { vectors: string[]; score: number; implication: string } | null;
-  };
-  deductiveSynthesis?: DeductiveAnalysis;
+  } | null;
+  deductiveSynthesis: DeductiveAnalysis | null;
 }
 
 export interface SocialPlatform {
@@ -261,14 +264,15 @@ export interface ThreatIntelligence {
 }
 
 export interface IntelligenceInsights {
-  inferredAnalysis?: InferredAnalysis;
-  deductiveAnalysis?: DeductiveAnalysis;
+  inferredAnalysis: InferredAnalysis | null;
+  deductiveAnalysis: DeductiveAnalysis | null;
   threatPersonas: ThreatPersona[];
-  aiInsights?: {
+  aiInsights: {
     insights: string;
     confidence: { score: number; label: string };
-  };
-  threatIntelligence?: ThreatIntelligence;
+  } | null;
+  threatIntelligence: ThreatIntelligence | null;
+  fraudAnalysis: FraudScore | null;
 }
 
 export interface AnalyticsAndCompliance {
@@ -284,7 +288,7 @@ export interface AnalyticsAndCompliance {
     topPerformerScore: number;
     percentile: number;
   };
-  compliance?: {
+  compliance: {
     frameworks: {
       name: string;
       compliance: number;
@@ -294,7 +298,7 @@ export interface AnalyticsAndCompliance {
         description: string;
       }[];
     }[];
-  };
+  } | null;
 }
 
 export interface DashboardData
@@ -337,6 +341,31 @@ export interface DashboardCache {
   aiInsights: string | null;
   aiConfidence: { score: number; label: string } | null;
   lastUpdated: number;
+  fraudAnalysis: FraudScore | null;
+}
+
+/**
+ * Definitions for events streamed via SSE from the comprehensive dashboard
+ */
+export interface DashboardSSEEvents {
+  scores: ScoreData;
+  assets: MonitoredAsset[];
+  'asset-update': MonitoredAsset;
+  metrics: SecurityMetric[];
+  threatIntelligence: ThreatIntelligence | null;
+  compliance: AnalyticsAndCompliance['compliance'] | null;
+  peerComparison: AnalyticsAndCompliance['peerComparison'] | null;
+  trends: AnalyticsAndCompliance['trends'] | null;
+  alerts: SecurityAlert[];
+  recommendations: Recommendation[];
+  darkWebHits: DarkWebHit[];
+  inferredAnalysis: InferredAnalysis | null;
+  deductiveAnalysis: DeductiveAnalysis | null;
+  threatPersonas: ThreatPersona[];
+  foundSocialProfiles: SocialPlatform[];
+  activities: ActivityLog[];
+  aiInsights: { insights: string; confidence: { score: number; label: string } };
+  fraudAnalysis: FraudScore | null;
 }
 
 export interface UserContextType {
@@ -392,6 +421,7 @@ export interface ExplanationTooltipProps {
 export interface DashboardHeaderProps {
   onScan: () => void;
   isScanning: boolean;
+  lastUpdated: number | null;
 }
 
 export interface MetricsGridProps {
@@ -407,6 +437,7 @@ export interface AlertsSectionProps {
 
 export interface ScoreBreakdownProps {
   scores: ScoreData;
+  fraudAnalysis?: FraudScore | null;
 }
 
 export interface IdentityMonitoringSectionProps {
@@ -418,6 +449,7 @@ export interface IdentityMonitoringSectionProps {
 
 export interface SecurityRecommendationsProps {
   recommendations: Recommendation[];
+  fraudAnalysis?: FraudScore | null;
   onAction: (id: string, action: 'complete' | 'ignore') => void;
 }
 

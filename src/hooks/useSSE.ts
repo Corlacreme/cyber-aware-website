@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { Recommendation, MonitoredAsset } from '@/src/types/security';
 
 /**
  * Handlers for SSE events. 
@@ -7,7 +8,6 @@ import { useState, useCallback } from 'react';
 export type SSEHandlers<T> = {
   [K in keyof T]?: (payload: T[K]) => void;
 } & {
-  'asset-update'?: (payload: any) => void;
   onComplete?: () => void;
   onError?: (error: string) => void;
 };
@@ -43,27 +43,51 @@ export function useSSE<T extends Record<string, any>>() {
 
       const decoder = new TextDecoder();
       let buffer = '';
+      let eventName = 'message';
+      let dataBuffer = '';
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop() || '';
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
 
-        for (const part of parts) {
-          if (part.startsWith('data: ')) {
-            const { type, payload } = JSON.parse(part.substring(6));
-            
-            // Type-safe dispatching based on the event type
-            const handler = (handlers as any)[type];
-            if (handler) handler(payload);
-          } else if (part.startsWith('event: complete')) {
-            if (handlers.onComplete) handlers.onComplete();
-          } else if (part.startsWith('event: error')) {
-            const errMessage = JSON.parse(part.split('data: ')[1])?.message || "Unknown Error";
-            throw new Error(errMessage);
+        for (const line of lines) {
+          const trimmed = line.trim();
+          
+          if (trimmed.startsWith('event: ')) {
+            eventName = trimmed.substring(7);
+          } else if (trimmed.startsWith('data: ')) {
+            // Accumulate data lines (concatenated with \n as per SSE spec)
+            dataBuffer += (dataBuffer ? '\n' : '') + trimmed.substring(6);
+          } else if (trimmed === '' && (dataBuffer || eventName !== 'message')) {
+            // Empty line signals end of an event block - process the data
+            let parsedData: any;
+            try {
+              parsedData = JSON.parse(dataBuffer);
+            } catch {
+              parsedData = dataBuffer;
+            }
+
+            if (eventName === 'complete') {
+              handlers.onComplete?.();
+            } else if (eventName === 'error') {
+              throw new Error(parsedData?.message || parsedData || "Unknown Error");
+            } else {
+              // Protocol Support: Check for { type, payload } wrapper in data field
+              // or fallback to the event name as the type
+              const type = (parsedData?.type || eventName) as keyof T;
+              const payload = parsedData?.payload !== undefined ? parsedData.payload : parsedData;
+              
+              const handler = (handlers as any)[type];
+              if (handler) handler(payload);
+            }
+
+            // Reset for next event block
+            eventName = 'message';
+            dataBuffer = '';
           }
         }
       }

@@ -3,8 +3,8 @@ import type {
   SecurityProfile,
   PersonalizedThreatModel,
   AIRecommendation,
-  FraudRiskFactors, // Now correctly imported from src/lib/interfaces/security.ts
-  FraudScore, // Renamed to match the actual interface name
+  FraudRiskFactors, 
+  FraudScore, 
 } from "@/src/lib/interfaces";
 import { errorManager, withErrorHandling } from "./error-handler";
 
@@ -247,11 +247,45 @@ export class SecurityCalculator {
       phishingAttacks: Math.round(finalScore * 0.9),
     };
 
+    const immediateItems: string[] = [];
+    const shortTermItems: string[] = [];
+    const longTermItems: string[] = [];
+    const monitoringItems: string[] = [];
+
+    // Populate Immediate Actions
+    if (factors.passwordReuse) immediateItems.push("Change reused passwords immediately and adopt a unique password strategy.");
+    if (!factors.twoFactorEnabled) immediateItems.push("Enable Two-Factor Authentication (2FA) on all financial and identity-critical accounts.");
+    if (factors.financialDataExposed || factors.creditCardInBreaches) immediateItems.push("Contact credit bureaus to freeze your credit reports and prevent identity theft.");
+    if (factors.recentBreaches) immediateItems.push("Review unauthorized access logs for recently breached services associated with your email.");
+    if (factors.suspiciousActivity) immediateItems.push("Terminate all active sessions on your primary email and social media accounts to force re-authentication.");
+    if (factors.bankingInfoPublic) immediateItems.push("Contact your bank to request new account identifiers and enable 'verbal passcodes' for phone interactions.");
+    if (immediateItems.length === 0) immediateItems.push("Review your general security baseline and verify existing account recovery options.");
+
+    // Populate Short-Term Actions
+    if (factors.socialMediaExposure > 5 || factors.personalInfoPublic > 3) shortTermItems.push("Audit social media privacy settings to restrict public visibility of personal identifiers.");
+    shortTermItems.push("Investigate the specific nature of your exposures on haveibeenpwned.com to understand what data was leaked.");
+    if (factors.deviceSecurity < 7) shortTermItems.push("Audit your device security settings, enable full-disk encryption, and verify all OS updates are applied.");
+    if (factors.onlineShoppingFrequency === "frequent") shortTermItems.push("Use virtual card numbers (offered by many banks) for online purchases to isolate merchant data leaks.");
+    if (factors.ageGroup === '65+') shortTermItems.push("Enable 'Silence Unknown Callers' and appoint a trusted family member to review technical support requests.");
+
+    // Populate Long-Term Strategy
+    longTermItems.push("Establish a routine to monitor your credit reports and financial statements at least quarterly.");
+    if (factors.securityAwareness < 7 || factors.scamAwareness < 7) longTermItems.push("Complete a Cybersecurity Awareness training module to recognize sophisticated social engineering.");
+    if (factors.incomeLevel === "high") longTermItems.push("Consider investing in a dedicated identity theft monitoring and restoration service.");
+    longTermItems.push("Develop a 'family safe-word' protocol to defend against AI-driven voice cloning and emergency scams.");
+    if (factors.socialTrust > 7) longTermItems.push("Practice 'Zero Trust' for all digital interactions—independently verify any request for money or data.");
+
+    // Populate Ongoing Monitoring
+    monitoringItems.push("Enable real-time transaction alerts for all bank accounts and credit cards to detect unauthorized charges.");
+    if (factors.creditCardInBreaches) monitoringItems.push("Activate dark web monitoring services specifically for your sensitive financial identifiers.");
+    if (factors.internetUsage === "heavy" || factors.onlineShoppingFrequency === "frequent") monitoringItems.push("Regularly review third-party app permissions and active login sessions across your primary platforms.");
+    if (factors.newAccountsOpened > 2) monitoringItems.push("Set up monthly recurring calendar alerts to review the 'New Inquiries' section of your credit report.");
+
     const recommendations = {
-      immediate: ["Enable 2FA on all financial accounts", "Change reused passwords"],
-      shortTerm: ["Review social media privacy settings", "Check haveibeenpwned.com"],
-      longTerm: ["Monitor credit reports regularly"],
-      monitoring: ["Set up transaction alerts"]
+      immediate: { description: "High-priority actions to halt active exploitation and secure compromised credentials.", items: immediateItems },
+      shortTerm: { description: "Tactical configuration changes to minimize your attack surface and enhance digital hygiene.", items: shortTermItems },
+      longTerm: { description: "Strategic behavioral shifts designed to provide defense-in-depth against evolving threats.", items: longTermItems },
+      monitoring: { description: "Automated oversight and recurring audits to maintain long-term security visibility.", items: monitoringItems }
     };
 
     const trendingThreats = [
@@ -309,7 +343,7 @@ export class SecurityCalculator {
         category: "immediate",
         priority: "critical",
         title: "Change Compromised Passwords",
-        description: "Immediately change passwords for all accounts using exposed credentials",
+        description: `Your identity has been flagged in ${profile.breachData.totalExposures} historical breaches. We detected high-risk credential leaks that could lead to cascading account takeovers.`,
         actionSteps: [
           "Identify all accounts using exposed email/password combinations",
           "Generate unique, strong passwords for each account",
@@ -322,12 +356,31 @@ export class SecurityCalculator {
       });
     }
 
+    // Specific PII triggers
+    const exposedTypes = (profile.breachData?.dataTypesExposed || []).map((t: string) => t.toLowerCase());
+    if (exposedTypes.includes("phone") || exposedTypes.includes("mobile")) {
+      recommendations.push({
+        category: "immediate",
+        priority: "high",
+        title: "Enable Port-Out Protection",
+        description: "Your phone number is exposed in public data leaks, making you vulnerable to SIM-swapping. Attackers can hijack your SMS-based 2FA tokens.",
+        actionSteps: [
+          "Contact your mobile carrier to set a specific 'Transfer PIN'",
+          "Migrate SMS-based 2FA to an app like Google Authenticator",
+          "Consider a hardware security key for primary identity accounts"
+        ],
+        timeframe: "48 hours",
+        difficulty: "medium",
+        impact: "high"
+      });
+    }
+
     // Short-term improvements
     recommendations.push({
       category: "short_term",
       priority: "high",
       title: "Implement Password Manager",
-      description: "Use a password manager to generate and store unique passwords",
+      description: "Stop relying on memory for credentials. Modern attack patterns use automated scraping of breached databases to guess reused passwords across your digital footprint.",
       actionSteps: [
         "Choose a reputable password manager",
         "Import existing passwords",
@@ -340,11 +393,12 @@ export class SecurityCalculator {
     });
 
     // Long-term strategy
-    recommendations.push({
+    if (profile.socialData?.profilesFound > 5) {
+      recommendations.push({
       category: "long_term",
       priority: "medium",
-      title: "Enhance Social Media Privacy",
-      description: "Reduce digital footprint and improve privacy settings",
+      title: "Aggressive Digital Footprint Reduction",
+      description: `With ${profile.socialData.profilesFound} social profiles found, your digital identity is highly reconstructible. This provides attackers with context for personalized phishing lures.`,
       actionSteps: [
         "Review and update privacy settings on all social platforms",
         "Remove or limit personal information visible to public",
@@ -354,7 +408,8 @@ export class SecurityCalculator {
       difficulty: "medium",
       impact: "medium",
       resources: ["Platform privacy guides", "Privacy checkup tools"],
-    });
+      });
+    }
 
     // Ongoing monitoring
     recommendations.push({
@@ -570,6 +625,8 @@ export class SecurityDataNormalizer {
     { pattern: /employ/i, label: "Employer" },
     { pattern: /browser|agent/i, label: "Browser Info" },
     { pattern: /salutation/i, label: "Salutation" },
+    { pattern: /skill|proficiency/i, label: "Skills" },
+    { pattern: /interest|hobby|favorite/i, label: "Interests" },
     { pattern: /credit card|ssn|social security/i, label: "Sensitive PII" },
   ];
 

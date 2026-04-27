@@ -27,7 +27,8 @@ export default function AboutPage() {
               <p className="text-xl text-gray-600 mb-8">
                 From grassroots community talks in Manchester to partnerships
                 with global tech leaders, we've grown into a trusted leader in
-                community-focused cyber resilience.
+                community-focused cyber resilience. Our platform now leverages advanced AI 
+                inference to predict and mitigate individual fraud risks.
               </p>
               <Link href="/contact">
                 <Button className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-8 py-3 text-lg">
@@ -61,8 +62,8 @@ export default function AboutPage() {
               <CardContent>
                 <p className="text-lg text-foreground">
                   To raise awareness, educate, and protect communities from
-                  cybercrime and fraud using innovation, partnerships, and
-                  people‑first solutions.
+                  cybercrime and fraud using cutting-edge AI innovation, strategic 
+                  partnerships, and data-driven, people‑first solutions.
                 </p>
               </CardContent>
             </Card>
@@ -80,6 +81,20 @@ export default function AboutPage() {
                 </p>
               </CardContent>
             </Card>
+          </div>
+
+          <div className="mt-12 text-center max-w-3xl mx-auto">
+            <h3 className="text-2xl font-bold text-gray-900 mb-4">Innovation Powered by AI</h3>
+            <p className="text-gray-600">
+              With the launch of <b>AI Shield Sentinel</b>, we have transitioned from simple awareness 
+              to proactive defense. Our platform utilizes a <b>Hybrid Deductive Engine</b> that applies 
+              Bayesian inference (P(R|E)) and Shannon Entropy calculations to identify high-risk anomalies 
+              within your digital footprint. We aggregate data from over 15 billion breach records 
+              and 50+ social platforms to reconstruct digital footprints and identify "Credential 
+              Cascade" risks before they are exploited. We are proud to be part of the 
+              <b> Microsoft for Startups</b> ecosystem, ensuring our infrastructure is as secure 
+              as the advice we provide.
+            </p>
           </div>
         </div>
       </section>

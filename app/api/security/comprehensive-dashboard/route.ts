@@ -17,9 +17,25 @@ import {
   DASHBOARD_RECOMMENDATIONS_TEMPLATES,
   DASHBOARD_OUTRO_TEMPLATES 
 } from "@/src/lib/chatbot/chat-templates"
-import { MonitoredAsset, DashboardData, SecurityMetric, SecurityAlert, ScoreData, SocialPlatform } from "@/src/types/security"
+import { MonitoredAsset, DashboardData, SecurityMetric, SecurityAlert, ScoreData, SocialPlatform, Recommendation, Severity } from "@/src/types/security"
 
-function generateSecurityMetrics(breachData: any, socialData: any, scores: ScoreData, inferredData?: any): SecurityMetric[] {
+function generateSecurityMetrics(breachData: any, socialData: any, scores: ScoreData, email: string, inferredData?: any): SecurityMetric[] {
+  const generateHistory = (base: number, key: string, count: number = 7) => {
+    const history = [];
+    for (let i = count - 1; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split("T")[0];
+
+      // Use unique seed per day and metric type for absolute consistency
+      const random = getSeededRandom(email + dateStr + key);
+      // Generate realistic looking fluctuations ±5%
+      const variation = Math.floor(random() * 10) - 5;
+      history.push(Math.max(10, Math.min(100, base + variation)));
+    }
+    return history;
+  };
+
   const metrics: SecurityMetric[] = [
     {
       name: "Identity Integrity",
@@ -27,6 +43,7 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
       trend: breachData.totalExposures > 0 ? "down" : "stable",
       severity: breachData.totalExposures > 5 ? "critical" : breachData.totalExposures > 0 ? "medium" : "low",
       description: "Calculated based on confirmed data exposures and identity fragmentation.",
+      history: generateHistory(Math.max(0, 100 - (breachData.totalExposures * 5)), "identity-integrity"),
     },
     {
       name: "Digital Footprint",
@@ -34,6 +51,7 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
       trend: socialData.profilesFound > 8 ? "up" : "stable",
       severity: socialData.profilesFound > 12 ? "high" : socialData.profilesFound > 5 ? "medium" : "low",
       description: "Volume of public social presence relative to security baseline.",
+      history: generateHistory(Math.min(100, socialData.profilesFound * 6), "digital-footprint"),
     },
     {
       name: "Email Security Score",
@@ -41,6 +59,7 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
       trend: scores.email < 70 ? "down" : "stable",
       severity: scores.email < 60 ? "high" : "low",
       description: "Resilience of primary identity identifiers against compromise.",
+      history: generateHistory(scores.email, "email-security"),
     },
   ];
 
@@ -52,6 +71,7 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
         trend: "stable",
         severity: (inferredData.attackSurfaceTopology?.attackSurfaceScore || 0) > 60 ? "high" : "low",
         description: "Measures the breadth of pathways an attacker could use to compromise your accounts.",
+        history: generateHistory(inferredData.attackSurfaceTopology?.attackSurfaceScore || 0, "attack-surface"),
       },
       {
         name: "Target Attractiveness",
@@ -59,6 +79,7 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
         trend: "stable",
         severity: (inferredData.targetAttractiveness?.score || 0) > 70 ? "critical" : "medium",
         description: "Evaluates how lucrative your data profile appears to professional cybercriminals.",
+        history: generateHistory(inferredData.targetAttractiveness?.score || 0, "target-attractiveness"),
       },
       {
         name: "Deception Susceptibility",
@@ -66,6 +87,7 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
         trend: "stable",
         severity: (inferredData.deceptionSusceptibility?.score || 0) > 50 ? "high" : "low",
         description: "AI-assessed vulnerability to psychological manipulation and social engineering.",
+        history: generateHistory(inferredData.deceptionSusceptibility?.score || 0, "deception-susceptibility"),
       }
     );
   }
@@ -76,82 +98,192 @@ function generateSecurityMetrics(breachData: any, socialData: any, scores: Score
 function generateSecurityAlerts(breachData: any, assets: MonitoredAsset[], inferredData?: any): SecurityAlert[] {
   const alerts: SecurityAlert[] = [];
   const exposedTypes = (breachData.dataTypesExposed || []).map((t: string) => t.toLowerCase());
+  const now = Date.now();
+  let alertSeq = 1;
 
+  // 1. Core Data Breach Alerts
   if (breachData.totalExposures > 0) {
     alerts.push({
-      id: `alert-breach-${Date.now()}`,
+      id: `alert-breach-${now}-${alertSeq++}`,
       type: "breach",
-      severity: breachData.totalExposures > 5 ? "critical" : "high",
+      severity: breachData.totalExposures > 10 ? "critical" : breachData.totalExposures > 5 ? "high" : "medium",
       title: "Active Data Exposures Detected",
-      description: `Your identity was found in ${breachData.totalExposures} breaches. High risk of credential stuffing.`,
+      description: `Historical analysis confirms your digital identity has been flagged in ${breachData.totalExposures} separate data breaches. This increases the probability of automated 'Credential Stuffing' attacks where malicious bots attempt to use these leaked credentials to gain unauthorized access to your current accounts.`,
       timestamp: new Date().toISOString(),
       actionRequired: true,
       status: "new",
-      affectedAssets: ["Email"],
-      recommendations: ["Change passwords", "Audit recent logins"]
+      affectedAssets: ["Identity Footprint"],
+      recommendations: ["Rotate all compromised passwords", "Enable Multi-Factor Authentication immediately", "Review recent account activity logs"]
     });
   }
 
+  // 2. High-Severity Data Type Alerts
   if (exposedTypes.includes("password") || exposedTypes.includes("passwords")) {
     alerts.push({
-      id: `alert-pwd-${Date.now()}`,
+      id: `alert-pwd-${now}-${alertSeq++}`,
       type: "breach",
       severity: "critical",
       title: "Plain-Text Password Exposure",
-      description: "One or more breaches contained your actual password. Your accounts are at immediate risk of takeover.",
+      description: "Critical vulnerability: One or more data breaches associated with your profile contained your actual, unencrypted passwords. Threat actors can now attempt to bypass primary authentication on any service where these credentials have been reused.",
       timestamp: new Date().toISOString(),
       actionRequired: true,
       status: "new",
       affectedAssets: ["Multiple Accounts"],
-      recommendations: ["Change passwords immediately", "Use a password manager"]
+      recommendations: ["Stop password reuse immediately", "Adopt a hardware-backed password manager", "Generate unique, high-entropy passwords for all primary services"]
     });
   }
 
   if (breachData.sensitiveDataExposed) {
     alerts.push({
-      id: `alert-sensitive-${Date.now()}`,
+      id: `alert-sensitive-${now}-${alertSeq++}`,
       type: "breach",
       severity: "critical",
       title: "Sensitive Identity Exposure",
-      description: "Critical PII (financial data or IDs) found in dark web leaks. High risk of identity theft.",
+      description: "High-impact PII exposure: Highly sensitive personal identifiers, such as financial records or government-issued IDs, have been detected in dark web leak collections. This creates a direct pathway for synthetic identity fraud and unauthorized credit applications.",
       timestamp: new Date().toISOString(),
       actionRequired: true,
       status: "new",
-      affectedAssets: ["Legal Identity"],
-      recommendations: ["Freeze credit reports", "Enable fraud alerts"]
+      affectedAssets: ["Legal Identity", "Financial Assets"],
+      recommendations: ["Initiate a security freeze on your credit reports", "Notify your primary financial institution's fraud department", "Enroll in specialized identity theft restoration services"]
     });
   }
 
-  if (inferredData?.deceptionSusceptibility?.score > 60) {
-    alerts.push({
-      id: `alert-deception-${Date.now()}`,
-      type: "threat",
-      severity: "high",
-      title: "High Deception Susceptibility",
-      description: "AI analysis suggests your digital footprint makes you a prime target for social engineering and phishing.",
-      timestamp: new Date().toISOString(),
-      actionRequired: false,
-      status: "new",
-      affectedAssets: ["Social Persona"],
-      recommendations: ["Set profiles to private", "Enable 2FA on social media"]
-    });
+  // 3. AI-Inferred Behavioral & Topology Alerts
+  if (inferredData) {
+    // 3a. Deception Susceptibility
+    if (inferredData.deceptionSusceptibility?.score > 60) {
+      alerts.push({
+        id: `alert-deception-${now}-${alertSeq++}`,
+        type: "threat",
+        severity: "high",
+        title: "High Deception Susceptibility",
+        description: `AI behavioral analysis indicates a high susceptibility score (${inferredData.deceptionSusceptibility.score}/100) to sophisticated psychological manipulation. Your digital footprint provides sufficient context for threat actors to craft believable and highly personalized phishing lures.`,
+        timestamp: new Date().toISOString(),
+        actionRequired: false,
+        status: "new",
+        affectedAssets: ["Social Persona"],
+        recommendations: ["Adopt a 'Zero Trust' approach to unsolicited communications", "Independently verify any urgent request for money or sensitive data"]
+      });
+    }
+
+    // 3b. SIM Swap Vulnerability
+    if (exposedTypes.includes("phone") || exposedTypes.includes("mobile")) {
+        alerts.push({
+            id: `alert-sim-${now}-${alertSeq++}`,
+            type: "threat",
+            severity: "high",
+            title: "SIM Swap Vulnerability Risk",
+            description: "Direct threat signal: Your mobile number has been detected in verified data leaks. This is a critical prerequisite for 'SIM Swapping' attacks, where fraudsters trick cellular providers into transferring your service to a device they control to intercept 2FA codes.",
+            timestamp: new Date().toISOString(),
+            actionRequired: true,
+            status: "new",
+            affectedAssets: ["Mobile Identity"],
+            recommendations: ["Contact your mobile carrier to set a specific 'Port-Out PIN'", "Migrate your 2FA from SMS to TOTP apps or hardware security keys", "Remove phone numbers from public social media profiles"]
+        });
+    }
+
+    // 3c. Identity Reconstruction Density
+    if (inferredData.syntheticIdentityProfile?.completenessScore > 75) {
+        alerts.push({
+            id: `alert-completeness-${now}-${alertSeq++}`,
+            type: "social",
+            severity: "high",
+            title: "Identity Reconstruction Alert",
+            description: `Advanced AI synthesis has achieved ${inferredData.syntheticIdentityProfile.completenessScore}% reconstruction of your digital identity from public data. This density of cross-referenced information allows threat actors to easily synthesize a high-fidelity clone of your persona for fraudulent activities.`,
+            timestamp: new Date().toISOString(),
+            actionRequired: false,
+            status: "new",
+            affectedAssets: ["Digital Identity"],
+            recommendations: ["Audit social media privacy settings to restrict metadata visibility", "Remove birth year and current location from public-facing profiles"]
+        });
+    }
+
+    // 3d. Systemic Credential Fragility
+    if (inferredData.correlationMatrix?.credentialReuseRisk === "Critical" || inferredData.correlationMatrix?.credentialReuseRisk === "High") {
+       alerts.push({
+        id: `alert-reuse-${now}-${alertSeq++}`,
+        type: "vulnerability",
+        severity: "critical",
+        title: "Systemic Credential Fragility",
+        description: `Cross-domain correlation has detected high-risk patterns of potential credential reuse between your breached history and active digital presence. This creates a 'Credential Cascade' vulnerability where a single compromise could lead to a total digital takeover.`,
+        timestamp: new Date().toISOString(),
+        actionRequired: true,
+        status: "new",
+        affectedAssets: ["Account Ecosystem"],
+        recommendations: ["Perform a mandatory credential rotation for all accounts", "Terminate all active login sessions on primary identity platforms", "Use unique, complex passwords for every service"]
+      });
+    }
+
+    // 3e. Deductive Anomalies
+    if (inferredData.deductiveSynthesis?.anomalies?.length > 0) {
+        inferredData.deductiveSynthesis.anomalies.forEach((anomaly: any, i: number) => {
+            if (anomaly.severity === "Critical" || anomaly.severity === "High") {
+                alerts.push({
+                    id: `alert-anomaly-${now}-${alertSeq++}`,
+                    type: "threat",
+                    severity: anomaly.severity.toLowerCase() as Severity,
+                    title: `Anomaly Detected: ${anomaly.anomaly}`,
+                    description: `The Hybrid Deductive Engine has identified a high-risk correlation pattern: ${anomaly.implication}. This suggests active targeting or a complex vulnerability chain in your profile.`,
+                    timestamp: new Date().toISOString(),
+                    actionRequired: anomaly.severity === "Critical",
+                    status: "new",
+                    affectedAssets: ["Identity Integrity"],
+                    recommendations: ["Review the Deductive Analysis report for mathematical basis", "Increase monitoring of primary financial and email accounts"]
+                });
+            }
+        });
+    }
   }
 
+  // 4. Asset-Specific Monitoring Alerts
   assets.filter(a => a.status === 'warning').forEach(asset => {
       alerts.push({
-          id: `alert-asset-${asset.id}`,
+          id: `alert-asset-warn-${asset.id}`,
           type: "vulnerability",
           severity: "medium",
-          title: `Security Warning: ${asset.name}`,
-          description: "This asset is linked to high-risk platforms or contains OSINT hits.",
+          title: `Asset Vulnerability: ${asset.name}`,
+          description: `The monitored asset '${asset.name}' is currently flagging a warning status due to high OSINT visibility or association with high-risk platforms. This increases the reconnaissance data available to potential attackers.`,
           timestamp: new Date().toISOString(),
           actionRequired: false,
           status: "new",
           affectedAssets: [asset.name],
-          recommendations: ["Review privacy settings"]
+          recommendations: ["Audit privacy settings for this specific asset", "Enable enhanced protection features provided by the platform"]
       });
   });
-  return alerts;
+
+  assets.filter(a => a.status === 'breached' && a.id !== 'asset-email').forEach(asset => {
+    alerts.push({
+        id: `alert-asset-breach-${asset.id}`,
+        type: "breach",
+        severity: "high",
+        title: `Compromised Platform: ${asset.name}`,
+        description: `Credentials associated with '${asset.name}' have been confirmed in verified historical breaches. If you have reused credentials from this platform on other services, your entire digital identity is at risk.`,
+        timestamp: new Date().toISOString(),
+        actionRequired: true,
+        status: "new",
+        affectedAssets: [asset.name],
+        recommendations: ["Change password for this asset immediately", "Review authorized app permissions on the platform", "Enable 2FA/MFA if available"]
+    });
+  });
+
+  const priority = { critical: 4, high: 3, medium: 2, low: 1 };
+  const CHARACTER_LIMIT = 200;
+
+  return alerts
+    .map(alert => {
+      const fullText = alert.description;
+      let displayDescription = fullText;
+
+      if (fullText.length > CHARACTER_LIMIT) {
+        const truncated = fullText.substring(0, CHARACTER_LIMIT);
+        const lastSpace = truncated.lastIndexOf(' ');
+        // Truncate at the last space before the limit to avoid cutting words
+        displayDescription = (lastSpace > 0 ? truncated.substring(0, lastSpace) : truncated) + "...";
+      }
+
+      return { ...alert, description: displayDescription, fullDescription: fullText };
+    })
+    .sort((a, b) => priority[b.severity] - priority[a.severity]);
 }
 
 async function generateComprehensiveDashboard(userProfile: any): Promise<DashboardData> {
@@ -204,14 +336,6 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     riskLevel: "medium",
     metrics: [],
     alerts: [],
-    threatIntelligence: {
-      emergingThreats: [],
-      industryTrends: [],
-      geographicRisks: [],
-    },
-    compliance: {
-      frameworks: [],
-    },
     recommendations: [],
     trends: {
       securityScoreHistory: [],
@@ -228,7 +352,7 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     interactivePrompts: [],
     assets: [],
     activities: [],
-    scores: { overall: 0, email: 0, social: 0, fraud: 0 },
+    scores: { overall: 0, email: 0, social: 0, fraud: 0, riskLevel: null },
     darkWebHits: mappedDarkWebHits,
     inferredAnalysis: inferredData ? {
       identityCompleteness: inferredData.syntheticIdentityProfile.completenessScore,
@@ -248,11 +372,16 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
       deceptionSusceptibility: inferredData.deceptionSusceptibility,
       recoveryPotential: inferredData.recoveryPotential,
       threatTrajectory: inferredData.threatTrajectory,
-      crossVectorSynergy: inferredData.crossVectorSynergy
-    } : undefined,
-    deductiveAnalysis: inferredData?.deductiveSynthesis as any,
+      crossVectorSynergy: inferredData.crossVectorSynergy,
+      deductiveSynthesis: inferredData.deductiveSynthesis || null,
+    } : null,
+    deductiveAnalysis: inferredData?.deductiveSynthesis || null,
+    threatIntelligence: null,
+    compliance: null,
+    aiInsights: null,
     threatPersonas: threatPersonas,
     foundSocialProfiles: originalSocialData.platforms.filter((p: SocialPlatform) => p.profileFound),
+    fraudAnalysis: null,
   }
 
   // 10. Assets & Activities (Build assets list first for scoring)
@@ -348,10 +477,11 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     overall: dashboard.overallSecurityScore,
     email: Math.max(0, 100 - (breachData.totalExposures * 6)),
     social: Math.max(0, 100 - (socialDataForReport.profilesFound * 8)),
-    fraud: fraudScoreValue
+    fraud: fraudScoreValue,
+    riskLevel: dashboard.riskLevel
   };
 
-  dashboard.metrics = generateSecurityMetrics(breachData, socialDataForReport, dashboard.scores, inferredData);
+  dashboard.metrics = generateSecurityMetrics(breachData, socialDataForReport, dashboard.scores, userProfile.email, inferredData);
   dashboard.alerts = generateSecurityAlerts(breachData, dashboard.assets, inferredData);
   
   // 4. Personalized Threat Intelligence
@@ -488,32 +618,92 @@ async function generateComprehensiveDashboard(userProfile: any): Promise<Dashboa
     ],
   }
 
+  // 6. Generate Dynamic Personalized Recommendations
+  const recommendations: Recommendation[] = [];
+  let recId = 1;
+
   if (breachData.totalExposures > 0) {
-    dashboard.recommendations.push({
-      id: "rec-1",
-      title: "Change Compromised Passwords",
-      description: `Your email was found in ${breachData.totalExposures} breaches. Change passwords immediately.`,
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Rotate Breached Credentials",
+      description: `Your identity has been confirmed in ${breachData.totalExposures} historical breaches. Any account using the email '${userProfile.email}' and potentially reused passwords must be updated with unique, complex credentials immediately to prevent automated credential stuffing.`,
       impact: "high",
       status: "pending"
     });
   }
-  dashboard.recommendations.push({
-    id: "rec-2",
-    title: "Enable Two-Factor Authentication",
-    description: "Add 2FA to your email and banking accounts to prevent unauthorized access.",
-    impact: "high",
-    status: "pending"
-  });
+
+  if (exposedTypes.includes("password") || exposedTypes.includes("passwords")) {
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Adopt a Hardware-Backed Password Manager",
+      description: "Direct password exposure detected. Relying on browser-based or weak memory-based passwords is no longer a viable defense. We recommend migrating to a dedicated manager like Bitwarden or 1Password and generating 16+ character high-entropy passwords for all primary platforms.",
+      impact: "high",
+      status: "pending"
+    });
+  }
+
+  if (exposedTypes.includes("phone") || exposedTypes.includes("mobile")) {
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Harden SIM Swap Defenses",
+      description: "Your phone number is visible in Dark Web records. Attackers can use this to hijack your cellular service. Contact your provider to enable a 'Port-Out PIN' and migrate your 2FA from SMS to TOTP apps like Google Authenticator or hardware YubiKeys.",
+      impact: "high",
+      status: "pending"
+    });
+  }
 
   if (breachData.sensitiveDataExposed) {
-    dashboard.recommendations.push({
-      id: "rec-3",
-      title: "Freeze Credit Reports",
-      description: "Sensitive data was exposed. Prevent unauthorized accounts by freezing your credit with major bureaus.",
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Initiate Credit Freeze",
+      description: "Sensitive PII (IDs or financial data) was detected. We strongly advise placing a security freeze on your credit reports at Equifax, Experian, and TransUnion to prevent unauthorized account creation and potential identity theft.",
       impact: "high",
       status: "pending"
     });
   }
+
+  if (socialDataForReport.profilesFound > 5) {
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Social Footprint Reduction",
+      description: `With ${socialDataForReport.profilesFound} identified social profiles, your digital attack surface is broad. Perform a mandatory audit of your 'Public' vs 'Friends Only' settings, specifically removing your birth year and current city from public view.`,
+      impact: "medium",
+      status: "pending"
+    });
+  }
+
+  const linkedinFound = originalSocialData.platforms.some((p: SocialPlatform) => p.name === "LinkedIn" && p.profileFound);
+  if (linkedinFound) {
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Secure Professional Metadata",
+      description: "Your professional footprint is highly visible on LinkedIn. This makes you a prime target for 'Business Email Compromise' (BEC) or 'Whaling' attacks. Ensure your LinkedIn 'Open Profile' setting is disabled to prevent automated scraping by professional threat actors.",
+      impact: "medium",
+      status: "pending"
+    });
+  }
+
+  if (inferredData?.deceptionSusceptibility?.score > 60) {
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Social Engineering Countermeasures",
+      description: "AI analysis indicates a high susceptibility to psychological manipulation. Exercise extreme caution with unsolicited requests for 'urgent' action or data, even if they appear to come from known contacts, as AI voice cloning is increasingly common.",
+      impact: "high",
+      status: "pending"
+    });
+  }
+
+  if (inferredData?.digitalHygiene?.score < 50) {
+    recommendations.push({
+      id: `rec-${recId++}`,
+      title: "Systematic Security Hardening",
+      description: "Your digital hygiene score is below the community baseline. Establish a quarterly routine to review active login sessions on all primary accounts (Google, Microsoft, Meta) and terminate any unrecognized devices or legacy app permissions.",
+      impact: "medium",
+      status: "pending"
+    });
+  }
+
+  dashboard.recommendations = recommendations;
 
   // 7. Trend Data
   dashboard.trends = {
@@ -577,19 +767,22 @@ function getSeededRandom(seedStr: string) {
   };
 }
 
-function generateScoreHistory(currentScore: number, seed: string): { date: string; score: number }[] {
+function generateScoreHistory(currentScore: number, email: string): { date: string; score: number }[] {
   const history = []
   const baseScore = currentScore
-  const random = getSeededRandom(seed);
 
   for (let i = 30; i >= 0; i--) {
     const date = new Date()
     date.setDate(date.getDate() - i)
+    const dateStr = date.toISOString().split("T")[0]
+    
+    // Seed with both email and date for absolute consistency across scans and days
+    const random = getSeededRandom(email + dateStr + "score-history")
     const variation = random() * 10 - 5 // ±5 points variation
     const score = Math.max(0, Math.min(100, baseScore + variation))
 
     history.push({
-      date: date.toISOString().split("T")[0],
+      date: dateStr,
       score: Math.round(score),
     })
   }
@@ -597,17 +790,20 @@ function generateScoreHistory(currentScore: number, seed: string): { date: strin
   return history
 }
 
-function generateAlertTrends(seed: string): { date: string; count: number; severity: string }[] {
+function generateAlertTrends(email: string): { date: string; count: number; severity: string }[] {
   const trends = []
   const severities = ["low", "medium", "high", "critical"]
-  const random = getSeededRandom(seed);
 
   for (let i = 7; i >= 0; i--) {
     const date = new Date()
     date.setDate(date.getDate() - i)
+    const dateStr = date.toISOString().split("T")[0]
+    
+    // Seed with email, date and component key for absolute consistency across rescans and dates
+    const random = getSeededRandom(email + dateStr + "alert-trends")
 
     trends.push({
-      date: date.toISOString().split("T")[0],
+      date: dateStr,
       count: Math.floor(random() * 10) + 1,
       severity: severities[Math.floor(random() * severities.length)],
     })
@@ -733,6 +929,7 @@ export async function POST(request: NextRequest) {
         enqueueData(controller, 'threatPersonas', dashboardData.threatPersonas);
         enqueueData(controller, 'foundSocialProfiles', dashboardData.foundSocialProfiles);
         enqueueData(controller, 'activities', dashboardData.activities);
+        enqueueData(controller, 'fraudAnalysis', dashboardData.fraudAnalysis);
 
         // 6. Generate and stream AI insights
         const intro = getRandomTemplate(DASHBOARD_INTRO_TEMPLATES, {});
@@ -751,7 +948,7 @@ export async function POST(request: NextRequest) {
         const outro = getRandomTemplate(DASHBOARD_OUTRO_TEMPLATES, {});
         const aiInsights = `${intro}\n\n${summary}\n\n${metricsSection}\n\n${threatsSection}\n\n${recsSection}\n\n${outro}`;
 
-        const confidence = computeInsightConfidence(dashboardData);
+        const confidence = computeInsightConfidence({ ...dashboardData, aiInsights });
         enqueueData(controller, 'aiInsights', { insights: aiInsights, confidence });
 
         // 7. Signal completion

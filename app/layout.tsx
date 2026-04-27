@@ -6,6 +6,7 @@ import { PwaInstaller } from '@/src/components/pwa-installer';
 import { Providers } from "@/src/components/providers";
 import Navigation from "@/src/components/navigation";
 import { Analytics } from "@/src/components/analytics";
+import { CookieConsent } from "@/src/components/cookie-consent";
 import Footer from "@/src/components/footer"; 
 import "./globals.css";
 
@@ -135,6 +136,7 @@ export default function RootLayout({
         <Toaster />
         <PwaInstaller />
         <Analytics />
+        <CookieConsent />
       </body>
     </html>
   );

@@ -22,26 +22,46 @@ export function UserProvider({ children }: { children: ReactNode }) {
     lastInteraction: Date.now()
   });
 
-  // Persist user data to sessionStorage
+  // Persist user data to localStorage
   useEffect(() => {
-    const storedEmail = sessionStorage.getItem('userEmail');
-    const storedName = sessionStorage.getItem('userName');
-    const storedProfiles = sessionStorage.getItem('confirmedSocialProfiles');
-    const storedAssets = sessionStorage.getItem('monitoredAssets');
-    const storedCache = sessionStorage.getItem('dashboardCache');
+    const storedEmail = localStorage.getItem('userEmail');
+    const storedName = localStorage.getItem('userName');
+    const storedProfiles = localStorage.getItem('confirmedSocialProfiles');
+    const storedAssets = localStorage.getItem('monitoredAssets');
+    const storedCache = localStorage.getItem('dashboardCache');
+
     if (storedEmail) setUserEmail(storedEmail);
     if (storedName) setUserName(storedName);
-    if (storedProfiles) setConfirmedSocialProfiles(JSON.parse(storedProfiles));
-    if (storedAssets) setMonitoredAssets(JSON.parse(storedAssets));
-    if (storedCache) setDashboardCache(JSON.parse(storedCache));
+    
+    try {
+      if (storedProfiles) setConfirmedSocialProfiles(JSON.parse(storedProfiles));
+      if (storedAssets) setMonitoredAssets(JSON.parse(storedAssets));
+      if (storedCache) {
+        const parsedCache = JSON.parse(storedCache);
+        const EXPIRATION_TIME = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+
+        if (Date.now() - (parsedCache.lastUpdated || 0) > EXPIRATION_TIME) {
+          localStorage.removeItem('dashboardCache');
+        } else {
+          setDashboardCache(parsedCache);
+        }
+      }
+    } catch (error) {
+      console.error("Error loading persisted security data:", error);
+    }
   }, []);
 
   useEffect(() => {
-    if (userEmail) sessionStorage.setItem('userEmail', userEmail);
-    if (userName) sessionStorage.setItem('userName', userName);
-    sessionStorage.setItem('confirmedSocialProfiles', JSON.stringify(confirmedSocialProfiles));
-    sessionStorage.setItem('monitoredAssets', JSON.stringify(monitoredAssets));
-    if (dashboardCache) sessionStorage.setItem('dashboardCache', JSON.stringify(dashboardCache));
+    if (userEmail) localStorage.setItem('userEmail', userEmail);
+    if (userName) localStorage.setItem('userName', userName);
+    localStorage.setItem('confirmedSocialProfiles', JSON.stringify(confirmedSocialProfiles));
+    localStorage.setItem('monitoredAssets', JSON.stringify(monitoredAssets));
+    
+    if (dashboardCache) {
+      localStorage.setItem('dashboardCache', JSON.stringify(dashboardCache));
+    } else {
+      localStorage.removeItem('dashboardCache');
+    }
   }, [userEmail, userName, confirmedSocialProfiles, monitoredAssets, dashboardCache]);
 
   return (
