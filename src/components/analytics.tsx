@@ -13,7 +13,7 @@ export function Analytics() {
   const bingId = process.env.NEXT_PUBLIC_BING_ID
 
   useEffect(() => {
-    const status = localStorage.getItem('cookie-consent-status')
+    const status = sessionStorage.getItem('cookie-consent-status')
     setConsent(status)
 
     if (status === 'declined') {

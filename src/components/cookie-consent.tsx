@@ -13,7 +13,7 @@ export function CookieConsent() {
   useEffect(() => {
     // Delay showing the banner slightly to ensure hydration and avoid layout shift
     const timer = setTimeout(() => {
-      const consent = localStorage.getItem("cookie-consent-status")
+      const consent = sessionStorage.getItem("cookie-consent-status")
       if (!consent) {
         setIsOpen(true)
       }
@@ -22,7 +22,7 @@ export function CookieConsent() {
   }, [])
 
   const handleAction = (status: "accepted" | "declined") => {
-    localStorage.setItem("cookie-consent-status", status)
+    sessionStorage.setItem("cookie-consent-status", status)
     setIsOpen(false)
     
     // Trigger a reload or notification for analytics scripts to initialize/terminate
