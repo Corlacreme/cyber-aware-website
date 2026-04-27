@@ -81,6 +81,7 @@ export default function TermsPage() {
                 loss of data or profit, or due to business interruption)
                 arising out of the use or inability to use the materials on
                 Cyber Aware Group&apos;s website, even if Cyber Aware Group or a
+                Cyber Aware Group&apos;s website, even if Cyber Aware Group or a
                 Cyber Aware Group authorized representative has been notified
                 orally or in writing of the possibility of such damage. Because
                 some jurisdictions do not allow limitations on implied
@@ -96,6 +97,7 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
+                The materials appearing on Cyber Aware Group&apos;s website could
                 The materials appearing on Cyber Aware Group&apos;s website could
                 include technical, typographical, or photographic errors. Cyber
                 Aware Group does not warrant that any of the materials on its
