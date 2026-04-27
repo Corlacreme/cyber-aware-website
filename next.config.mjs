@@ -36,16 +36,17 @@ const nextConfig = {
 
       const cspDirectives = [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.clarity.ms https://*.bing.com https://cloud.umami.is",
+        "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.clarity.ms https://*.bing.com https://*.umami.dev https://cloud.umami.is",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' blob: data: https://*.clarity.ms https://images.unsplash.com",
-        `connect-src 'self' https://*.clarity.ms https://*.bing.com https://api.openai.com https://cloud.umami.is ${isDev ? 'localhost:* ws://localhost:*' : ''}`,
+        "img-src 'self' blob: data: https://*.clarity.ms https://*.bing.com https://images.unsplash.com",
+        `connect-src 'self' https://*.clarity.ms https://*.bing.com https://api.openai.com https://*.umami.dev https://cloud.umami.is ${isDev ? 'localhost:* ws://localhost:*' : ''}`,
         "font-src 'self' data:",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
         "frame-src 'self'",
         "frame-ancestors 'self'",
+        "manifest-src 'self'",
       ]
 
       if (!isDev) {
