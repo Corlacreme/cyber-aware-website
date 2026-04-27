@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../src/components/ui/c
 import { Badge } from "../src/components/ui/badge";
 import { AnimatedStat } from "../src/components/animated-stat";
 import { Shield, Users, Brain, Award, ArrowRight, CheckCircle, Briefcase, } from "lucide-react";
+import Image from "next/image";
 
 export default function HomePage() {
   return (
@@ -21,10 +22,10 @@ export default function HomePage() {
               </Badge>
               <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
                 Protecting Communities from{" "}
-                <span className="text-purple-700">Cybercrime & Fraud</span>
+                <span className="text-purple-700">Cybercrime &amp; Fraud</span>
               </h1>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Powered by innovation & partnerships. We empower individuals,
+                Powered by innovation &amp; partnerships. We empower individuals,
                 families, SMEs, and councils to stay safe online through
                 AI-driven tools and community-focused training.
               </p>
@@ -46,10 +47,12 @@ export default function HomePage() {
               </div>
             </div>
             <div className="relative">
-              <img
+              <Image
                 src="/images/hero-community.png"
                 alt="Cybersecurity awareness professional"
                 className="w-full h-auto rounded-2xl shadow-2xl"
+                width={600}
+                height={400}
                 loading="lazy"
               />
             </div>
@@ -137,7 +140,7 @@ export default function HomePage() {
               </CardHeader>
               <CardContent className="text-center">
                 <p className="text-gray-600 mb-4">
-                  Year-long campaigns, parent & teen safety, vulnerable group
+                  Year-long campaigns, parent &amp; teen safety, vulnerable group
                   sessions
                 </p>
                 <Link href="/programs">
@@ -179,7 +182,7 @@ export default function HomePage() {
                 <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Award className="h-8 w-8 text-purple-700" />
                 </div>
-                <CardTitle className="text-lg">Training & Consulting</CardTitle>
+                <CardTitle className="text-lg">Training &amp; Consulting</CardTitle>
               </CardHeader>
               <CardContent className="text-center">
                 <p className="text-gray-600 mb-4">
@@ -236,7 +239,7 @@ export default function HomePage() {
               <p className="text-lg text-gray-600 mb-8">
                 Our flagship AI-powered platform provides personalized
                 cybersecurity advice, threat detection, and fraud prevention
-                guidance. Supported by Microsoft for Startups, it's designed
+                guidance. Supported by Microsoft for Startups, it&apos;s designed
                 specifically for vulnerable communities and SMEs.
               </p>
               <div className="space-y-4 mb-8">
@@ -271,11 +274,12 @@ export default function HomePage() {
               </Link>
             </div>
             <div className="relative">
-              <img
+              <Image
                 src="/images/cybersecurity-network.jpeg"
                 alt="AI Shield Sentinel cybersecurity network visualization"
                 className="w-full h-auto rounded-2xl shadow-2xl"
-                loading="lazy"
+                width={600}
+                height={400}
               />
             </div>
           </div>
@@ -301,10 +305,12 @@ export default function HomePage() {
                     aria-label="Visit the Cisco website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/cisco-logo2.png"
                 alt="Cisco Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Cisco</div>
@@ -316,10 +322,12 @@ export default function HomePage() {
                     aria-label="Visit the Microsoft website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/microsoft-logo.png"
                 alt="Microsoft Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Microsoft</div>
@@ -331,10 +339,12 @@ export default function HomePage() {
                     aria-label="Visit the Barclays website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/barclaysbank-logo.png"
                 alt="Barclays Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Barclays</div>
@@ -346,10 +356,12 @@ export default function HomePage() {
                     aria-label="Visit the CyBlack website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/cyblack-logo.png"
                 alt="CyBlack Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">CyBlack</div>
@@ -361,10 +373,12 @@ export default function HomePage() {
                     aria-label="Visit the Plexal website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/plexal-logo.png"
                 alt="Plexal Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Plexal</div>

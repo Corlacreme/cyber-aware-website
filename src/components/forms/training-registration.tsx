@@ -124,7 +124,7 @@ export default function TrainingRegistration() {
             </p>
             <div className="bg-purple-50 p-4 rounded-lg mb-6">
               <p className="text-sm text-purple-700">
-                <strong>Next Steps:</strong> We'll send you a detailed course
+                <strong>Next Steps:</strong> We&apos;ll send you a detailed course
                 outline and pricing information based on your requirements.
               </p>
             </div>

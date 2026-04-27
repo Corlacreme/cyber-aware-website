@@ -6,6 +6,7 @@ import { Button } from "@/src/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Badge } from "@/src/components/ui/badge";
 import { Shield, Users, Brain, Heart, Award, ArrowRight, } from "lucide-react";
+import Image from "next/image";
 
 export default function AboutPage() {
   return (
@@ -26,7 +27,7 @@ export default function AboutPage() {
               </h1>
               <p className="text-xl text-gray-600 mb-8">
                 From grassroots community talks in Manchester to partnerships
-                with global tech leaders, we've grown into a trusted leader in
+                with global tech leaders, we&apos;ve grown into a trusted leader in
                 community-focused cyber resilience. Our platform now leverages advanced AI 
                 inference to predict and mitigate individual fraud risks.
               </p>
@@ -38,10 +39,12 @@ export default function AboutPage() {
               </Link>
             </div>
             <div className="relative">
-              <img
+              <Image
                 src="/images/building-exterior.jpeg"
                 alt="Cyber Aware Group headquarters"
                 className="w-full h-auto rounded-2xl shadow-2xl"
+                width={600}
+                height={400}
                 loading="lazy"
               />
             </div>
@@ -90,8 +93,8 @@ export default function AboutPage() {
               to proactive defense. Our platform utilizes a <b>Hybrid Deductive Engine</b> that applies 
               Bayesian inference (P(R|E)) and Shannon Entropy calculations to identify high-risk anomalies 
               within your digital footprint. We aggregate data from over 15 billion breach records 
-              and 50+ social platforms to reconstruct digital footprints and identify "Credential 
-              Cascade" risks before they are exploited. We are proud to be part of the 
+              and 50+ social platforms to reconstruct digital footprints and identify &quot;Credential 
+              Cascade&quot; risks before they are exploited. We are proud to be part of the 
               <b> Microsoft for Startups</b> ecosystem, ensuring our infrastructure is as secure 
               as the advice we provide.
             </p>
@@ -255,8 +258,10 @@ export default function AboutPage() {
               <Card key={member.name} className="text-center hover:shadow-lg transition-shadow border-0 bg-white">
                 <CardHeader>
                   <a href={member.link} target="_blank" rel="noopener noreferrer">
-                    <img src={member.image} alt={`Portrait of ${member.name}`}
+                    <Image src={member.image} alt={`Portrait of ${member.name}`}
                       className="w-40 h-40 rounded-full mx-auto mb-4 object-cover shadow-lg"
+                      width={160}
+                      height={160}
                       loading="lazy"
                     />
                     <CardTitle className="text-xl font-semibold">{member.name}</CardTitle>

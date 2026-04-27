@@ -109,7 +109,7 @@ export default function VoiceAssistant() {
 
               {transcript && (
                 <div className="mt-4 p-3 bg-gray-800 rounded-lg">
-                  <p className="text-gray-300 text-sm">You're saying:</p>
+                  <p className="text-gray-300 text-sm">You&apos;re saying:</p>
                   <p className="text-white">{transcript}</p>
                 </div>
               )}

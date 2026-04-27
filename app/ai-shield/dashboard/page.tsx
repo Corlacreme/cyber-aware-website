@@ -1165,7 +1165,7 @@ const SecurityRecommendations = ({ recommendations, fraudAnalysis, onAction }: S
                   <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-xl border border-gray-100">
                       <CheckCircle className="h-12 w-12 mx-auto mb-3 opacity-50 text-green-400" />
                       <p className="text-lg font-medium text-gray-900">All Clear!</p>
-                      <p className="text-sm">You've completed all recommended security actions.</p>
+                      <p className="text-sm">You&apos;ve completed all recommended security actions.</p>
                   </div>
                 ) : (
                   pendingRecommendations.map((rec, index) => (

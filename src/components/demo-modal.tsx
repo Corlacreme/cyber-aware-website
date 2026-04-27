@@ -37,7 +37,7 @@ export function DemoModal({ interval = 30000 }: DemoModalProps) {
             AI Shield Beta Access
           </DialogTitle>
           <DialogDescription>
-            You're currently viewing a demo version. For full access to real-time data and personalized security features, please sign up for our beta program.
+            You&apos;re currently viewing a demo version. For full access to real-time data and personalized security features, please sign up for our beta program.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

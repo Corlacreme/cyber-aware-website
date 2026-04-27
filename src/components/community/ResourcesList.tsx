@@ -5,6 +5,7 @@ import { Button } from "@/src/components/ui/button";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { communityResources } from "@/src/lib/data/community-resources";
+import Image from "next/image";
 
 export function ResourcesList() {
   return (
@@ -12,10 +13,12 @@ export function ResourcesList() {
       {communityResources.map((resource, index) => (
         <Card key={index} className="overflow-hidden hover:shadow-lg transition-all duration-300 group border-muted">
           <div className="relative h-48 w-full overflow-hidden">
-            <img
+            <Image
               src={resource.imageSrc}
               alt={resource.title}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              width={400}
+              height={300}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-60" />
             <div className="absolute bottom-4 left-4 text-4xl shadow-sm">

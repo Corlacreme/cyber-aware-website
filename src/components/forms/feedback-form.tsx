@@ -96,7 +96,7 @@ export default function FeedbackForm() {
                 Thank You for Your Feedback!
               </h3>
               <p className="text-gray-600 mb-6">
-                We've received your submission. Your input is valuable in helping us improve AI Shield Sentinel for everyone.
+                We&apos;ve received your submission. Your input is valuable in helping us improve AI Shield Sentinel for everyone.
               </p>
               <Button
                 onClick={() => setIsSubmitted(false)}

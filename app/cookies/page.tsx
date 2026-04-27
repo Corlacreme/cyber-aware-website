@@ -23,7 +23,7 @@ export default function CookiesPage() {
                 what information they gather, how we use it and why we sometimes
                 need to store these cookies. We will also share how you can
                 prevent these cookies from being stored however this may
-                downgrade or 'break' certain elements of the sites
+                downgrade or &apos;break&apos; certain elements of the sites
                 functionality.
               </p>
             </CardContent>
@@ -75,7 +75,7 @@ export default function CookiesPage() {
               </p>
               <div className="space-y-4">
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
-                  <h4 className="font-bold text-gray-900 mb-1">Microsoft Clarity & Bing</h4>
+                  <h4 className="font-bold text-gray-900 mb-1">Microsoft Clarity &amp; Bing</h4>
                   <p className="text-sm">These services set cookies to record session behavior and track conversion from search engines. They allow us to see how users interact with the AI Shield dashboard to improve usability.</p>
                 </div>
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-100">
@@ -102,8 +102,8 @@ export default function CookiesPage() {
             <CardContent className="space-y-4 text-gray-700">
               <p>
                 Hopefully that has clarified things for you and as was
-                previously mentioned if there is something that you aren't sure
-                whether you need or not it's usually safer to leave cookies
+                previously mentioned if there is something that you aren&apos;t sure
+                whether you need or not it&apos;s usually safer to leave cookies
                 enabled in case it does interact with one of the features you
                 use on our site.
               </p>

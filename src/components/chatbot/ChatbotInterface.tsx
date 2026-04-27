@@ -51,7 +51,7 @@ export function ChatbotInterface({
   // Auto-scroll to bottom
   useEffect(() => {
     scrollToBottom();
-  }, [getHistory().length]);
+  }, [history.length]);
 
   // Focus input on mount
   useEffect(() => {
@@ -161,7 +161,7 @@ export function ChatbotInterface({
           {history.length === 0 ? (
             <div className="text-center text-muted-foreground py-8">
               <Bot className="h-12 w-12 mx-auto mb-4 text-primary opacity-50" />
-              <p className="text-lg">Hello! I'm your CyberAware Assistant.</p>
+              <p className="text-lg">Hello! I&apos;m your CyberAware Assistant.</p>
               <p className="text-sm">Ask me anything about cybersecurity, passwords, phishing, or online safety.</p>
             </div>
           ) : (

@@ -143,11 +143,6 @@ interface ChatbotProviderProps {
 export function ChatbotProvider({ children, userId }: ChatbotProviderProps) {
   const [state, dispatch] = useReducer(chatbotReducer, initialState);
 
-  // Initialize chatbot
-  useEffect(() => {
-    initializeChatbot();
-  }, []);
-
   // Initialize session
   const initializeChatbot = useCallback(async () => {
     try {
@@ -167,6 +162,11 @@ export function ChatbotProvider({ children, userId }: ChatbotProviderProps) {
       dispatch({ type: 'SET_ERROR', payload: handledError });
     }
   }, [userId]);
+
+  // Initialize chatbot
+  useEffect(() => {
+    initializeChatbot();
+  }, [initializeChatbot]);
 
   // Send message function
   const sendMessage = useCallback(async (message: string): Promise<ResponseResult> => {

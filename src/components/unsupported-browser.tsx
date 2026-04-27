@@ -12,7 +12,7 @@ export function UnsupportedBrowser() {
               <MicOff className="h-16 w-16 text-gray-400 mx-auto mb-4" />
               <h2 className="text-2xl font-bold text-white mb-4">Voice Assistant Not Supported</h2>
               <p className="text-gray-300 mb-4">
-                Your browser doesn't support speech recognition. Please use a modern browser like Chrome, Edge, or
+                Your browser doesn&apos;t support speech recognition. Please use a modern browser like Chrome, Edge, or
                 Safari.
               </p>
               <Button onClick={() => (window.location.href = "/ai-shield")} className="bg-purple-600 hover:bg-purple-700">

@@ -42,7 +42,7 @@ export default function TermsPage() {
             <CardContent className="space-y-4 text-gray-700">
               <p>
                 Permission is granted to temporarily download one copy of the
-                materials (information or software) on Cyber Aware Group's
+                materials (information or software) on Cyber Aware Group&apos;s
                 website for personal, non-commercial transitory viewing only.
                 This is the grant of a license, not a transfer of title.
               </p>
@@ -55,8 +55,8 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
-                The materials on Cyber Aware Group's website are provided on
-                an 'as is' basis. Cyber Aware Group makes no warranties,
+                The materials on Cyber Aware Group&apos;s website are provided on
+                an &apos;as is&apos; basis. Cyber Aware Group makes no warranties,
                 expressed or implied, and hereby disclaims and negates all
                 other warranties including, without limitation, implied
                 warranties or conditions of merchantability, fitness for a
@@ -80,7 +80,7 @@ export default function TermsPage() {
                 for any damages (including, without limitation, damages for
                 loss of data or profit, or due to business interruption)
                 arising out of the use or inability to use the materials on
-                Cyber Aware Group's website, even if Cyber Aware Group or a
+                Cyber Aware Group&apos;s website, even if Cyber Aware Group or a
                 Cyber Aware Group authorized representative has been notified
                 orally or in writing of the possibility of such damage. Because
                 some jurisdictions do not allow limitations on implied
@@ -96,7 +96,7 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
-                The materials appearing on Cyber Aware Group's website could
+                The materials appearing on Cyber Aware Group&apos;s website could
                 include technical, typographical, or photographic errors. Cyber
                 Aware Group does not warrant that any of the materials on its
                 website are accurate, complete or current. Cyber Aware Group
@@ -117,7 +117,7 @@ export default function TermsPage() {
                 its website and is not responsible for the contents of any such
                 linked site. The inclusion of any link does not imply
                 endorsement by Cyber Aware Group of the site. Use of any such
-                linked website is at the user's own risk.
+                linked website is at the user&apos;s own risk.
               </p>
             </CardContent>
           </Card>

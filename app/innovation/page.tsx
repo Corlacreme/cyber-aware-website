@@ -18,7 +18,7 @@ export default function InnovationPage() {
               The <span className="text-purple-600">Innovation Retreat</span>
             </h1>
             <p className="text-xl text-gray-600 max-w-4xl mx-auto">
-              Participating in Manchester Metropolitan University's prestigious Innovation Retreat programme,
+              Participating in Manchester Metropolitan University&apos;s prestigious Innovation Retreat programme,
               accelerating our journey to bring cutting-edge cybersecurity solutions to market
             </p>
           </div>
@@ -33,7 +33,7 @@ export default function InnovationPage() {
               <h2 className="text-4xl font-bold text-gray-900 mb-6">About the Innovation Retreat</h2>
               <p className="text-lg text-gray-600 mb-6">
                 The Innovation Retreat is a prestigious E19 Programme funded by the Shared Prosperity Fund, managed by
-                the Growth Company, and delivered by Manchester Metropolitan University's Centre for Enterprise.
+                the Growth Company, and delivered by Manchester Metropolitan University&apos;s Centre for Enterprise.
               </p>
               <p className="text-lg text-gray-600 mb-6">
                 The programme aims to accelerate SME innovation through a unique blend of strategic space, social

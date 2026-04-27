@@ -84,10 +84,12 @@ export function NewsCard({ article, variant = 'standard' }: NewsCardProps) {
 
               // Fallback for external/unconfigured domains (prevents runtime errors)
               return (
-                <img
+                <Image
                   src={article.imageUrl}
                   alt={article.title}
                   className="absolute inset-0 w-full h-full object-cover"
+                  width={400}
+                  height={300}
                   loading="lazy"
                 />
               );

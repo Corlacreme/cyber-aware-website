@@ -20,6 +20,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/src/components/ui/button';
 import { CalendarEvent } from '@/src/types';
+import Image from 'next/image';
 
 // Define the Event structure
 interface EventData extends CalendarEvent {
@@ -44,10 +45,12 @@ const SafeEventCard = ({ title, description, date, time, location, imageSrc, fav
         {...props}
     >
         <div className="relative h-52 w-full overflow-hidden">
-            <img
+            <Image
                 src={imageSrc}
                 alt={title}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                width={400}
+                height={300}
             />
             <div className="absolute top-4 right-4 flex gap-2">
                 {favorite && (
@@ -303,7 +306,7 @@ export default function EventsPage() {
                         transition={{ duration: 0.5 }}
                     >
                         <span className="inline-block py-1 px-3 rounded-full bg-white/10 text-white text-sm font-medium mb-4 border border-white/20">
-                            Community & Learning
+                            Community &amp; Learning
                         </span>
                         <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-6 tracking-tight">
                             Cybersecurity <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">Events</span>
@@ -359,7 +362,7 @@ export default function EventsPage() {
                             </div>
                             <h2 className="text-2xl font-bold text-card-foreground mb-2">No Events Found</h2>
                             <p className="text-muted-foreground mb-6">
-                                We couldn't find any events matching "{searchQuery}". Try adjusting your search terms or browse all events.
+                                We couldn&apos;t find any events matching &quot;{searchQuery}&quot;. Try adjusting your search terms or browse all events.
                             </p>
                             <button 
                                 onClick={() => setSearchQuery('')}
@@ -437,7 +440,7 @@ export default function EventsPage() {
                             <CalendarIcon className="w-8 h-8 text-primary mr-3" />
                             Event Discovery
                         </h2>
-                        <p className="text-muted-foreground mt-2">Select a date to see what's happening</p>
+                        <p className="text-muted-foreground mt-2">Select a date to see what&apos;s happening</p>
                     </div>
                     
                     <div className="lg:flex lg:gap-12" data-oid="d5px5ee">
@@ -574,10 +577,12 @@ export default function EventsPage() {
                 {selectedEvent && (
                     <div className="flex flex-col max-h-[90vh]">
                         <div className="relative h-64 w-full shrink-0">
-                            <img
+                            <Image
                                 src={getImage(selectedEvent.title)}
                                 alt={selectedEvent.title}
                                 className="w-full h-full object-cover"
+                                width={600}
+                                height={400}
                             />
                             <Button 
                                 onClick={closeModal}

@@ -31,10 +31,12 @@ export function NewsFeed({ articles, onRefresh }: NewsFeedProps) {
           <Card key={article.id} className="flex flex-col h-full overflow-hidden hover:shadow-md transition-shadow">
             <div className="relative h-48 w-full bg-muted">
               {(article.imageUrl && (article.imageUrl.startsWith('http') || article.imageUrl.startsWith('https'))) ? (
-                <img
+                <Image
                   src={article.imageUrl}
                   alt={article.title}
                   className="absolute inset-0 w-full h-full object-cover"
+                  width={400}
+                  height={300}
                   loading="lazy"
                 />
               ) : (

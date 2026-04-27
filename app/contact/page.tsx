@@ -10,7 +10,7 @@ export default function ContactPage() {
               Contact <span className="text-purple-600">Cyber Aware Group</span>
             </h1>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Get in touch with our cybersecurity experts. We're here to help protect your community.
+              Get in touch with our cybersecurity experts. We&apos;re here to help protect your community.
             </p>
           </div>
 

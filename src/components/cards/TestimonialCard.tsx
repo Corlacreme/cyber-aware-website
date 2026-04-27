@@ -13,7 +13,7 @@ interface TestimonialCardProps {
 const TestimonialCard = ({ quote, author, avatarSrc }: TestimonialCardProps) => (
   <Card className="group hover:shadow-xl transition-all">
     <CardContent className="p-8 pt-12 space-y-4">
-      <CardDescription className="italic text-muted-foreground leading-relaxed text-lg">"{quote}"</CardDescription>
+      <CardDescription className="italic text-muted-foreground leading-relaxed text-lg">&quot;{quote}&quot;</CardDescription>
       <div className="flex items-center gap-4">
         <Avatar className="h-12 w-12">
           <AvatarImage src={avatarSrc} />
