@@ -55,7 +55,7 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
-                The materials on Cyber Aware Group's website are provided on
+                The materials on Cyber Aware Group&apos;s website are provided on
                 an 'as is' basis. Cyber Aware Group makes no warranties,
                 expressed or implied, and hereby disclaims and negates all
                 other warranties including, without limitation, implied
@@ -80,7 +80,7 @@ export default function TermsPage() {
                 for any damages (including, without limitation, damages for
                 loss of data or profit, or due to business interruption)
                 arising out of the use or inability to use the materials on
-                Cyber Aware Group's website, even if Cyber Aware Group or a
+                Cyber Aware Group&apos;s website, even if Cyber Aware Group or a
                 Cyber Aware Group authorized representative has been notified
                 orally or in writing of the possibility of such damage. Because
                 some jurisdictions do not allow limitations on implied
@@ -96,7 +96,7 @@ export default function TermsPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
-                The materials appearing on Cyber Aware Group's website could
+                The materials appearing on Cyber Aware Group&apos;s website could
                 include technical, typographical, or photographic errors. Cyber
                 Aware Group does not warrant that any of the materials on its
                 website are accurate, complete or current. Cyber Aware Group

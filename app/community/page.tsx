@@ -6,7 +6,7 @@ import { NewsFilters } from '@/src/components/community/NewsFilters';
 import { LoadingStates } from '@/src/components/community/LoadingStates';
 import { ErrorDisplay } from '@/src/components/community/ErrorDisplay';
 import { ResourcesList } from '@/src/components/community/ResourcesList';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { NewsAggregationResponse, NewsFilter } from '@/src/lib/interfaces/community';
 import { Tabs, TabsList, TabsTrigger } from "@/src/components/ui/tabs";
 
@@ -18,15 +18,7 @@ export default function CommunityPage() {
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<string[]>([]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    if (activeTab !== 'resources') {
-      fetchNewsData(controller.signal);
-    }
-    return () => controller.abort();
-  }, [filters, activeTab]);
-
-  const fetchNewsData = async (signal?: AbortSignal) => {
+  const fetchNewsData = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     
@@ -59,7 +51,15 @@ export default function CommunityPage() {
         setLoading(false);
       }
     }
-  };
+  }, [filters]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (activeTab !== 'resources') {
+      fetchNewsData(controller.signal);
+    }
+    return () => controller.abort();
+  }, [filters, activeTab, fetchNewsData]);
 
   const handleFilterChange = (newFilters: NewsFilter) => {
     setFilters(prev => ({ ...prev, ...newFilters }));

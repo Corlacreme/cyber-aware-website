@@ -206,7 +206,7 @@ export default function SecurityPolicyBeginner({ onComplete }: SecurityPolicyBeg
         </Card>
 
         <div className="text-sm text-gray-500">
-          <strong>Tip:</strong> Always follow your organization's security policies and procedures.
+          <strong>Tip:</strong> Always follow your organization&apos;s security policies and procedures.
         </div>
       </div>
     </div>

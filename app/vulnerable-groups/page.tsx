@@ -42,7 +42,7 @@ export default function VulnerableGroupsPage() {
                   <CardContent>
                     <p className="text-gray-600 mb-3">
                       Cyber-themed escape rooms where participants solve
-                      cybersecurity challenges to "escape" or advance levels.
+                      cybersecurity challenges to &quot;escape&quot; or advance levels.
                     </p>
                     <Badge variant="secondary">Hands-on Learning</Badge>
                   </CardContent>

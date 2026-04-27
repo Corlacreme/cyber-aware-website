@@ -20,6 +20,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/src/components/ui/button';
 import { CalendarEvent } from '@/src/types';
+import Image from 'next/image';
 
 // Define the Event structure
 interface EventData extends CalendarEvent {
@@ -44,10 +45,12 @@ const SafeEventCard = ({ title, description, date, time, location, imageSrc, fav
         {...props}
     >
         <div className="relative h-52 w-full overflow-hidden">
-            <img
+            <Image
                 src={imageSrc}
                 alt={title}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                width={400}
+                height={300}
             />
             <div className="absolute top-4 right-4 flex gap-2">
                 {favorite && (
@@ -359,7 +362,7 @@ export default function EventsPage() {
                             </div>
                             <h2 className="text-2xl font-bold text-card-foreground mb-2">No Events Found</h2>
                             <p className="text-muted-foreground mb-6">
-                                We couldn't find any events matching "{searchQuery}". Try adjusting your search terms or browse all events.
+                                We couldn&apos;t find any events matching &quot;{searchQuery}&quot;. Try adjusting your search terms or browse all events.
                             </p>
                             <button 
                                 onClick={() => setSearchQuery('')}
@@ -574,10 +577,12 @@ export default function EventsPage() {
                 {selectedEvent && (
                     <div className="flex flex-col max-h-[90vh]">
                         <div className="relative h-64 w-full shrink-0">
-                            <img
+                            <Image
                                 src={getImage(selectedEvent.title)}
                                 alt={selectedEvent.title}
                                 className="w-full h-full object-cover"
+                                width={600}
+                                height={400}
                             />
                             <Button 
                                 onClick={closeModal}

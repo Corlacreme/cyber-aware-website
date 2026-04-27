@@ -11,17 +11,17 @@ export function QuickCommands() {
           <div className="space-y-2">
             <p className="text-purple-300 font-semibold">Security Checks:</p>
             <ul className="text-gray-300 space-y-1">
-              <li>"Check if my email has been breached"</li>
-              <li>"What's my current risk level?"</li>
-              <li>"Scan my social media presence"</li>
+              <li>&quot;Check if my email has been breached&quot;</li>
+              <li>&quot;What&apos;s my current risk level?&quot;</li>
+              <li>&quot;Scan my social media presence&quot;</li>
             </ul>
           </div>
           <div className="space-y-2">
             <p className="text-purple-300 font-semibold">Security Advice:</p>
             <ul className="text-gray-300 space-y-1">
-              <li>"How do I enable two-factor authentication?"</li>
-              <li>"What should I do if I've been scammed?"</li>
-              <li>"Help me secure my social media"</li>
+              <li>&quot;How do I enable two-factor authentication?&quot;</li>
+              <li>&quot;What should I do if I&apos;ve been scammed?&quot;</li>
+              <li>&quot;Help me secure my social media&quot;</li>
             </ul>
           </div>
         </div>

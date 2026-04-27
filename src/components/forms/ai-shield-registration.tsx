@@ -143,7 +143,7 @@ export default function AIShieldRegistration() {
               </p>
               <div className="bg-purple-50 p-4 rounded-lg mb-6">
                 <p className="text-sm text-purple-700">
-                  <strong>What's Next:</strong> You'll receive an email with your
+                  <strong>What&apos;s Next:</strong> You&apos;ll receive an email with your
                   beta access credentials and a personalized onboarding session.
                 </p>
               </div>

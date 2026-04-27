@@ -95,7 +95,7 @@ export default function ProgramsPage() {
               <CardContent>
                 <p className="text-gray-600 mb-4">
                   Cyber-themed escape rooms where participants solve
-                  cybersecurity challenges to "escape" or advance levels.
+                  cybersecurity challenges to &quot;escape&quot; or advance levels.
                 </p>
                 <Badge variant="secondary">Hands-on Learning</Badge>
               </CardContent>

@@ -415,7 +415,7 @@ export default function SecureCodingLab({ onComplete }: SecureCodingLabProps) {
             <div>
               <h4 className="font-semibold mb-2">Error Handling:</h4>
               <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>Don't expose sensitive information in error messages</li>
+                <li>Don&apos;t expose sensitive information in error messages</li>
                 <li>Implement proper logging without sensitive data</li>
                 <li>Use generic error messages for users</li>
                 <li>Monitor for unusual error patterns</li>

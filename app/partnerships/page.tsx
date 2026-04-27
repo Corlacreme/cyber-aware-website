@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/ca
 import { Badge } from "@/src/components/ui/badge"
 import { Shield, Award, GraduationCap, Building2, Users, CheckCircle, Star, Rocket, Brain, } from "lucide-react"
 import Link from "next/link"
+import Image from "next/image"
 
 export default function PartnershipsPage() {
   return (
@@ -392,7 +393,7 @@ export default function PartnershipsPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 mb-4">
-                  Graduated from Manchester Met's Centre for Digital Innovation programme, advancing AI Shield Sentinel
+                  Graduated from Manchester Met&apos;s Centre for Digital Innovation programme, advancing AI Shield Sentinel
                   development
                 </p>
                 <ul className="space-y-2 text-sm text-gray-600">
@@ -432,10 +433,12 @@ export default function PartnershipsPage() {
                     href="https://labs.uk.barclays" target="_blank" rel="noopener noreferrer"
                   >
             <Card className="text-center hover:shadow-lg transition-shadow">
-              <img
+              <Image
                 src="/images/company/barclaysbank-logo.png"
                 alt="Barclays Bank logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
               />
               <CardContent>
                 <p className="text-sm text-gray-600">Financial Services Partner</p>
@@ -447,10 +450,12 @@ export default function PartnershipsPage() {
                     href="https://cyblack.org" target="_blank" rel="noopener noreferrer"
                   >
             <Card className="text-center hover:shadow-lg transition-shadow">
-              <img
+              <Image
                 src="/images/company/cyblack-logo.png"
                 alt="CyBlack logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
               />
               <CardContent>
                 <p className="text-sm text-gray-600">Diversity & Inclusion</p>
@@ -462,10 +467,12 @@ export default function PartnershipsPage() {
                     href="https://www.plexal.com" target="_blank" rel="noopener noreferrer"
                   >
             <Card className="text-center hover:shadow-lg transition-shadow">
-              <img
+              <Image
                 src="/images/company/plexal-logo.png"
                 alt="Plexal logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
               />
               <CardContent>
                 <p className="text-sm text-gray-600">Innovation Hub & Cyber Runway</p>

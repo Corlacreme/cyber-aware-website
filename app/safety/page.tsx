@@ -174,7 +174,7 @@ export default function SafetyPage() {
                         <ul className="text-gray-600 space-y-2">
                           <li>• Show them how to configure privacy settings on social media.</li>
                           <li>• Explain the risks of sharing personal information.</li>
-                          <li>• Discuss the concept of a "digital footprint".</li>
+                          <li>• Discuss the concept of a &quot;digital footprint&quot;.</li>
                         </ul>
                       </CardContent>
                     </Card>
@@ -225,7 +225,7 @@ export default function SafetyPage() {
                       <CardContent>
                         <ul className="text-gray-600 space-y-2">
                           <li>• Use strong, unique passwords for each account.</li>
-                          <li>• Don't share passwords with friends.</li>
+                          <li>• Don&apos;t share passwords with friends.</li>
                           <li>• Enable two-factor authentication (2FA).</li>
                         </ul>
                       </CardContent>
@@ -272,7 +272,7 @@ export default function SafetyPage() {
                       </CardHeader>
                       <CardContent>
                         <ul className="text-gray-600 space-y-2">
-                          <li>• It's okay to say no to uncomfortable online requests.</li>
+                          <li>• It&apos;s okay to say no to uncomfortable online requests.</li>
                           <li>• Talk to a trusted adult if you feel pressured or unsafe.</li>
                           <li>• Prioritize your mental well-being over online trends.</li>
                         </ul>
@@ -331,7 +331,7 @@ export default function SafetyPage() {
                     <CardTitle>AI Voice Cloning</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-gray-600">Be aware of 'Grandparent Scams' using AI to clone a family member's voice.</p>
+                    <p className="text-gray-600">Be aware of &apos;Grandparent Scams&apos; using AI to clone a family member&apos;s voice.</p>
                   </CardContent>
                 </Card>
                 <Card className="text-center border-orange-100 bg-orange-50/20">
@@ -385,7 +385,7 @@ export default function SafetyPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <p className="text-gray-600">Periodically search for your family members' names online to see what information is publicly available and take steps to remove unwanted content.</p>
+                    <p className="text-gray-600">Periodically search for your family members&apos; names online to see what information is publicly available and take steps to remove unwanted content.</p>
                   </CardContent>
                 </Card>
               </div>
@@ -394,11 +394,11 @@ export default function SafetyPage() {
             {/* What to Do When Things Go Wrong Section */}
             <div className="mb-16 bg-red-50 p-8 rounded-lg">
               <h3 className="text-3xl font-bold text-gray-900 mb-4 text-center">What to Do When Things Go Wrong</h3>
-              <p className="text-lg text-gray-600 max-w-3xl mx-auto text-center mb-8">If your child encounters a problem like cyberbullying, scams, or inappropriate content, it's important to respond calmly and effectively.</p>
+              <p className="text-lg text-gray-600 max-w-3xl mx-auto text-center mb-8">If your child encounters a problem like cyberbullying, scams, or inappropriate content, it&apos;s important to respond calmly and effectively.</p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
                 <div><UserCheck className="h-10 w-10 text-red-600 mx-auto mb-3" /><h4 className="font-semibold text-lg">Stay Calm & Listen</h4><p className="text-gray-600">Reassure your child that they did the right thing by telling you. Listen to their experience without judgment.</p></div>
-                <div><MessageSquareWarning className="h-10 w-10 text-red-600 mx-auto mb-3" /><h4 className="font-semibold text-lg">Document & Report</h4><p className="text-gray-600">Take screenshots of any harmful content and use the platform's reporting tools. Block the individuals involved.</p></div>
-                <div><LifeBuoy className="h-10 w-10 text-red-600 mx-auto mb-3" /><h4 className="font-semibold text-lg">Seek Support</h4><p className="text-gray-600">Contact the school, a counselor, or relevant authorities if the situation is serious. You don't have to handle it alone.</p></div>
+                <div><MessageSquareWarning className="h-10 w-10 text-red-600 mx-auto mb-3" /><h4 className="font-semibold text-lg">Document & Report</h4><p className="text-gray-600">Take screenshots of any harmful content and use the platform&apos;s reporting tools. Block the individuals involved.</p></div>
+                <div><LifeBuoy className="h-10 w-10 text-red-600 mx-auto mb-3" /><h4 className="font-semibold text-lg">Seek Support</h4><p className="text-gray-600">Contact the school, a counselor, or relevant authorities if the situation is serious. You don&apos;t have to handle it alone.</p></div>
               </div>
             </div>
           </div>

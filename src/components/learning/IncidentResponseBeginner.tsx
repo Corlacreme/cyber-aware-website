@@ -178,7 +178,7 @@ export default function IncidentResponseBeginner({ onComplete }: IncidentRespons
         </Card>
 
         <div className="text-sm text-gray-500">
-          <strong>Tip:</strong> Always follow your organization's incident response procedures.
+          <strong>Tip:</strong> Always follow your organization&apos;s incident response procedures.
         </div>
       </div>
     </div>

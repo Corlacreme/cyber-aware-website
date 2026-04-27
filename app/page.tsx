@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../src/components/ui/c
 import { Badge } from "../src/components/ui/badge";
 import { AnimatedStat } from "../src/components/animated-stat";
 import { Shield, Users, Brain, Award, ArrowRight, CheckCircle, Briefcase, } from "lucide-react";
+import Image from "next/image";
 
 export default function HomePage() {
   return (
@@ -46,10 +47,12 @@ export default function HomePage() {
               </div>
             </div>
             <div className="relative">
-              <img
+              <Image
                 src="/images/hero-community.png"
                 alt="Cybersecurity awareness professional"
                 className="w-full h-auto rounded-2xl shadow-2xl"
+                width={600}
+                height={400}
                 loading="lazy"
               />
             </div>
@@ -236,7 +239,7 @@ export default function HomePage() {
               <p className="text-lg text-gray-600 mb-8">
                 Our flagship AI-powered platform provides personalized
                 cybersecurity advice, threat detection, and fraud prevention
-                guidance. Supported by Microsoft for Startups, it's designed
+                guidance. Supported by Microsoft for Startups, it&apos;s designed
                 specifically for vulnerable communities and SMEs.
               </p>
               <div className="space-y-4 mb-8">
@@ -301,10 +304,12 @@ export default function HomePage() {
                     aria-label="Visit the Cisco website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/cisco-logo2.png"
                 alt="Cisco Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Cisco</div>
@@ -316,10 +321,12 @@ export default function HomePage() {
                     aria-label="Visit the Microsoft website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/microsoft-logo.png"
                 alt="Microsoft Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Microsoft</div>
@@ -331,10 +338,12 @@ export default function HomePage() {
                     aria-label="Visit the Barclays website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/barclaysbank-logo.png"
                 alt="Barclays Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Barclays</div>
@@ -346,10 +355,12 @@ export default function HomePage() {
                     aria-label="Visit the CyBlack website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/cyblack-logo.png"
                 alt="CyBlack Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">CyBlack</div>
@@ -361,10 +372,12 @@ export default function HomePage() {
                     aria-label="Visit the Plexal website"
                   >
             <div className="text-center">
-              <img
+              <Image
                 src="/images/company/plexal-logo.png"
                 alt="Plexal Logo"
                 className="h-12 mx-auto object-contain"
+                width={120}
+                height={48}
                 loading="lazy"
               />
               <div className="text-2xl font-bold text-gray-700">Plexal</div>

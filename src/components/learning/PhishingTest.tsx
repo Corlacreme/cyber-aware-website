@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PhishingScenario } from '@/src/lib/interfaces/data';
 import { phishingScenarios } from '@/src/lib/phishing-scenarios';
 import { Button } from '@/src/components/ui/button';
@@ -46,6 +46,18 @@ export default function PhishingTest({ difficulty, category, onComplete }: Phish
     setStartTime(Date.now());
   }, [difficulty, category]);
 
+  const handleAnswer = useCallback((answer: boolean) => {
+    if (isAnswered) return;
+    
+    setUserAnswer(answer);
+    setIsAnswered(true);
+    setShowExplanation(true);
+    
+    if (answer === currentScenario?.isPhishing) {
+      setScore(score + 1);
+    }
+  }, [isAnswered, currentScenario, score]);
+
   // Load first scenario
   useEffect(() => {
     if (selectedScenarios.length > 0) {
@@ -61,19 +73,7 @@ export default function PhishingTest({ difficulty, category, onComplete }: Phish
     } else if (timeLeft === 0 && !isAnswered) {
       handleAnswer(false); // Auto-fail if time runs out
     }
-  }, [timeLeft, isAnswered, gameState]);
-
-  const handleAnswer = (answer: boolean) => {
-    if (isAnswered) return;
-    
-    setUserAnswer(answer);
-    setIsAnswered(true);
-    setShowExplanation(true);
-    
-    if (answer === currentScenario?.isPhishing) {
-      setScore(score + 1);
-    }
-  };
+  }, [timeLeft, isAnswered, gameState, handleAnswer]);
 
   const nextQuestion = () => {
     if (currentQuestion < selectedScenarios.length - 1) {

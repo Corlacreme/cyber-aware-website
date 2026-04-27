@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Badge } from '@/src/components/ui/badge';
@@ -47,17 +47,7 @@ export default function PhishingTestBeginner({ onComplete }: PhishingTestBeginne
     setStartTime(Date.now());
   }, []);
 
-  // Timer logic
-  useEffect(() => {
-    if (gameState === 'playing' && timeLeft > 0 && !isAnswered) {
-      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (timeLeft === 0 && !isAnswered) {
-      handleAnswer(1); // Auto-fail if time runs out
-    }
-  }, [timeLeft, isAnswered, gameState]);
-
-  const handleAnswer = (answer: number) => {
+  const handleAnswer = useCallback((answer: number) => {
     if (isAnswered) return;
     
     setUserAnswer(answer);
@@ -67,7 +57,17 @@ export default function PhishingTestBeginner({ onComplete }: PhishingTestBeginne
     if (answer === currentQuestion?.correctAnswer) {
       setScore(score + 1);
     }
-  };
+  }, [isAnswered, currentQuestion, score]);
+
+  // Timer logic
+  useEffect(() => {
+    if (gameState === 'playing' && timeLeft > 0 && !isAnswered) {
+      const timer = setTimeout(() => setTimeLeft(timeLeft - 1), 1000);
+      return () => clearTimeout(timer);
+    } else if (timeLeft === 0 && !isAnswered) {
+      handleAnswer(1); // Auto-fail if time runs out
+    }
+  }, [timeLeft, isAnswered, gameState, handleAnswer]);
 
   const nextQuestion = () => {
     if (questionIndex < selectedQuestions.length - 1) {
@@ -310,7 +310,7 @@ export default function PhishingTestBeginner({ onComplete }: PhishingTestBeginne
               <h4 className="font-semibold mb-2">Stay Safe:</h4>
               <ul className="text-sm space-y-1">
                 <li>• Verify sender identity</li>
-                <li>• Don't click suspicious links</li>
+                <li>• Don&apos;t click suspicious links</li>
                 <li>• Contact organizations directly</li>
                 <li>• Trust your instincts</li>
               </ul>

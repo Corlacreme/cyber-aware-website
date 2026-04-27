@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/ca
 import { Button } from "@/src/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   XIcon,
   LinkedinIcon,
@@ -49,7 +50,7 @@ export function SocialMediaFeed() {
         <CardContent className="space-y-4">
           <div className="text-sm">
             <p className="font-medium">Cyber Awareness Month 2024</p>
-            <p className="text-muted-foreground text-xs mt-1">We're launching a new initiative to help SMEs secure their infrastructure.</p>
+            <p className="text-muted-foreground text-xs mt-1">We&apos;re launching a new initiative to help SMEs secure their infrastructure.</p>
           </div>
           <Button variant="ghost" className="w-full text-xs justify-between" asChild>
             <Link href="https://linkedin.com/company/cyberawaregroup" target="_blank">
@@ -91,10 +92,12 @@ export function SocialMediaFeed() {
             <div className="absolute inset-0 flex items-center justify-center">
               <YoutubeIcon className="h-12 w-12 text-red-600 opacity-80" />
             </div>
-            <img 
+            <Image 
               src="https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&q=80&w=1470" 
               alt="Latest Video Thumbnail" 
               className="w-full h-full object-cover opacity-50"
+              width={320}
+              height={180}
             />
           </div>
           <div className="text-sm">

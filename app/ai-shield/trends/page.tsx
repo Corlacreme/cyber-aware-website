@@ -179,10 +179,10 @@ const TrendSidebar = ({ data }: { data: any }) => (
             </CardContent>
         </Card>
         <Card className="bg-red-900/20 backdrop-blur-lg border-red-500/20">
-            <CardHeader><CardTitle className="text-red-300 text-lg">🚨 If You're Targeted</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-red-300 text-lg">🚨 If You&apos;re Targeted</CardTitle></CardHeader>
             <CardContent>
                 <div className="space-y-2 text-sm">
-                    <p className="text-red-200">1. Don't panic or make immediate payments</p>
+                    <p className="text-red-200">1. Don&apos;t panic or make immediate payments</p>
                     <p className="text-red-200">2. Document all communications</p>
                     <p className="text-red-200">3. Contact official agencies directly</p>
                     <p className="text-red-200">4. Report to Action Fraud immediately</p>

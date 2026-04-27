@@ -14,7 +14,7 @@ export default function PrivacyPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-gray-700">
               <p>
-                Your privacy is important to us. It is Cyber Aware Group's policy
+                Your privacy is important to us. It is Cyber Aware Group&apos;s policy
                 to respect your privacy regarding any information we may collect
                 from you across our website,{" "}
                 <a href="https://cyberawaregroup.org" className="text-purple-600 hover:text-purple-700">https://cyberawaregroup.org</a>, and

@@ -564,7 +564,7 @@ export function ChatbotTestSuite() {
         <CardContent>
           {testSuite.tests.length === 0 ? (
             <div className="text-center text-muted-foreground py-8">
-              No tests run yet. Click "Run Tests" to start the test suite.
+              No tests run yet. Click &quot;Run Tests&quot; to start the test suite.
             </div>
           ) : (
             <div className="space-y-2">

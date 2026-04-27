@@ -105,7 +105,7 @@ export default function ProgramRegistration() {
             </h3>
             <p className="text-gray-600 mb-6">
               Thank you for registering for our cybercrime awareness program.
-              We'll contact you within 48 hours to confirm your spot and provide
+              We&apos;ll contact you within 48 hours to confirm your spot and provide
               program details.
             </p>
             <Button
