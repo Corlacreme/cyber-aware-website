@@ -87,6 +87,9 @@
     "brace-expansion": "1.1.13",
     "flatted": "3.4.2",
     "picomatch": "4.0.4",
-    "jsondiffpatch": "^0.7.3"
+    "jsondiffpatch": "^0.7.3",
+    "@openrouter/ai-sdk-provider": {
+      "ai": "$ai"
+    }
   }
 }
