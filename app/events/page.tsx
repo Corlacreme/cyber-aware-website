@@ -27,64 +27,71 @@ interface EventData extends CalendarEvent {
     // Map or extend for frontend-specific UI state
     date: string; // Used for existing sort/filter logic
     time: string;
+    favorite?: boolean; // Add this property
+    rating?: number;    // Add this property
 }
 
 // Types for react-calendar's onChange callback value, aligning with react-calendar's own types.
 type ValuePiece = Date | null;
 type CalendarValue = ValuePiece | ValuePiece[]; // This resolves to: Date | null | (Date | null)[]
 
+// Define props for SafeEventCard
+interface SafeEventCardProps {
+    event: EventData;
+    onClick: (event: EventData) => void;
+}
+
 // Modern EventCard with animations and better typography
-const SafeEventCard = ({ title, description, date, time, location, imageSrc, favorite, onClick, ...props }: any) => (
+const SafeEventCard = ({ event, onClick }: SafeEventCardProps) => (
     <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         whileHover={{ y: -5 }}
         transition={{ duration: 0.3 }}
         className="group bg-card rounded-2xl shadow-sm hover:shadow-xl border border-border overflow-hidden h-full flex flex-col cursor-pointer"
-        onClick={onClick}
-        {...props}
+        onClick={() => onClick(event)}
     >
         <div className="relative h-52 w-full overflow-hidden">
             <Image
-                src={imageSrc}
-                alt={title}
+                src={getImage(event.title)}
+                alt={event.title}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 width={400}
                 height={300}
             />
             <div className="absolute top-4 right-4 flex gap-2">
-                {favorite && (
+                {event.favorite && (
                     <div className="bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-sm">
                         <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
                     </div>
                 )}
                 <div className="bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full shadow-sm text-xs font-semibold text-purple-700">
-                    {location.includes('Online') ? 'Virtual' : 'In-Person'}
+                    {event.location.includes('Online') ? 'Virtual' : 'In-Person'}
                 </div>
             </div>
             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
                 <p className="text-white text-sm font-medium flex items-center">
                     <CalendarIcon className="w-4 h-4 mr-2" />
-                    {new Date(date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+                    {new Date(event.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
                 </p>
             </div>
         </div>
         <div className="p-6 flex-grow flex flex-col relative">
             <h3 className="text-xl font-bold text-card-foreground mb-3 group-hover:text-purple-600 transition-colors line-clamp-2">
-                {title}
+                {event.title}
             </h3>
             <p className="text-muted-foreground mb-6 line-clamp-2 flex-grow text-sm leading-relaxed">
-                {description}
+                {event.description}
             </p>
             
             <div className="space-y-3 text-sm text-muted-foreground mt-auto pt-4 border-t border-border">
                 <div className="flex items-center">
                     <Clock className="w-4 h-4 mr-2 text-purple-600" />
-                    <span>{time}</span>
+                    <span>{event.time}</span>
                 </div>
                 <div className="flex items-center">
                     <MapPin className="w-4 h-4 mr-2 text-purple-600" />
-                    <span className="truncate">{location}</span>
+                    <span className="truncate">{event.location}</span>
                 </div>
                 <div className="flex items-center justify-end mt-2 text-purple-600 font-medium group-hover:translate-x-1 transition-transform">
                     View Details <ChevronRight className="w-4 h-4 ml-1" />
@@ -400,13 +407,7 @@ export default function EventsPage() {
                             {paginatedFavoriteEvents.map((event, index) => (
                                 <SafeEventCard
                                     key={index}
-                                    title={event.title}
-                                    description={event.description}
-                                    date={event.date}
-                                    time={event.time}
-                                    location={event.location}
-                                    imageSrc={getImage(event.title)}
-                                    favorite={event.favorite}
+                                    event={event}
                                     onClick={() => openModal(event)}
                                     data-oid="bm9s8y2"
                                 />
@@ -416,13 +417,13 @@ export default function EventsPage() {
                         {favoriteEvents.length > EVENTS_PER_PAGE &&
                             favoriteEvents.length > (favoriteEventsPage + 1) * EVENTS_PER_PAGE && (
                                 <div className="text-center mt-8" data-oid="rmfs-oi">
-                                    <button
+                                    <Button
                                         onClick={loadMoreFavoriteEvents}
                                         className="bg-card border border-border text-card-foreground px-6 py-2 rounded-full hover:bg-accent transition-colors font-medium shadow-sm"
                                         data-oid="9lwmtvo"
                                     >
                                         Load More
-                                    </button>
+                                    </Button>
                                 </div>
                             )}
                     </div>
@@ -537,12 +538,7 @@ export default function EventsPage() {
                             {paginatedPastEvents.map((event, index) => (
                                 <div key={index} className="opacity-75 hover:opacity-100 transition-opacity">
                                     <SafeEventCard
-                                        title={event.title}
-                                        description={event.description}
-                                        date={event.date}
-                                        time={event.time}
-                                        location={event.location}
-                                        imageSrc={getImage(event.title)}
+                                        event={event}
                                         onClick={() => openModal(event)}
                                         data-oid="f23wq2j"
                                     />

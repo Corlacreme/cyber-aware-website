@@ -1,7 +1,8 @@
 // src/lib/chatbot/mock-responses.ts
 // Personalized mock response system based on user history
 
-import type { UserContext, ResponseResult, ResponseMechanism } from "@/lib/interfaces/chatbot";
+import type { ResponseResult, ResponseMechanism, ChatbotSession as UserContext } from "@/src/lib/interfaces/chatbot";
+import { communityResources } from "@/src/lib/data/community-resources";
 import { 
   getRandomTemplate,
   INTRO_TEMPLATES,
@@ -32,6 +33,22 @@ export class MockResponseGenerator {
     'two-factor': ['authentication', 'security', 'protection']
   };
 
+  private static readonly TOPIC_RESOURCES: Record<string, string[]> = {
+    password: ["Secure Password Generator", "2FA Directory", "Have I Been Pwned?"],
+    phishing: ["Phishing Prevention Checklist", "NCSC Incident Management", "Action Fraud (UK)"],
+    malware: ["VirusTotal", "No More Ransom"],
+    network: ["Get Safe Online", "CISA Cybersecurity Awareness"],
+    privacy: ["Cybersecurity Basics Guide", "PrivacyTools.io", "Electronic Frontier Foundation"]
+  };
+
+  private static readonly TOPIC_ALIASES: Record<string, string[]> = {
+    password: ['pwd', 'pass', 'credentials', 'login', 'passphrase'],
+    phishing: ['scam', 'fake', 'fraud', 'spoof', 'suspicious'],
+    malware: ['virus', 'trojan', 'ransomware', 'spyware', 'infection'],
+    network: ['wifi', 'wi-fi', 'router', 'internet', 'connection'],
+    privacy: ['data', 'personal info', 'tracking', 'footprint', 'gdpr']
+  };
+
   /**
    * Generate personalized mock response based on user context
    */
@@ -40,9 +57,6 @@ export class MockResponseGenerator {
     
     // Analyze user context for personalization
     const learningLevel = userContext.preferences.learningLevel;
-    const topicsOfInterest = userContext.preferences.topicsOfInterest;
-    const interactionHistory = userContext.interactionHistory;
-    const progress = userContext.progress;
 
     // Extract main topic from query
     const mainTopic = this.extractMainTopic(query);
@@ -79,7 +93,10 @@ export class MockResponseGenerator {
         qualityScore: 85, // High quality for personalized responses
         educationalValue: 90,
         topicRelevance: 95,
-        userSatisfaction: this.calculateUserSatisfaction(userContext, mainTopic)
+        userSatisfaction: this.calculateUserSatisfaction(userContext, mainTopic),
+        relatedTopics: this.TOPIC_CONNECTIONS[mainTopic as keyof typeof this.TOPIC_CONNECTIONS] || [],
+        recommendations: [],
+        sources: this.generateSources(mainTopic)
       },
       followUp: this.generateFollowUpSuggestions(mainTopic, userContext),
       resources: this.generateResourceSuggestions(mainTopic, learningLevel)
@@ -95,10 +112,25 @@ export class MockResponseGenerator {
     const queryLower = query.toLowerCase();
     const topicKeywords = Object.keys(CONTENT_TEMPLATES.beginner);
     
+    // 1. Check for direct topic matches
     for (const topic of topicKeywords) {
       if (queryLower.includes(topic)) {
         return topic;
       }
+    }
+
+    // 2. Check for alias/fuzzy matches (e.g., 'pwd' for 'password')
+    for (const [topic, aliases] of Object.entries(this.TOPIC_ALIASES)) {
+      const matchFound = aliases.some(alias => {
+        // Use word boundaries for short aliases to avoid false positives (e.g. 'pass' in 'compass')
+        if (alias.length <= 3) {
+          const escapedAlias = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp(`\\b${escapedAlias}\\b`, 'i').test(queryLower);
+        }
+        return queryLower.includes(alias);
+      });
+
+      if (matchFound) return topic;
     }
     
     return null;
@@ -120,7 +152,7 @@ export class MockResponseGenerator {
     }
 
     // Check if user has discussed this topic before
-    const hasDiscussed = userContext.interactionHistory.topics.includes(topic);
+    const hasDiscussed = userContext.conversationHistory.topics.includes(topic);
     
     // Select Intro
     const introPool = hasDiscussed ? INTRO_TEMPLATES[learningLevel].returning : INTRO_TEMPLATES[learningLevel].new;
@@ -130,7 +162,7 @@ export class MockResponseGenerator {
 
     // Variables for replacement
     const variables = {
-      name: userContext.securityProfile?.name || "there",
+      name: userContext.userProfile?.name || "there",
       topic: topic,
       level: learningLevel
     };
@@ -197,7 +229,7 @@ export class MockResponseGenerator {
     }
 
     // Boost confidence for returning users
-    if (userContext.interactionHistory.topics.includes(topic)) {
+    if (userContext.conversationHistory.topics.includes(topic)) {
       confidence += 0.1;
     }
 
@@ -215,8 +247,8 @@ export class MockResponseGenerator {
    * Calculate personalization level
    */
   private static calculatePersonalizationLevel(userContext: UserContext): number {
-    const historyLength = userContext.interactionHistory.questions.length;
-    const topicsCount = userContext.interactionHistory.topics.length;
+    const historyLength = userContext.conversationHistory.questions.length;
+    const topicsCount = userContext.conversationHistory.topics.length;
     const masteredCount = userContext.progress.masteredTopics.length;
 
     // Simple calculation based on user engagement
@@ -235,7 +267,7 @@ export class MockResponseGenerator {
     }
 
     // Boost satisfaction for returning users
-    if (userContext.interactionHistory.topics.includes(topic)) {
+    if (userContext.conversationHistory.topics.includes(topic)) {
       satisfaction += 10;
     }
 
@@ -257,7 +289,7 @@ export class MockResponseGenerator {
     const relatedTopics = this.TOPIC_CONNECTIONS[topic as keyof typeof this.TOPIC_CONNECTIONS];
     if (relatedTopics) {
       for (const relatedTopic of relatedTopics) {
-        if (!userContext.interactionHistory.topics.includes(relatedTopic)) {
+        if (!userContext.conversationHistory.topics.includes(relatedTopic)) {
           suggestions.push({
             text: `Learn more about ${relatedTopic}`,
             nextTopic: relatedTopic,
@@ -281,6 +313,17 @@ export class MockResponseGenerator {
     }
 
     return suggestions.slice(0, 2); // Limit to 2 suggestions
+  }
+
+  /**
+   * Generate external citations from community resources based on topic
+   */
+  private static generateSources(topic: string): string[] {
+    const resourceTitles = this.TOPIC_RESOURCES[topic as keyof typeof this.TOPIC_RESOURCES] || [];
+    
+    return communityResources
+      .filter(res => resourceTitles.includes(res.title))
+      .map(res => `${res.title}: ${res.link}`);
   }
 
   /**
@@ -315,17 +358,17 @@ export class MockResponseGenerator {
    */
   static updateProgress(userContext: UserContext, topic: string): void {
     // Add topic to interaction history
-    if (!userContext.interactionHistory.topics.includes(topic)) {
-      userContext.interactionHistory.topics.push(topic);
+    if (!userContext.conversationHistory.topics.includes(topic)) {
+      userContext.conversationHistory.topics.push(topic);
     }
 
     // Update last interaction time
-    userContext.interactionHistory.lastInteraction = Date.now();
+    userContext.conversationHistory.lastInteraction = Date.now();
 
     // Update progress (simplified logic)
     if (!userContext.progress.masteredTopics.includes(topic)) {
       // Simple progress tracking - after 3 interactions, consider topic mastered
-      const topicInteractions = userContext.interactionHistory.questions.filter(
+      const topicInteractions = userContext.conversationHistory.questions.filter(
         (q: string) => q.toLowerCase().includes(topic)
       ).length;
 

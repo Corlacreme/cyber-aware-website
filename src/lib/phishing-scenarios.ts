@@ -3,6 +3,7 @@ export interface PhishingScenario {
   type: "email" | "sms" | "call" | "social" | "video" | "qr" | "app" | "website"
   category: "traditional" | "ai_powered" | "emerging" | "social_engineering" | "insider_threats" | "supply_chain_attacks" | "iot_phishing" | "physical_phishing"
   title: string
+  icon?: string
   content: string
   sender: string
   context: string

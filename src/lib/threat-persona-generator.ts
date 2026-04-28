@@ -1,6 +1,6 @@
 /* src/lib/threat-persona-generator.ts */
 import { PERSONA_TEMPLATES, getRandomTemplate } from "./chatbot/chat-templates"
-import { MonitoredAsset, ThreatPersona } from "@/types/security"
+import { MonitoredAsset, ThreatPersona } from "@/src/types/security"
 import { InferredData } from "./deep-inference-system"
 
 /**

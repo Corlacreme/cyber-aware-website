@@ -5,19 +5,21 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/src/components/ui/ca
 import { Button } from '@/src/components/ui/button';
 import { CheckCircle, XCircle, AlertTriangle, Wifi, Shield, Network } from 'lucide-react';
 import { iotSecurityScenarios } from '@/src/lib/data/iotSecurity.data';
+import { LearningChoice, LearningScenario } from '@/src/lib/interfaces/data';
 
 interface IoTSecurityBeginnerProps {
   onComplete?: (score: number, total: number) => void;
 }
 
 export default function IoTSecurityBeginner({ onComplete }: IoTSecurityBeginnerProps) {
+  const scenarios = iotSecurityScenarios as unknown as LearningScenario[];
   const [currentStep, setCurrentStep] = useState(0);
   const [userAnswers, setUserAnswers] = useState<number[]>([]);
   const [showResults, setShowResults] = useState(false);
   const [completed, setCompleted] = useState(false);
 
-  const currentScenario = iotSecurityScenarios[currentStep];
-  const totalScenarios = iotSecurityScenarios.length;
+  const currentScenario = scenarios[currentStep];
+  const totalScenarios = scenarios.length;
 
   const handleAnswerSelect = (choiceIndex: number) => {
     setUserAnswers([...userAnswers, choiceIndex]);
@@ -32,8 +34,8 @@ export default function IoTSecurityBeginner({ onComplete }: IoTSecurityBeginnerP
 
   const calculateScore = () => {
     let score = 0;
-    userAnswers.forEach((answer, index) => {
-      if (iotSecurityScenarios[index].choices[answer].isCorrect) {
+    userAnswers.forEach((answer: number, index: number) => {
+      if (scenarios[index].choices[answer].isCorrect) {
         score++;
       }
     });
@@ -90,9 +92,9 @@ export default function IoTSecurityBeginner({ onComplete }: IoTSecurityBeginnerP
             </p>
             
             <div className="space-y-4">
-              {iotSecurityScenarios.map((scenario, index) => {
+              {scenarios.map((scenario: LearningScenario, index: number) => {
                 const userAnswer = userAnswers[index];
-                const correctAnswer = scenario.choices.findIndex(choice => choice.isCorrect);
+                const correctAnswer = scenario.choices.findIndex((choice: LearningChoice) => choice.isCorrect);
                 const isCorrect = userAnswer === correctAnswer;
                 
                 return (
@@ -104,7 +106,7 @@ export default function IoTSecurityBeginner({ onComplete }: IoTSecurityBeginnerP
                     <p className="text-sm text-gray-600 mb-3">{scenario.description}</p>
                     
                     <div className="space-y-2">
-                      {scenario.choices.map((choice, choiceIndex) => (
+                      {scenario.choices.map((choice: LearningChoice, choiceIndex: number) => (
                         <div key={choiceIndex} className="flex items-center gap-2">
                           <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
                             choiceIndex === userAnswer 
@@ -124,11 +126,9 @@ export default function IoTSecurityBeginner({ onComplete }: IoTSecurityBeginnerP
                       ))}
                     </div>
                     
-                    {choiceIndex === correctAnswer && (
-                      <div className="mt-3 text-sm text-green-700">
-                        <strong>Correct!</strong> {choice.feedback}
-                      </div>
-                    )}
+                    <div className="mt-3 text-sm text-green-700">
+                      <strong>Correct!</strong> {scenario.choices[correctAnswer].feedback}
+                    </div>
                   </Card>
                 );
               })}
@@ -159,7 +159,7 @@ export default function IoTSecurityBeginner({ onComplete }: IoTSecurityBeginnerP
           <CardContent>
             <p className="text-gray-600 mb-4">{currentScenario.description}</p>
             
-            {currentScenario.choices.map((choice, index) => (
+            {currentScenario.choices.map((choice: LearningChoice, index: number) => (
               <Button
                 key={index}
                 variant={choice.isCorrect ? "default" : "outline"}

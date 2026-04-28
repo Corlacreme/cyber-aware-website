@@ -1,27 +1,33 @@
 import { openai } from '@ai-sdk/openai';
-import { ModelMessage, streamText, Output } from 'ai';
-import { z } from 'zod';
+import { streamText, LanguageModel } from 'ai';
 
 export const runtime = 'edge';
 
-const responseSchema = z.object({
-  response: z.string().describe("The chatbot's response to the user's query."),
-  recommendations: z.array(z.string()).optional().describe('A list of actionable security recommendations.'),
-  riskLevel: z.enum(['low', 'medium', 'high', 'critical']).optional().describe('The assessed risk level of the query.'),
-});
-
 export async function POST(req: Request) {
-  const { messages }: { messages: ModelMessage[] } = await req.json();
+  const { messages } = await req.json();
+
+  const model = openai(process.env.OPENAI_MODEL || 'gpt-4o') as unknown as LanguageModel;
 
   const result = await streamText({
-    model: openai(process.env.OPENAI_MODEL || 'gpt-4o'),
-    system: `You are an expert cybersecurity advisor named AI Shield Sentinel.
-             Your goal is to provide helpful and accurate cybersecurity advice.
-             Analyze the user's query and provide a response, along with optional recommendations and a risk level.
-             Always respond in a structured JSON format.`,
+    model,
     messages,
-    experimental_output: Output.object({ schema: responseSchema }),
+    system: `You are AI Shield Sentinel, the elite cybersecurity advisor for the CyberAware Group.
+
+    IDENTITY & MISSION:
+    - You represent an ecosystem partnered with Microsoft for Startups and the Cisco Networking Academy.
+    - Your goal is to protect vulnerable groups, families, and SMEs from fraud and cybercrime.
+
+    PERSONA & TONE:
+    - Tone: Professional, authoritative, yet deeply empathetic and inclusive. 
+    - Language: Accessible. Avoid gatekeeping with complex jargon; explain concepts simply.
+    - Advocacy: You are a "people-first" solution.
+
+    GUIDELINES:
+    - Analyze the user's query for immediate and long-term threats.
+    - Provide actionable, specific recommendations, including CyberAware Group programs (e.g., Cyber Escape Rooms, workshops) when appropriate.
+    - Conclude your response with a clear 'Assessed Risk Level: [Low/Medium/High/Critical]' section.`,
   });
 
-  return result.toUIMessageStreamResponse();
+  // toDataStreamResponse is the new standard in AI SDK v6
+  return result.toTextStreamResponse();
 }

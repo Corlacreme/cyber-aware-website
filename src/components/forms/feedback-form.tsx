@@ -69,7 +69,7 @@ export default function FeedbackForm() {
 
       const result = await response.json();
 
-      if (response.ok && (result.result === "success" || result.success === true)) {
+      if (response.ok && result.success) {
         setIsSubmitted(true);
         form.reset();
       } else {

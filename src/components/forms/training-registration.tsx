@@ -41,9 +41,7 @@ const formSchema = z.object({
   budget: z.string().optional(),
   timeline: z.string().optional(),
   customRequirements: z.string().optional(),
-  consent: z.literal(true, {
-    errorMap: () => ({ message: "You must consent to be contacted." }),
-  }),
+  consent: z.boolean().refine((val) => val === true, { message: "You must consent to be contacted." }),
   submissionDate: z.string(),
 });
 
@@ -92,7 +90,7 @@ export default function TrainingRegistration() {
 
       const result = await response.json();
 
-      if (response.ok && (result.result === "success" || result.success === true)) {
+      if (response.ok && result.success) {
         setIsSubmitted(true);
         form.reset();
       } else {
@@ -514,12 +512,12 @@ export default function TrainingRegistration() {
                           >
                             <FormControl>
                               <Checkbox
-                                checked={field.value.includes(cert)}
+                              checked={field.value?.includes(cert) ?? false}
                                 onCheckedChange={(checked) => {
                                   return checked
-                                    ? field.onChange([...field.value, cert])
+                                  ? field.onChange([...(field.value || []), cert])
                                     : field.onChange(
-                                        field.value.filter(
+                                      (field.value || []).filter(
                                           (value) => value !== cert
                                         )
                                       );

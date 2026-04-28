@@ -5,19 +5,21 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/src/components/ui/ca
 import { Button } from '@/src/components/ui/button';
 import { CheckCircle, XCircle, AlertTriangle, BarChart3, Shield } from 'lucide-react';
 import { riskAssessmentScenarios } from '@/src/lib/data/riskAssessment.data';
+import { LearningChoice, LearningScenario } from '@/src/lib/interfaces/data';
 
 interface RiskAssessmentBeginnerProps {
   onComplete?: (score: number, total: number) => void;
 }
 
 export default function RiskAssessmentBeginner({ onComplete }: RiskAssessmentBeginnerProps) {
+  const scenarios = riskAssessmentScenarios as unknown as LearningScenario[];
   const [currentStep, setCurrentStep] = useState(0);
   const [userAnswers, setUserAnswers] = useState<number[]>([]);
   const [showResults, setShowResults] = useState(false);
   const [completed, setCompleted] = useState(false);
 
-  const currentScenario = riskAssessmentScenarios[currentStep];
-  const totalScenarios = riskAssessmentScenarios.length;
+  const currentScenario = scenarios[currentStep];
+  const totalScenarios = scenarios.length;
 
   const handleAnswerSelect = (choiceIndex: number) => {
     setUserAnswers([...userAnswers, choiceIndex]);
@@ -32,8 +34,8 @@ export default function RiskAssessmentBeginner({ onComplete }: RiskAssessmentBeg
 
   const calculateScore = () => {
     let score = 0;
-    userAnswers.forEach((answer, index) => {
-      if (riskAssessmentScenarios[index].choices[answer].isCorrect) {
+    userAnswers.forEach((answer: number, index: number) => {
+      if (scenarios[index].choices[answer].isCorrect) {
         score++;
       }
     });
@@ -90,9 +92,9 @@ export default function RiskAssessmentBeginner({ onComplete }: RiskAssessmentBeg
             </p>
             
             <div className="space-y-4">
-              {riskAssessmentScenarios.map((scenario, index) => {
+              {scenarios.map((scenario: LearningScenario, index: number) => {
                 const userAnswer = userAnswers[index];
-                const correctAnswer = scenario.choices.findIndex(choice => choice.isCorrect);
+                const correctAnswer = scenario.choices.findIndex((choice: LearningChoice) => choice.isCorrect);
                 const isCorrect = userAnswer === correctAnswer;
                 
                 return (
@@ -104,7 +106,7 @@ export default function RiskAssessmentBeginner({ onComplete }: RiskAssessmentBeg
                     <p className="text-sm text-gray-600 mb-3">{scenario.description}</p>
                     
                     <div className="space-y-2">
-                      {scenario.choices.map((choice, choiceIndex) => (
+                      {scenario.choices.map((choice: LearningChoice, choiceIndex: number) => (
                         <div key={choiceIndex} className="flex items-center gap-2">
                           <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
                             choiceIndex === userAnswer 
@@ -125,7 +127,7 @@ export default function RiskAssessmentBeginner({ onComplete }: RiskAssessmentBeg
                     </div>
                     
                     <div className="mt-3 text-sm text-green-700">
-                      <strong>Correct!</strong> {choice.feedback}
+                      <strong>Correct!</strong> {scenario.choices[correctAnswer].feedback}
                     </div>
                   </Card>
                 );
@@ -157,7 +159,7 @@ export default function RiskAssessmentBeginner({ onComplete }: RiskAssessmentBeg
           <CardContent>
             <p className="text-gray-600 mb-4">{currentScenario.description}</p>
             
-            {currentScenario.choices.map((choice, index) => (
+            {currentScenario.choices.map((choice: LearningChoice, index: number) => (
               <Button
                 key={index}
                 variant={choice.isCorrect ? "default" : "outline"}

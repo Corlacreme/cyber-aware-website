@@ -127,6 +127,7 @@ export interface Event {
  * @property {"email" | "sms" | "call" | "social" | "video" | "qr" | "app" | "website"} type - Type of phishing attack
  * @property {string} category - Category of the threat (traditional, ai_powered, etc.)
  * @property {string} title - Brief title describing the scenario
+ * @property {string} [icon] - Optional emoji or icon representing the scenario
  * @property {string} content - Full content of the phishing attempt
  * @property {string} sender - Who appears to be sending the message
  * @property {string} context - Context in which the scenario occurs
@@ -143,6 +144,7 @@ export interface PhishingScenario {
   type: "email" | "sms" | "call" | "social" | "video" | "qr" | "app" | "website";
   category: string;
   title: string;
+  icon?: string;
   content: string;
   sender: string;
   context: string;
@@ -222,3 +224,42 @@ export interface MessageMetadata {
   responseTime?: number;
   userSatisfaction?: number;
 }
+
+/**
+ * Universal choice structure for learning modules.
+ */
+export interface LearningChoice {
+  text: string;
+  isCorrect: boolean;
+  feedback: string;
+}
+
+/**
+ * Universal scenario structure for learning modules.
+ */
+export interface LearningScenario {
+  id: string | number;
+  title: string;
+  description: string;
+  choices: LearningChoice[];
+}
+
+/**
+ * @deprecated Use LearningChoice instead
+ */
+export interface IncidentChoice extends LearningChoice {}
+
+/**
+ * @deprecated Use LearningScenario instead
+ */
+export interface IncidentScenario extends LearningScenario {}
+
+/**
+ * @deprecated Use LearningChoice instead
+ */
+export interface DataPrivacyChoice extends LearningChoice {}
+
+/**
+ * @deprecated Use LearningScenario instead
+ */
+export interface DataPrivacyScenario extends LearningScenario {}

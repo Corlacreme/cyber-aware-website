@@ -25,25 +25,38 @@ export class CalendarService {
       const rangeEnd = new Date();
       rangeEnd.setMonth(rangeEnd.getMonth() + 3); // Expand recurrences for the next 3 months
 
-      const items: RSSFeedItem[] = Object.values(events)
-        .filter(event => event.type === 'VEVENT')
-        .flatMap(event => {
-          const vevent = event as ical.VEvent;
+      const items: CalendarEvent[] = Object.values(events)
+        .filter((event): event is ical.VEvent => event !== undefined && event.type === 'VEVENT') // 'event' is now guaranteed to be ical.VEvent
+        .flatMap((vevent: ical.VEvent) => { // Explicitly type vevent here for clarity, though inferred
           const duration = vevent.end ? (vevent.end.getTime() - vevent.start.getTime()) : 0;
-          const eventInstances: RSSFeedItem[] = [];
+          const eventInstances: CalendarEvent[] = [];
 
-          const mapToItem = (start: Date, end?: Date, instanceId?: string): CalendarEvent => ({
-            uid: instanceId ? `${vevent.uid}_${instanceId}` : vevent.uid,
-            title: vevent.summary || 'Untitled Event',
-            description: vevent.description || '',
-            start: start.toISOString(),
-            end: end?.toISOString(),
-            location: vevent.location || 'Online',
-            url: vevent.url || '',
-            organizer: typeof vevent.organizer === 'string' 
-              ? vevent.organizer 
-              : (vevent.organizer as any)?.params?.CN || (vevent.organizer as any)?.val || ''
-          });
+          const mapToItem = (start: Date, end?: Date, instanceId?: string): CalendarEvent => {
+            const extractString = (val: any): string => {
+              if (!val) return '';
+              return typeof val === 'string' ? val : (val.val || '');
+            };
+
+            return {
+              uid: instanceId ? `${extractString(vevent.uid)}_${instanceId}` : extractString(vevent.uid),
+              title: extractString(vevent.summary) || 'Untitled Event',
+              description: extractString(vevent.description),
+              start: start.toISOString(),
+              end: end?.toISOString(),
+              location: extractString(vevent.location) || 'Online',
+              url: extractString(vevent.url),
+            organizer: (() => {
+              if (typeof vevent.organizer === 'string') {
+                return vevent.organizer;
+              }
+              if (vevent.organizer && typeof vevent.organizer === 'object') {
+                const org = vevent.organizer as { val?: string; params?: { CN?: string } };
+                return org.params?.CN || org.val || '';
+              }
+              return '';
+            })()
+            };
+          };
 
           // 1. Handle Recurring Events
           if (vevent.rrule) {

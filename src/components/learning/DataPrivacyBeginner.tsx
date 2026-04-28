@@ -4,20 +4,22 @@ import React, { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/src/components/ui/card';
 import { Button } from '@/src/components/ui/button';
 import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
-import data from '@/src/lib/data/dataPrivacy.data';
+import { dataPrivacyScenarios } from '@/src/lib/data/dataPrivacy.data';
+import { LearningChoice, LearningScenario } from '@/src/lib/interfaces/data';
 
 interface DataPrivacyBeginnerProps {
   onComplete?: (score: number, total: number) => void;
 }
 
 export default function DataPrivacyBeginner({ onComplete }: DataPrivacyBeginnerProps) {
+  const scenarios = dataPrivacyScenarios as unknown as LearningScenario[];
   const [currentStep, setCurrentStep] = useState(0);
   const [userAnswers, setUserAnswers] = useState<number[]>([]);
   const [showResults, setShowResults] = useState(false);
   const [completed, setCompleted] = useState(false);
 
-  const currentScenario = data.scenarios[currentStep];
-  const totalScenarios = data.scenarios.length;
+  const currentScenario = scenarios[currentStep];
+  const totalScenarios = scenarios.length;
 
   const handleAnswerSelect = (choiceIndex: number) => {
     setUserAnswers([...userAnswers, choiceIndex]);
@@ -32,8 +34,8 @@ export default function DataPrivacyBeginner({ onComplete }: DataPrivacyBeginnerP
 
   const calculateScore = () => {
     let score = 0;
-    userAnswers.forEach((answer, index) => {
-      if (data.scenarios[index].choices[answer].isCorrect) {
+    userAnswers.forEach((answer: number, index: number) => {
+      if (scenarios[index].choices[answer].isCorrect) {
         score++;
       }
     });
@@ -90,18 +92,18 @@ export default function DataPrivacyBeginner({ onComplete }: DataPrivacyBeginnerP
             </p>
             
             <div className="space-y-4">
-              {data.scenarios.map((scenario, index) => {
+              {scenarios.map((scenario: LearningScenario, index: number) => {
                 const userAnswer = userAnswers[index];
-                const correctAnswer = scenario.choices.findIndex(choice => choice.isCorrect);
+                const correctAnswer = scenario.choices.findIndex((choice: LearningChoice) => choice.isCorrect);
                 const isCorrect = userAnswer === correctAnswer;
                 
                 return (
                   <Card key={index} className={`p-4 ${isCorrect ? 'border-green-200' : 'border-red-200'}`}>
-                    <h3 className="font-semibold mb-2">{scenario.question}</h3>
-                    <p className="text-sm text-gray-600 mb-3">{scenario.context}</p>
+                    <h3 className="font-semibold mb-2">{scenario.title}</h3>
+                    <p className="text-sm text-gray-600 mb-3">{scenario.description}</p>
                     
-                    <div className="space-y-2">
-                      {scenario.choices.map((choice, choiceIndex) => (
+                    <div className="space-y-4">
+                      {scenario.choices.map((choice: LearningChoice, choiceIndex: number) => (
                         <div key={choiceIndex} className="flex items-center gap-2">
                           <div className={`w-4 h-4 rounded-full flex items-center justify-center ${
                             choiceIndex === userAnswer 
@@ -121,11 +123,9 @@ export default function DataPrivacyBeginner({ onComplete }: DataPrivacyBeginnerP
                       ))}
                     </div>
                     
-                    {choiceIndex === correctAnswer && (
-                      <div className="mt-3 text-sm text-green-700">
-                        <strong>Correct!</strong> {choice.feedback}
-                      </div>
-                    )}
+                    <div className="mt-3 text-sm text-green-700">
+                      <strong>Correct Answer:</strong> {scenario.choices[correctAnswer].feedback}
+                    </div>
                   </Card>
                 );
               })}
@@ -148,12 +148,12 @@ export default function DataPrivacyBeginner({ onComplete }: DataPrivacyBeginnerP
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle className="text-lg">{currentScenario.question}</CardTitle>
+            <CardTitle className="text-lg">{currentScenario.title}</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-gray-600 mb-4">{currentScenario.context}</p>
+            <p className="text-gray-600 mb-4">{currentScenario.description}</p>
             
-            {currentScenario.choices.map((choice, index) => (
+            {currentScenario.choices.map((choice: LearningChoice, index: number) => (
               <Button
                 key={index}
                 variant={choice.isCorrect ? "default" : "outline"}

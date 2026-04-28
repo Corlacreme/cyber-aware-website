@@ -110,7 +110,7 @@ export default function AIShieldRegistration() {
 
       const result = await response.json();
 
-      if (response.ok && (result.result === "success" || result.success === true)) {
+      if (response.ok && result.success) {
         setIsSubmitted(true);
         form.reset();
       } else {
@@ -192,7 +192,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="name"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Full Name *</FormLabel>
                           <FormControl>
@@ -205,7 +205,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="email"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Email Address *</FormLabel>
                           <FormControl>
@@ -264,7 +264,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="organization"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Organization Name</FormLabel>
                           <FormControl>
@@ -286,7 +286,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="organizationType"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem className="space-y-3">
                           <fieldset>
                             <legend className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Organization Type *</legend>
@@ -348,7 +348,7 @@ export default function AIShieldRegistration() {
                       <FormField
                         control={form.control}
                         name="teamSize"
-                        render={({ field }: any) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Team/Organization Size</FormLabel>
                             <Select
@@ -383,7 +383,7 @@ export default function AIShieldRegistration() {
                       <FormField
                         control={form.control}
                         name="userType"
-                        render={({ field }: any) => (
+                        render={({ field }) => (
                           <FormItem>
                             <FormLabel>Primary User Type</FormLabel>
                             <Select
@@ -428,7 +428,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="currentSecurity"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Current Cybersecurity Measures</FormLabel>
                           <Select
@@ -505,7 +505,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="techComfort"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Technology Comfort Level</FormLabel>
                           <Select
@@ -545,7 +545,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="timeline"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>
                             Preferred Implementation Timeline
@@ -581,7 +581,7 @@ export default function AIShieldRegistration() {
                     <FormField
                       control={form.control}
                       name="budget"
-                      render={({ field }: any) => (
+                      render={({ field }) => (
                         <FormItem>
                           <FormLabel>Budget Range (Optional)</FormLabel>
                           <Select
@@ -637,7 +637,7 @@ export default function AIShieldRegistration() {
                   <FormField
                     control={form.control}
                     name="betaConsent" // This is correct
-                    render={({ field }: any) => (
+                    render={({ field }) => (
                       <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                         <FormControl>
                           <Checkbox
@@ -658,7 +658,7 @@ export default function AIShieldRegistration() {
                   <FormField
                     control={form.control}
                     name="dataConsent" // This is correct
-                    render={({ field }: any) => (
+                    render={({ field }) => (
                       <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                         <FormControl>
                           <Checkbox

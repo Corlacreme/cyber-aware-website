@@ -39,9 +39,7 @@ const formSchema = z.object({
   accessibility: z.string().optional().or(z.literal("")),
   preferredDate: z.string().optional().or(z.literal("")),
   specificNeeds: z.string().optional().or(z.literal("")),
-  consent: z.literal(true, {
-    errorMap: () => ({ message: "You must consent to be contacted." }),
-  }),
+  consent: z.boolean().refine((val) => val === true, { message: "You must consent to be contacted." }),
   submissionDate: z.string(),
 });
 
@@ -76,9 +74,9 @@ export default function ProgramRegistration() {
       submissionDate: new Date().toUTCString(),
     };
     try {
-      const result = await registerForProgram(submissionData);
+      const result = await registerForProgram(submissionData) as any;
 
-      if (response.ok && (result.result === "success" || result.success === true)) {
+      if (result && result.success) {
         setIsSubmitted(true);
         form.reset();
       } else {
