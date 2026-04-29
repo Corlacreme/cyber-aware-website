@@ -4,13 +4,21 @@ import { CalendarFeed, CalendarEvent } from '@/src/types';
 export class CalendarService {
   async fetchCalendar(url: string): Promise<CalendarFeed> {
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000); // 12s timeout
+
       // Use native fetch to get better control over the request and response types
       const response = await fetch(url, {
         headers: {
           'User-Agent': 'CyberAware-Website/1.0',
         },
+        signal: controller.signal,
         next: { revalidate: 3600 } // Built-in Next.js caching
-      });
+      }).finally(() => clearTimeout(timeoutId));
+
+      if (!response.ok) {
+        throw new Error(`Calendar source returned HTTP ${response.status}: ${response.statusText}`);
+      }
 
       const icsData = await response.text();
       const events = ical.parseICS(icsData);

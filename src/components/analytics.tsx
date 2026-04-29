@@ -21,7 +21,10 @@ export function Analytics() {
     }
 
     if (clarityId) {
+      console.log("Analytics: Initializing Clarity")
       clarity.init(clarityId)
+    } else {
+      console.warn("Analytics: Clarity ID missing from environment")
     }
 
       if (bingId && typeof window !== 'undefined') {

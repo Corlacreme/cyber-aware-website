@@ -1,7 +1,7 @@
 // src/lib/chatbot/mock-responses.ts
 // Personalized mock response system based on user history
 
-import type { ResponseResult, ResponseMechanism, ChatbotSession as UserContext } from "@/src/lib/interfaces/chatbot";
+import type { ResponseResult, ResponseMechanism, UserContext } from "@/src/lib/interfaces/chatbot";
 import { communityResources } from "@/src/lib/data/community-resources";
 import { 
   getRandomTemplate,
@@ -152,7 +152,7 @@ export class MockResponseGenerator {
     }
 
     // Check if user has discussed this topic before
-    const hasDiscussed = userContext.conversationHistory.topics.includes(topic);
+    const hasDiscussed = userContext.interactionHistory.topics.includes(topic);
     
     // Select Intro
     const introPool = hasDiscussed ? INTRO_TEMPLATES[learningLevel].returning : INTRO_TEMPLATES[learningLevel].new;
@@ -229,7 +229,7 @@ export class MockResponseGenerator {
     }
 
     // Boost confidence for returning users
-    if (userContext.conversationHistory.topics.includes(topic)) {
+    if (userContext.interactionHistory.topics.includes(topic)) {
       confidence += 0.1;
     }
 
@@ -247,8 +247,8 @@ export class MockResponseGenerator {
    * Calculate personalization level
    */
   private static calculatePersonalizationLevel(userContext: UserContext): number {
-    const historyLength = userContext.conversationHistory.questions.length;
-    const topicsCount = userContext.conversationHistory.topics.length;
+    const historyLength = userContext.interactionHistory.questions.length;
+    const topicsCount = userContext.interactionHistory.topics.length;
     const masteredCount = userContext.progress.masteredTopics.length;
 
     // Simple calculation based on user engagement
@@ -267,7 +267,7 @@ export class MockResponseGenerator {
     }
 
     // Boost satisfaction for returning users
-    if (userContext.conversationHistory.topics.includes(topic)) {
+    if (userContext.interactionHistory.topics.includes(topic)) {
       satisfaction += 10;
     }
 
@@ -289,7 +289,7 @@ export class MockResponseGenerator {
     const relatedTopics = this.TOPIC_CONNECTIONS[topic as keyof typeof this.TOPIC_CONNECTIONS];
     if (relatedTopics) {
       for (const relatedTopic of relatedTopics) {
-        if (!userContext.conversationHistory.topics.includes(relatedTopic)) {
+        if (!userContext.interactionHistory.topics.includes(relatedTopic)) {
           suggestions.push({
             text: `Learn more about ${relatedTopic}`,
             nextTopic: relatedTopic,
@@ -358,17 +358,17 @@ export class MockResponseGenerator {
    */
   static updateProgress(userContext: UserContext, topic: string): void {
     // Add topic to interaction history
-    if (!userContext.conversationHistory.topics.includes(topic)) {
-      userContext.conversationHistory.topics.push(topic);
+    if (!userContext.interactionHistory.topics.includes(topic)) {
+      userContext.interactionHistory.topics.push(topic);
     }
 
     // Update last interaction time
-    userContext.conversationHistory.lastInteraction = Date.now();
+    userContext.interactionHistory.lastInteraction = Date.now();
 
     // Update progress (simplified logic)
     if (!userContext.progress.masteredTopics.includes(topic)) {
       // Simple progress tracking - after 3 interactions, consider topic mastered
-      const topicInteractions = userContext.conversationHistory.questions.filter(
+      const topicInteractions = userContext.interactionHistory.questions.filter(
         (q: string) => q.toLowerCase().includes(topic)
       ).length;
 

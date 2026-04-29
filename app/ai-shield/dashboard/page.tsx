@@ -2,6 +2,7 @@
 
 import { useState, useId, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Button } from "@/src/components/ui/button"
@@ -18,6 +19,7 @@ import {
   Users,
   X,
   Activity as ActivityIcon,
+  ArrowRight,
   RefreshCw,
   Clock,
   BrainCircuit,
@@ -779,11 +781,20 @@ const ScoreBreakdown = ({ scores, fraudAnalysis }: ScoreBreakdownProps) => {
 
     return (
     <Card className="bg-white border-purple-100 mb-8 shadow-sm">
-        <CardHeader>
-            <CardTitle className="text-gray-900 flex items-center">
-                <TrendingUp className="h-5 w-5 mr-2" />
-                Security Score Breakdown
-            </CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div className="space-y-1">
+                <CardTitle className="text-gray-900 flex items-center">
+                    <TrendingUp className="h-5 w-5 mr-2" />
+                    Security Score Breakdown
+                </CardTitle>
+                <CardDescription>Comprehensive assessment of your security posture.</CardDescription>
+            </div>
+            <Button asChild variant="outline" size="sm" className="border-purple-200 text-purple-700 hover:bg-purple-50">
+                <Link href="/ai-shield/trends">
+                    View National Trends
+                    <ArrowRight className="ml-2 h-3 w-3" />
+                </Link>
+            </Button>
         </CardHeader>
         <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">

@@ -15,7 +15,7 @@ const nextConfig = {
       remotePatterns: [
         {
           protocol: 'https',
-          hostname: 'images.unsplash.com',
+          hostname: '**',
           port: '',
           pathname: '/**',
         },
@@ -44,15 +44,15 @@ const nextConfig = {
 
       const cspDirectives = [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.clarity.ms https://*.bing.com https://*.umami.dev https://cloud.umami.is https://platform.twitter.com https://connect.facebook.net https://cdn.jsdelivr.net https://www.tiktok.com https://platform.linkedin.com https://www.redditstatic.com",
-        "style-src 'self' 'unsafe-inline'",
+        "script-src 'self' 'unsafe-eval' 'unsafe-inline' blob: https://*.clarity.ms https://*.bing.com https://*.umami.dev https://cloud.umami.is https://platform.twitter.com https://connect.facebook.net https://cdn.jsdelivr.net https://www.tiktok.com https://platform.linkedin.com https://www.redditstatic.com https://www.googletagmanager.com https://www.google-analytics.com",
+        "style-src 'self' 'unsafe-inline' https://*.clarity.ms https://fonts.googleapis.com",
         "img-src 'self' blob: data: https://*.clarity.ms https://*.bing.com https://images.unsplash.com",
-        `connect-src 'self' https://*.clarity.ms https://*.bing.com https://api.openai.com https://openrouter.ai https://*.umami.dev https://cloud.umami.is https://*.twitter.com https://*.facebook.com https://*.youtube.com https://*.tiktok.com https://*.instagram.com https://*.linkedin.com https://*.reddit.com ${isDev ? 'localhost:* ws://localhost:*' : ''}`,
+        `connect-src 'self' https://*.clarity.ms https://*.bing.com https://api.openai.com https://openrouter.ai https://*.umami.dev https://cloud.umami.is https://*.twitter.com https://*.facebook.com https://*.youtube.com https://*.tiktok.com https://*.instagram.com https://*.linkedin.com https://*.reddit.com https://data.police.uk https://*.ncsc.gov.uk https://newsapi.org https://newsdata.io https://*.google-analytics.com https://*.googletagmanager.com https://*.google.com https://*.umami.is ${isDev ? 'localhost:* ws://localhost:*' : ''}`,
         "font-src 'self' data: https://fonts.gstatic.com",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        "frame-src 'self' https://platform.twitter.com https://syndication.twitter.com https://www.facebook.com https://www.youtube.com https://youtube.com https://youtu.be https://www.instagram.com https://www.tiktok.com https://www.linkedin.com https://www.reddit.com",
+        "frame-src 'self' https://*.clarity.ms https://*.bing.com https://platform.twitter.com https://syndication.twitter.com https://www.facebook.com https://www.youtube.com https://youtube.com https://youtu.be https://www.instagram.com https://www.tiktok.com https://www.linkedin.com https://www.reddit.com",
         "frame-ancestors 'self'",
         "manifest-src 'self'",
       ]
