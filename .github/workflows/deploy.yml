@@ -34,9 +34,13 @@ jobs:
       - name: 🏗️ Build Next.js Application
         run: npm run build
         env:
-          # If your Next.js app uses environment variables during build, define them here
-          # EXAMPLE_VAR: ${{ secrets.EXAMPLE_VAR_SECRET }}
           APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_CLARITY_PROJECT_ID }}
+          NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${{ secrets.NEXT_PUBLIC_UMAMI_WEBSITE_ID }}
+          NEXT_PUBLIC_UMAMI_SCRIPT_URL: ${{ secrets.NEXT_PUBLIC_UMAMI_SCRIPT_URL }}
+          NEXT_PUBLIC_BING_ID: ${{ secrets.NEXT_PUBLIC_BING_ID }}
+          # Server-side variables needed if you run any integration tests during build
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
 
       - name: 🤐 Zip Files for Deployment
         run: |
