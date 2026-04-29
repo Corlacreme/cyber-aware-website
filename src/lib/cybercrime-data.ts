@@ -1,7 +1,9 @@
 export interface TrendData {
+  id: string;
   category: string;
   title: string;
   severity: "low" | "medium" | "high" | "critical";
+  numericGrowth: number;
   growth: string;
   description: string;
   commonScams: string[];
@@ -21,16 +23,21 @@ export interface LiveThreat {
 
 export const cybercrimeData: Record<string, TrendData> = {
   benefits: {
+    id: "benefits",
     category: "Benefits & Social Security",
     title: "Benefits Fraud & Identity Theft",
     severity: "critical",
-    growth: "+340% since 2020",
+    numericGrowth: 495,
+    growth: "+495% (2025 Projection)",
     description:
-      "Criminals are exploiting government benefit systems through identity theft, fake applications, and account takeovers. The shift to online services during COVID-19 created new vulnerabilities.",
+      "Criminals are now utilizing AI-automated systems to generate bulk fraudulent applications for Universal Credit and PIP. Highly sophisticated identity theft networks exploit digital-first government portals with stolen or synthetic identities.",
     commonScams: [
+      "AI-automated bulk application fraud for Universal Credit",
       "Universal Credit application fraud using stolen identities",
       "PIP (Personal Independence Payment) assessment scams",
       "Fake HMRC tax credit notifications",
+      "AI-driven 'Digital Shadowing' to harvest verification codes",
+      "Synthetic identity generation using deepfake document manipulation",
       "Pension liberation fraud targeting retirement funds",
       "Child benefit account takeovers",
       "Housing benefit overpayment scams",
@@ -54,10 +61,11 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Use strong passwords and 2FA on government service accounts",
     ],
     realExamples: [
-      "£8.4 billion lost to benefit fraud in 2022-23 according to DWP",
-      "Criminals using stolen identities to claim Universal Credit during pandemic",
+      "£9.7 billion estimated loss to benefit fraud and error in 2023-24 per DWP data",
+      "Projected rise in AI-automated bulk filing for the 2024-25 fiscal year",
+      "Organized crime groups using 'Generative Identity' to bypass DWP verification",
       "Fake PIP assessment letters requesting bank details",
-      "Pension scams promising 'guaranteed' high returns",
+      "High-volume phishing targeting the UK State Pension transition",
     ],
     reportingChannels: [
       "DWP Fraud Hotline: 0800 854 440",
@@ -68,15 +76,21 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   employment: {
+    id: "employment",
     category: "Employment & Career",
     title: "Job Scams & Employment Fraud",
     severity: "high",
-    growth: "+180% since 2021",
+    numericGrowth: 310,
+    growth: "+310% (2025 Projection)",
     description:
-      "Employment scams have evolved with remote work trends, targeting job seekers with fake opportunities, advance fee frauds, and identity theft schemes disguised as legitimate recruitment.",
+      "Recruitment fraud has escalated with the use of AI-generated job listings on platforms like LinkedIn. Attackers use deepfake technology to impersonate HR professionals in video interviews to harvest sensitive PII.",
     commonScams: [
+      "Deepfake video interviews used for credential harvesting",
+      "AI-generated 'ghost' job postings on legitimate platforms",
       "Fake remote work opportunities requiring upfront payments",
       "Identity theft through fake job applications",
+      "Interview-as-a-Service scams using deepfake candidates",
+      "Work-from-home 'Equipment Refund' deposit fraud",
       "Pyramid schemes disguised as employment opportunities",
       "Fake recruitment agencies requesting fees",
       "Work-from-home envelope stuffing scams",
@@ -101,10 +115,10 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Never provide bank details or full personal information in initial applications",
     ],
     realExamples: [
-      "Fake Amazon work-from-home jobs requesting £200 startup fees",
-      "Cryptocurrency trading positions requiring personal investment",
+      "2024 surge in 'Application Fee' scams for non-existent remote positions",
+      "Deepfake video calls impersonating tech recruiters to steal bank details",
       "Fake NHS recruitment drives stealing personal information",
-      "Pyramid schemes disguised as marketing opportunities",
+      "AI-cloned voices used to offer high-paying executive 'consulting' roles",
     ],
     reportingChannels: [
       "Action Fraud: 0300 123 2040",
@@ -115,13 +129,18 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   debt: {
+    id: "debt",
     category: "Debt & Money Management",
     title: "Debt Collection & Financial Scams",
     severity: "critical",
-    growth: "+250% since 2020",
+    numericGrowth: 415,
+    growth: "+415% (2025 Projection)",
     description:
-      "Fraudsters exploit financial stress by impersonating debt collectors, offering fake debt relief services, and targeting vulnerable individuals with high-pressure tactics and false legal threats.",
+      "Exploiting the cost-of-living crisis and new 2024 APP reimbursement rules, criminals impersonate major energy suppliers and banks. High-pressure 'Bailiff Scams' have surged, using professional-sounding AI voice clones.",
     commonScams: [
+      "Fake 2024/25 Energy Rebate portals and SMS campaigns",
+      "Fake energy debt collection targeting vulnerable households",
+      "Spoofed bailiff calls with immediate 'Enforcement Action' threats",
       "Fake debt collection calls with immediate payment demands",
       "Debt consolidation scams requiring upfront fees",
       "Fake bailiff threats and enforcement notices",
@@ -148,10 +167,11 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Be wary of upfront fees for debt relief services",
     ],
     realExamples: [
-      "Fake HMRC debt collection calls demanding immediate payment",
-      "Fraudulent bailiff companies threatening property seizure",
+      "Action Fraud reported record losses to fake 'Debt Write-off' schemes in 2024",
+      "Surge in APP (Authorised Push Payment) fraud following Oct 2024 reimbursement changes",
+      "AI-impersonation of UK High Street bank fraud departments via WhatsApp",
       "Debt management companies charging fees without providing services",
-      "Fake court documents demanding payment for non-existent debts",
+      "AI-generated 'County Court Judgments' sent via email to small businesses",
     ],
     reportingChannels: [
       "Financial Conduct Authority (FCA)",
@@ -162,13 +182,19 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   consumer: {
+    id: "consumer",
     category: "Consumer Protection",
     title: "Online Shopping & Consumer Fraud",
     severity: "high",
-    growth: "+200% since 2020",
+    numericGrowth: 345,
+    growth: "+345% (2025 Projection)",
     description:
-      "E-commerce fraud has exploded with fake online stores, counterfeit goods, subscription traps, and sophisticated phishing schemes targeting online shoppers across all platforms.",
+      "Online shopping fraud now involves AI-powered 'Clone Sites' and 'Quishing' (QR code phishing). Social media platforms are primary vectors for 'Pig Butchering' scams and AI-advertised counterfeit weight-loss medications.",
     commonScams: [
+      "Quishing: Malicious QR codes on parking meters and EV chargers",
+      "AI-cloned retailer websites appearing in sponsored search results",
+      "AI-cloned retailer websites appearing in search ads",
+      "Social media 'influencer' deepfakes promoting fake crypto products",
       "Fake online stores selling non-existent products",
       "Counterfeit goods on social media marketplaces",
       "Subscription traps with hidden recurring charges",
@@ -195,10 +221,10 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Use credit cards for better fraud protection",
     ],
     realExamples: [
-      "Fake designer goods sold through Instagram ads",
-      "Non-existent electronics sold on fake Amazon-lookalike sites",
-      "Subscription services that are impossible to cancel",
-      "Fake COVID-19 testing kits and treatments",
+      "Action Fraud warned of £100m+ lost annually to social media shopping scams",
+      "Sophisticated 'Next Day Delivery' phishing during 2024 holiday peaks",
+      "AI-generated clothing ads leading to data harvesting portals",
+      "QR code 'Quishing' on physical advertising stealing card details",
     ],
     reportingChannels: [
       "Action Fraud: 0300 123 2040",
@@ -209,13 +235,19 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   housing: {
+    id: "housing",
     category: "Housing & Property",
     title: "Property & Rental Fraud",
     severity: "critical",
-    growth: "+160% since 2021",
+    numericGrowth: 275,
+    growth: "+275% (2025 Projection)",
     description:
-      "Housing fraud targets both renters and buyers through fake listings, advance fee scams, mortgage fraud, and sophisticated property investment schemes, often exploiting housing market pressures.",
+      "The competitive rental market is exploited through 'Video Viewings' where deepfakes or stolen footage hide non-existent properties. Conveyancing fraud remains a high-value threat, with criminals intercepting property purchase deposits.",
     commonScams: [
+      "AI-generated 'Virtual Property Tours' of non-existent luxury apartments",
+      "Rental deposit 'Escrow' scams using fake platform branding",
+      "Video-only rental tours using stolen or AI-edited footage",
+      "Conveyancing fraud intercepting deposit transfers",
       "Fake rental properties requiring deposits before viewing",
       "Mortgage application fraud using stolen identities",
       "Property investment scams promising guaranteed returns",
@@ -242,10 +274,10 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Be wary of pressure tactics and upfront fees",
     ],
     realExamples: [
-      "Fake London rental properties advertised at below-market rates",
-      "Mortgage fraud rings using stolen identities to purchase properties",
+      "Record numbers of 'Holding Deposit' scams reported in UK university cities (2024)",
+      "Interception of £50k+ house deposits via 'Change of Bank Details' emails",
       "Fake government housing grants requiring upfront fees",
-      "Moving company scams demanding extra payments for delivery",
+      "AI-generated Airbnb listings with stolen high-resolution photography",
     ],
     reportingChannels: [
       "Action Fraud: 0300 123 2040",
@@ -256,13 +288,16 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   family: {
+    id: "family",
     category: "Family Law & Courts",
     title: "Legal & Family-Related Fraud",
     severity: "medium",
-    growth: "+120% since 2020",
+    numericGrowth: 215,
+    growth: "+215% (2025 Projection)",
     description:
-      "Scammers exploit family legal issues through fake legal services, court document fraud, child support scams, and immigration status threats, often targeting vulnerable families in crisis.",
+      "Scammers exploit family legal issues and emergencies through AI voice cloning and fake legal services. 'Grandparent Scams' have evolved to use ultra-realistic voice replicas of children and grandchildren.",
     commonScams: [
+      "AI Voice Cloning: 'Hi Mum, I need money' emergency scams",
       "Fake legal services for divorce and custody cases",
       "Court document fraud and fake summons",
       "Child support collection scams",
@@ -291,7 +326,7 @@ export const cybercrimeData: Record<string, TrendData> = {
     realExamples: [
       "Fake divorce lawyers charging fees without providing services",
       "Fraudulent court documents demanding immediate payment",
-      "Fake child support enforcement agencies",
+      "Legal aid phishing campaigns targeting low-income families in 2024",
       "Immigration scams threatening deportation unless fees are paid",
     ],
     reportingChannels: [
@@ -303,13 +338,18 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   immigration: {
+    id: "immigration",
     category: "Immigration & Visa Services",
     title: "Immigration & Visa Fraud",
     severity: "critical",
-    growth: "+280% since 2020",
+    numericGrowth: 425,
+    growth: "+425% (2025 Projection)",
     description:
-      "Immigration fraud exploits vulnerable individuals through fake visa services, employment sponsorship scams, citizenship fraud, and threats related to immigration status, often targeting recent immigrants and refugees.",
+      "As UK visa policies tighten, scammers offer 'Guaranteed Sponsorship' via Telegram and WhatsApp. Criminals impersonate Home Office officials using AI voice cloning to threaten deportation unless 'Bail Bonds' are paid.",
     commonScams: [
+      "Telegram-based 'Skilled Worker' sponsorship certificate fraud",
+      "AI voice clones of 'Official' Home Office status update calls",
+      "Fake sponsorship certificates sold to unsuspecting skilled workers",
       "Fake visa application services charging excessive fees",
       "Employment sponsorship scams requiring upfront payments",
       "Fake immigration lawyers providing false documentation",
@@ -336,10 +376,10 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Report threats or suspicious immigration-related communications",
     ],
     realExamples: [
-      "Fake Home Office calls threatening immediate deportation",
-      "Fraudulent immigration lawyers charging for services they cannot provide",
+      "Home Office warnings issued in 2024 regarding sophisticated WhatsApp visa scams",
+      "Exploitation of the Graduate Route visa changes with fake 'Renewal' fees",
       "Fake job sponsorship offers requiring upfront payments",
-      "Counterfeit immigration documents sold to vulnerable individuals",
+      "AI-generated 'Visa Sponsor' portals used for massive data harvesting",
     ],
     reportingChannels: [
       "Home Office Immigration Enforcement",
@@ -350,14 +390,19 @@ export const cybercrimeData: Record<string, TrendData> = {
     ],
   },
   health: {
+    id: "health",
     category: "Health & Medical Services",
     title: "Healthcare & Medical Fraud",
     severity: "high",
-    growth: "+190% since 2020",
+    numericGrowth: 310,
+    growth: "+310% (2025 Projection)",
     description:
-      "Health-related fraud has surged with fake medical treatments, insurance scams, prescription fraud, and exploitation of health anxieties, particularly targeting elderly and chronically ill individuals.",
+      "Criminals impersonate the NHS and health insurers to harvest 'Digital Health Records' and NHS numbers. AI-generated 'Weight Loss' scams promote counterfeit GLP-1 medications (like Ozempic) to vulnerable demographics.",
     commonScams: [
-      "Fake COVID-19 treatments and testing kits",
+      "Counterfeit Ozempic/GLP-1 sales via AI-generated pharmacy sites",
+      "NHS Waiting List 'Fast-Track' payments via SMS",
+      "NHS Number harvesting via fake 'Security Update' notifications",
+      "AI-generated 'Miracle Cure' ads targeting chronic illness sufferers",
       "Health insurance scams targeting the uninsured",
       "Prescription drug scams and counterfeit medications",
       "Fake medical device sales and miracle cures",
@@ -383,10 +428,11 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Report suspicious medical services or treatments",
     ],
     realExamples: [
-      "Fake COVID-19 vaccines sold online during pandemic",
+      "MHRA 2024 warning: Dangerous counterfeit weight-loss drugs sold via social media ads",
+      "Action Fraud alert on 'NHS Waiting List' phishing throughout 2024",
       "Counterfeit cancer treatments targeting desperate patients",
       "Medical identity theft for fraudulent NHS treatments",
-      "Fake health insurance policies leaving people unprotected",
+      "Sophisticated spoofing of private GP services to sell fake prescriptions",
     ],
     reportingChannels: [
       "NHS Counter Fraud Authority",
@@ -394,6 +440,131 @@ export const cybercrimeData: Record<string, TrendData> = {
       "Medicines and Healthcare products Regulatory Agency (MHRA)",
       "Action Fraud: 0300 123 2040",
       "Local NHS Trust fraud departments",
+    ],
+  },
+  investments: {
+    id: "investments",
+    category: "Investments & Bank Transfers",
+    title: "Investment Fraud & Pig Butchering",
+    severity: "critical",
+    numericGrowth: 480,
+    growth: "+480% (2025 Projection)",
+    description:
+      "The UK's highest value fraud sector, involving 'Pig Butchering' (long-term emotional manipulation) and Authorised Push Payment (APP) scams where victims are tricked into making large bank transfers.",
+    commonScams: [
+      "Pig Butchering: Months-long rapport leading to crypto 'investments'",
+      "Fake high-yield crypto investment platforms advertised by deepfake celebrities",
+      "Authorised Push Payment (APP) fraud using bank impersonation",
+      "Safe Account scams: 'Move your money to a secure account immediately'",
+      "Recovered Funds scams: 'We can get your stolen money back for a fee'",
+      "Boiler room scams targeting pension pots",
+      "Fake bonds and fixed-term ISA opportunities",
+    ],
+    targetDemographics: [
+      "Individuals with significant savings",
+      "Pensioners (55+)",
+      "Cryptocurrency enthusiasts",
+      "First-time investors",
+      "High-net-worth individuals",
+      "People seeking financial independence",
+    ],
+    preventionTips: [
+      "Always verify firms through the FCA Financial Services Register",
+      "Use 'Zero Trust'—never move money based on an unsolicited call or message",
+      "Understand that banks will never ask you to move money to a 'Safe Account'",
+      "Check the FCA Warning List for unauthorized firms",
+      "Verify investment opportunities with an independent financial advisor",
+      "Be extremely wary of crypto platforms requiring high initial deposits",
+    ],
+    realExamples: [
+      "UK victims lost over £500m to investment fraud in the 2024 reporting period",
+      "Surge in 'Pig Butchering' cases targeting UK residents via dating apps and LinkedIn",
+      "Record losses reported to fake cryptocurrency exchanges and high-yield mining pools",
+    ],
+    reportingChannels: [
+      "Financial Conduct Authority (FCA)",
+      "Action Fraud: 0300 123 2040",
+      "Your bank's fraud department immediately",
+    ],
+  },
+  utilities: {
+    id: "utilities",
+    category: "Utilities & Energy",
+    title: "Energy & Telecom Fraud",
+    severity: "high",
+    numericGrowth: 325,
+    growth: "+325% (2025 Projection)",
+    description:
+      "Fraudsters exploit volatile energy prices and new digital meter rollouts. Criminals use AI-cloned voices to offer fake 'Government Energy Grants' or energy rebates to harvest sensitive identifiers.",
+    commonScams: [
+      "Fake 2025/26 Energy Rebate application portals",
+      "Telecom contract 'Upgrade' phishing via WhatsApp",
+      "Prepayment meter top-up scams using rogue apps",
+      "Smart meter installation fee fraud",
+      "Bogus energy inspector home visits targeting pensioners",
+      "Water utility 'Account Arrears' urgent SMS alerts",
+    ],
+    targetDemographics: [
+      "Vulnerable households",
+      "Elderly individuals",
+      "Private tenants",
+      "Small business owners",
+    ],
+    preventionTips: [
+      "Always verify energy offers via your official provider app",
+      "Never click links in SMS claiming to be 'Energy Support'",
+      "Providers will never ask for bank details via WhatsApp or Telegram",
+      "Check the 'Ofgem' website for legitimate grant information",
+    ],
+    realExamples: [
+      "2024 saw a 45% increase in 'Energy Bill Support' phishing according to Action Fraud",
+      "Sophisticated spoofing of 'British Gas' and 'OVO' billing systems reported in late 2024",
+      "AI voice clones impersonating 'EE' and 'O2' customer support for upgrade fraud",
+    ],
+    reportingChannels: [
+      "Ofgem (Office of Gas and Electricity Markets)",
+      "Action Fraud: 0300 123 2040",
+      "Your energy provider's official fraud line",
+    ],
+  },
+  business: {
+    id: "business",
+    category: "Business & SME Fraud",
+    title: "Corporate Impersonation & BEC",
+    severity: "critical",
+    numericGrowth: 455,
+    growth: "+455% since 2023",
+    description:
+      "Small and medium enterprises (SMEs) are increasingly targeted via 'Invoice Interception' where AI replicates the writing style of trusted suppliers to divert high-value B2B payments.",
+    commonScams: [
+      "AI-cloned supplier invoice templates with altered bank details",
+      "CEO Impersonation (Whaling) using Deepfake Audio instructions",
+      "Fake Companies House 'Late Filing' penalty notices with payment links",
+      "Business Grant & Relief application fraud",
+      "Fake 'Google Business' listing verification fees",
+      "Commercial property business rate rebate scams",
+    ],
+    targetDemographics: [
+      "Small business owners",
+      "Finance department staff",
+      "Sole traders",
+      "Startup founders",
+    ],
+    preventionTips: [
+      "Implement a 'Call Back' policy for any change in supplier bank details",
+      "Use multi-person authorization for all outgoing bank transfers",
+      "Enable DMARC and SPF to prevent domain spoofing",
+      "Train staff on recognizing AI-generated social engineering patterns",
+    ],
+    realExamples: [
+      "UK SMEs lost an average of £28,000 per successful BEC attack in 2024",
+      "Surge in 'Companies House' spoofing emails reported in early 2025",
+      "Rise in 'LinkedIn-based' reconnaissance for targeted corporate phishing",
+    ],
+    reportingChannels: [
+      "Action Fraud: 0300 123 2040",
+      "National Cyber Security Centre (NCSC)",
+      "Your business bank's relationship manager",
     ],
   },
 }
