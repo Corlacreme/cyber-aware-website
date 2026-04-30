@@ -65,24 +65,10 @@ export function NewsCard({ article, variant = 'standard' }: NewsCardProps) {
               // Validate URL format before passing to Next/Image
               const url = new URL(article.imageUrl);
               
-              // Check if domain is allowed for Next/Image optimization
-              // Add domains configured in next.config.js here
-              const optimizedDomains = ['localhost', '127.0.0.1']; 
-              
-              if (optimizedDomains.includes(url.hostname)) {
-                return (
-                  <Image
-                    src={article.imageUrl}
-                    alt={article.title}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    priority={variant === 'featured'}
-                  />
-                );
-              }
-
-              // Fallback for external/unconfigured domains (prevents runtime errors)
+              // Rely on next.config.js remotePatterns for optimization.
+              // If the domain is not configured for optimization, Next.js will
+              // automatically fall back to a regular <img> tag, which is handled
+              // by the current Image component usage.
               return (
                 <Image
                   src={article.imageUrl}
