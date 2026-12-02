@@ -57,7 +57,7 @@ jobs:
       - name: 🚀 Upload Zip via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.0
         with:
-          server: ${{ secrets.CPANEL_HOST }}
+          server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.CPANEL_USER }}
           password: ${{ secrets.CPANEL_PASSWORD }}
           protocol: ftps
