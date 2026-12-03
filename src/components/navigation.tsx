@@ -16,6 +16,7 @@ function Navigation() {
     { href: "/learn", label: "Learn" },
     { href: "/events", label: "Events" },
     { href: "/community", label: "Community" },
+    { href: "/projects", label: "Projects" },
     { href: "/programs", label: "Programs" },
   ]
 

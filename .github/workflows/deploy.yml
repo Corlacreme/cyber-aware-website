@@ -45,8 +45,6 @@ jobs:
           LEAKLOOKUP_API_KEY: ${{ secrets.LEAKLOOKUP_API_KEY }}
           NEXT_PUBLIC_CLARITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_CLARITY_PROJECT_ID }}
           NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${{ secrets.NEXT_PUBLIC_UMAMI_WEBSITE_ID }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
           SOCIAL_SCAN_LLM_ENABLED: ${{ secrets.SOCIAL_SCAN_LLM_ENABLED }}
 
       - name: 🤐 Zip Files for Deployment
@@ -57,7 +55,7 @@ jobs:
       - name: 🚀 Upload Zip via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.0
         with:
-          server: ${{ secrets.FTP_SERVER }}
+          server: ${{ secrets.CPANEL_HOST }}
           username: ${{ secrets.CPANEL_USER }}
           password: ${{ secrets.CPANEL_PASSWORD }}
           protocol: ftps
