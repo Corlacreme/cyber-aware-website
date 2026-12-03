@@ -1,9 +1,109 @@
 import CTA from "@/src/components/cta"
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card"
 import { Badge } from "@/src/components/ui/badge"
-import Image from "next/image"
-import { Brain, Calendar, Users, } from "lucide-react"
-import Link from "next/link"
+import { Shield, BookOpen, BarChart, AlertTriangle, Users, CheckCircle2, Layers } from "lucide-react"
+
+const blueprints = [
+  {
+    id: "sme-phishing",
+    sector: "Small & Medium Enterprises",
+    title: "Phishing & Ransomware Readiness",
+    icon: Shield,
+    accent: "purple",
+    challenge:
+      "A growing organization faces increasing phishing emails and social-engineering attempts, with employees unsure how to spot threats and no formal plan if someone clicks a malicious link.",
+    approach: [
+      "Run a baseline Vulnerability Assessment across email, endpoints, and user permissions to identify high-risk gaps.",
+      "Deploy AI-Powered Threat Detection to flag suspicious links, attachments, and anomalous login behavior in real time.",
+      "Deliver role-based Cybersecurity Training and simulated phishing exercises so staff can recognize and report threats.",
+      "Establish a clear Incident Response playbook with defined escalation paths and recovery steps.",
+    ],
+    capabilities: [
+      "Vulnerability Assessments",
+      "AI-Powered Threat Detection",
+      "Cybersecurity Training",
+      "Incident Response",
+    ],
+  },
+  {
+    id: "community-data",
+    sector: "Nonprofits & Community Organizations",
+    title: "Protecting Sensitive Beneficiary Data",
+    icon: Users,
+    accent: "blue",
+    challenge:
+      "A community-focused organization handles sensitive personal records for vulnerable groups on a lean budget and needs practical, compliant safeguards without slowing down daily outreach.",
+    approach: [
+      "Provide tailored Security Consulting to map where sensitive data lives and align practices with data-protection standards.",
+      "Apply Community Protection best practices, including least-privilege access controls and simplified multi-factor authentication.",
+      "Conduct accessible, jargon-free Cybersecurity Training for staff and volunteers handling client information.",
+    ],
+    capabilities: [
+      "Security Consulting",
+      "Community Protection",
+      "Cybersecurity Training",
+    ],
+  },
+  {
+    id: "incident-containment",
+    sector: "Professional Services",
+    title: "Rapid Incident Containment & Recovery",
+    icon: AlertTriangle,
+    accent: "pink",
+    challenge:
+      "A firm suspects compromised credentials or unusual account activity and needs immediate containment, root-cause clarity, and a roadmap to prevent repeat incidents.",
+    approach: [
+      "Activate Incident Response triage to isolate affected accounts, revoke compromised sessions, and preserve evidence.",
+      "Perform a targeted Vulnerability Assessment to pinpoint how the unauthorized access occurred.",
+      "Deliver a prioritized remediation plan and Security Consulting to harden controls and monitor for follow-on activity.",
+    ],
+    capabilities: [
+      "Incident Response",
+      "Vulnerability Assessments",
+      "Security Consulting",
+    ],
+  },
+  {
+    id: "hybrid-monitoring",
+    sector: "Distributed & Hybrid Teams",
+    title: "Securing Remote Workflows & Cloud Tools",
+    icon: BarChart,
+    accent: "purple",
+    challenge:
+      "A hybrid team works across home networks and cloud applications, leaving leadership with limited visibility into emerging threats and inconsistent security habits.",
+    approach: [
+      "Integrate AI-Powered Threat Detection to continuously monitor for malware, credential stuffing, and risky sign-ins.",
+      "Assess remote-access and cloud configurations through a structured Vulnerability Assessment.",
+      "Roll out ongoing Cybersecurity Training tailored to remote-work risks such as unsecured Wi-Fi and device sharing.",
+    ],
+    capabilities: [
+      "AI-Powered Threat Detection",
+      "Vulnerability Assessments",
+      "Cybersecurity Training",
+    ],
+  },
+]
+
+const accentStyles: Record<string, { border: string; iconBg: string; iconText: string; badge: string }> = {
+  purple: {
+    border: "border-purple-200",
+    iconBg: "bg-purple-100",
+    iconText: "text-purple-700",
+    badge: "bg-purple-100 text-purple-700",
+  },
+  blue: {
+    border: "border-blue-200",
+    iconBg: "bg-blue-100",
+    iconText: "text-blue-700",
+    badge: "bg-blue-100 text-blue-700",
+  },
+  pink: {
+    border: "border-pink-200",
+    iconBg: "bg-pink-100",
+    iconText: "text-pink-700",
+    badge: "bg-pink-100 text-pink-700",
+  },
+}
 
 export default function ProjectsPage() {
   return (
@@ -11,214 +111,139 @@ export default function ProjectsPage() {
       {/* Hero Section */}
       <section className="pt-24 pb-20 bg-gradient-to-br from-purple-50 to-pink-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <Badge className="bg-purple-100 text-purple-700 mb-6">Innovation in Action</Badge>
+          <div className="text-center mb-8">
+            <Badge className="bg-purple-100 text-purple-700 mb-6">
+              Sample Frameworks &amp; Solution Blueprints
+            </Badge>
             <h1 className="text-5xl font-bold text-gray-900 mb-6">
-              Our <span className="text-purple-600">Projects</span>
+              Case Scenarios &amp; <span className="text-purple-600">Blueprints</span>
             </h1>
             <p className="text-xl text-gray-600 max-w-4xl mx-auto">
-              Driving innovation through collaborative projects that leverage AI, cybersecurity expertise, and strategic
-              partnerships
+              Explore how we approach common cybersecurity challenges for future clients. Each blueprint below is an
+              illustrative sample framework designed around our core capabilities.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Featured Project */}
+      {/* Blueprints Section */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-12">
-            <Badge className="bg-purple-100 text-purple-700 mb-4">Featured Project</Badge>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">AI-Powered Property Consultant</h2>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-12">
+          <div className="mb-12 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
-              <Card className="border-2 border-purple-200 h-full">
-                <CardHeader>
-                  <div className="flex items-center space-x-3 mb-4">
-                    <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                      <Brain className="h-6 w-6 text-purple-700" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-2xl">Project Overview</CardTitle>
-                      <p className="text-sm text-gray-600">Total Value: £10,000</p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Client</h3>
-                    <p className="text-gray-600">Mr. Nasser Abouzakhar, Anzar Property Group</p>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Project Duration</h3>
-                    <div className="flex items-center space-x-2 text-gray-600">
-                      <Calendar className="h-4 w-4" />
-                      <span>4 months (10 two-week sprints)</span>
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">Agreement Date</h3>
-                    <p className="text-gray-600">29th June 2025</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div>
-              <Card className="border-2 border-blue-200 h-full">
-                <CardHeader>
-                  <div className="flex items-center space-x-3 mb-4">
-                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                      <Users className="h-6 w-6 text-blue-600" />
-                    </div>
-                    <CardTitle className="text-2xl">Collaborative Partnership</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">
-                      <Link 
-                        className="flex items-center space-x-2"
-                        href="https://www.linkedin.com/company/creating-ai/" target="_blank" rel="noopener noreferrer"
-                      >
-                        <Image
-                          src="/images/company/creatingai-logo.png"
-                          alt="CreatingAI logo"
-                          width={75}
-                          height={50}
-                        /> 
-                        <span className="ml-2">CreatingAI Limited</span>
-                      </Link>
-                    </h3>
-                    <p className="text-sm text-gray-600">
-                      Responsible for administrative tasks, documentation, invoicing, and general project oversight
-                    </p>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900 mb-2">
-                      <Link 
-                        className="flex items-center space-x-2"
-                        href="https://www.linkedin.com/company/cyberawaregroup/" target="_blank" rel="noopener noreferrer"
-                      >
-                        <Image
-                          src="/images/company/cyberaware-logo.png"
-                          alt="CyberAware Group logo"
-                          width={75}
-                          height={50}
-                        />
-                        Cyber Aware Group
-                      </Link>
-                    </h3>
-                    <p className="text-sm text-gray-600">
-                      Cyber-related technical implementation tracks, data protection, and compliance support
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          {/* Project Description */}
-          <Card className="mb-12">
-            <CardHeader>
-              <CardTitle className="text-2xl">Project Description</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <p className="text-gray-700 leading-relaxed">
-                The AI-Powered Property Consultant is an innovative application that integrates multiple AI models
-                coordinated by a Langchain framework. The system provides comprehensive property search, analysis, and
-                design generation capabilities to streamline property-related decision-making.
+              <Badge className="bg-purple-100 text-purple-700 mb-3">Illustrative Frameworks</Badge>
+              <h2 className="text-3xl font-bold text-gray-900">How We Solve Common Problems</h2>
+              <p className="text-gray-600 mt-2 max-w-2xl">
+                These sample scenarios walk through our step-by-step methodology across diverse sectors, using only
+                services and capabilities we deliver in-house.
               </p>
+            </div>
+          </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-purple-50 p-6 rounded-lg">
-                  <h3 className="font-semibold text-purple-900 mb-3">Reasoning Model</h3>
-                  <p className="text-sm text-gray-600">
-                    Processes user queries and executes searches via a Search Pipeline using advanced AI models like
-                    Deepseek-R1 or Qwen-2.5-Max
-                  </p>
-                </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {blueprints.map((item) => {
+              const Icon = item.icon
+              const style = accentStyles[item.accent]
+              return (
+                <Card key={item.id} className={`border-2 ${style.border} h-full flex flex-col`}>
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-4 mb-2">
+                      <div className="flex items-center space-x-3">
+                        <div className={`w-12 h-12 ${style.iconBg} rounded-full flex items-center justify-center shrink-0`}>
+                          <Icon className={`h-6 w-6 ${style.iconText}`} />
+                        </div>
+                        <div>
+                          <Badge className={`${style.badge} mb-1`}>Sample Blueprint</Badge>
+                          <CardTitle className="text-2xl">{item.title}</CardTitle>
+                          <p className="text-sm text-gray-500 mt-0.5">{item.sector}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-6 flex-1 flex flex-col justify-between">
+                    <div className="space-y-5">
+                      <div>
+                        <h3 className="font-semibold text-gray-900 mb-1.5">The Challenge</h3>
+                        <p className="text-gray-600 text-sm leading-relaxed">{item.challenge}</p>
+                      </div>
 
-                <div className="bg-blue-50 p-6 rounded-lg">
-                  <h3 className="font-semibold text-blue-900 mb-3">Visual Language Model</h3>
-                  <p className="text-sm text-gray-600">
-                    Analyzes floor plans and provides tailored recommendations through an Analysis Pipeline using
-                    Qwen-VL
-                  </p>
-                </div>
+                      <div>
+                        <h3 className="font-semibold text-gray-900 mb-2">Our Blueprint</h3>
+                        <ul className="space-y-2">
+                          {item.approach.map((step, idx) => (
+                            <li key={idx} className="flex items-start space-x-2.5 text-sm text-gray-700">
+                              <CheckCircle2 className={`h-4 w-4 ${style.iconText} shrink-0 mt-0.5`} />
+                              <span>{step}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
 
-                <div className="bg-pink-50 p-6 rounded-lg">
-                  <h3 className="font-semibold text-pink-900 mb-3">Diffusion Model</h3>
-                  <p className="text-sm text-gray-600">
-                    Generates visual renovation designs via a Design Generation Pipeline using Stable Diffusion XL
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                    <div className="pt-4 border-t border-gray-100">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+                        Capabilities Applied
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {item.capabilities.map((cap) => (
+                          <Badge key={cap} variant="secondary" className="bg-gray-100 text-gray-700 font-normal">
+                            {cap}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Project Impact */}
+      {/* Methodology Summary */}
       <section className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Project Impact</h2>
-            <p className="text-xl text-gray-600">Demonstrating our commitment to innovation and collaboration</p>
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Engagement Framework</h2>
+            <p className="text-xl text-gray-600">
+              Every client engagement follows a clear, repeatable path from assessment to resilience
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="flex justify-center items-center">
-                  <Link
-                    href="https://www.linkedin.com/company/creating-ai/" target="_blank" rel="noopener noreferrer"
-                  >
-                    <Image
-                      src="/images/company/creatingai-logo.png"
-                      alt="CreatingAI Logo"
-                      width={75}
-                      height={50}
-                    />
-                  </Link>
-                  <Link
-                    href="https://www.linkedin.com/company/cyberawaregroup/" target="_blank" rel="noopener noreferrer"
-                  >
-                    <Image
-                      src="/images/company/cyberaware-logo.png"
-                      alt="Cyber Aware Logo"
-                      width={75}
-                      height={50}
-                    />
-                  </Link>
-                     <Link
-                    href="https://anzarpropertygroup.com/" target="_blank" rel="noopener noreferrer"
-                  >
-                    <Image
-                      src="/images/company/anzargroup-logo.png"
-                      alt="Anzar Property Group Logo"
-                      width={75}
-                      height={50}
-                    />
-                  </Link>
+              <CardContent className="pt-6 space-y-2">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Layers className="h-6 w-6 text-purple-600" />
                 </div>
-                <p className="text-gray-600">Partner Organizations</p>
+                <h3 className="text-lg font-semibold text-gray-900">1. Assess &amp; Prioritize</h3>
+                <p className="text-sm text-gray-600">
+                  Identify vulnerabilities, data-protection gaps, and immediate risks across your environment.
+                </p>
               </CardContent>
             </Card>
 
             <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="text-4xl font-bold text-purple-600 mb-2">4</div>
-                <p className="text-gray-600">Months Development</p>
+              <CardContent className="pt-6 space-y-2">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Shield className="h-6 w-6 text-purple-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900">2. Detect &amp; Harden</h3>
+                <p className="text-sm text-gray-600">
+                  Implement AI-powered threat detection, practical security controls, and incident response playbooks.
+                </p>
               </CardContent>
             </Card>
 
             <Card className="text-center">
-              <CardContent className="pt-6">
-                <div className="text-4xl font-bold text-purple-600 mb-2">100%</div>
-                <p className="text-gray-600">Cyber Security Compliance</p>
+              <CardContent className="pt-6 space-y-2">
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <BookOpen className="h-6 w-6 text-purple-600" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900">3. Train &amp; Sustain</h3>
+                <p className="text-sm text-gray-600">
+                  Equip your team and community with ongoing cyber awareness training and strategic guidance.
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -226,8 +251,8 @@ export default function ProjectsPage() {
       </section>
 
       <CTA
-        title="Have a Project in Mind?"
-        body="Let's collaborate to bring your innovative cybersecurity or AI project to life"
+        title="Have a Challenge in Mind?"
+        body="Let's tailor one of these blueprints to your organization's specific security needs"
         buttonText1="Start a Conversation"
       />
     </div>
