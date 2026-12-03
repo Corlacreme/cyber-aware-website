@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { createFormResolver, isValidEmail } from "@/src/lib/form-validation";
 import { Button } from "@/src/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
@@ -24,25 +23,40 @@ const countryCodes = {
   "+33": "France (+33)",
 };
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  phoneCountryCode: z.string().optional().or(z.literal("")),
-  phoneNumber: z.string().optional().or(z.literal("")),
-  organization: z.string().optional(),
-  inquiryType: z.string({ required_error: "Please select an inquiry type." }),
-  message: z
-    .string()
-    .min(10, { message: "Message must be at least 10 characters." }),
-  newsletter: z.boolean().optional(),
-  submissionDate: z.string(),
+type ContactFormValues = {
+  name: string;
+  email: string;
+  phoneCountryCode?: string;
+  phoneNumber?: string;
+  organization?: string;
+  inquiryType: string;
+  message: string;
+  newsletter?: boolean;
+  submissionDate: string;
+};
+
+const contactResolver = createFormResolver<ContactFormValues>((values) => {
+  const errors: Partial<Record<keyof ContactFormValues, string>> = {};
+  if (!values.name || values.name.trim().length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  }
+  if (!isValidEmail(values.email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+  if (!values.inquiryType) {
+    errors.inquiryType = "Please select an inquiry type.";
+  }
+  if (!values.message || values.message.trim().length < 10) {
+    errors.message = "Message must be at least 10 characters.";
+  }
+  return errors;
 });
 
 export default function ContactForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<ContactFormValues>({
+    resolver: contactResolver,
     defaultValues: {
       name: "",
       email: "",
@@ -58,7 +72,7 @@ export default function ContactForm() {
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: ContactFormValues) {
     const submissionData = {
       ...values,
       submissionDate: new Date().toUTCString(),

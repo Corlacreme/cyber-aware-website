@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { createFormResolver, isValidEmail } from "@/src/lib/form-validation";
 import { Button } from "@/src/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
@@ -26,28 +25,48 @@ const countryCodes = {
   "+33": "France (+33)",
 };
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  age: z.string().optional().or(z.literal("")),
-  phoneCountryCode: z.string().optional().or(z.literal("")),
-  phoneNumber: z.string().min(1, { message: "Phone number is required." }),
-  organization: z.string().optional().or(z.literal("")),
-  programType: z.string({ required_error: "Please select a program type." }),
-  groupSize: z.string().optional().or(z.literal("")),
-  experience: z.string().optional().or(z.literal("")),
-  accessibility: z.string().optional().or(z.literal("")),
-  preferredDate: z.string().optional().or(z.literal("")),
-  specificNeeds: z.string().optional().or(z.literal("")),
-  consent: z.boolean().refine((val) => val === true, { message: "You must consent to be contacted." }),
-  submissionDate: z.string(),
+type ProgramFormValues = {
+  name: string;
+  email: string;
+  age?: string;
+  phoneCountryCode?: string;
+  phoneNumber: string;
+  organization?: string;
+  programType: string;
+  groupSize?: string;
+  experience?: string;
+  accessibility?: string;
+  preferredDate?: string;
+  specificNeeds?: string;
+  consent: boolean;
+  submissionDate: string;
+};
+
+const programResolver = createFormResolver<ProgramFormValues>((values) => {
+  const errors: Partial<Record<keyof ProgramFormValues, string>> = {};
+  if (!values.name || values.name.trim().length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  }
+  if (!isValidEmail(values.email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+  if (!values.phoneNumber || values.phoneNumber.trim().length < 1) {
+    errors.phoneNumber = "Phone number is required.";
+  }
+  if (!values.programType) {
+    errors.programType = "Please select a program type.";
+  }
+  if (values.consent !== true) {
+    errors.consent = "You must consent to be contacted.";
+  }
+  return errors;
 });
 
 export default function ProgramRegistration() {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<ProgramFormValues>({
+    resolver: programResolver,
     defaultValues: {
       name: "",
       email: "",
@@ -68,7 +87,7 @@ export default function ProgramRegistration() {
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: ProgramFormValues) {
     const submissionData = {
       ...values,
       submissionDate: new Date().toUTCString(),

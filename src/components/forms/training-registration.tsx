@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { createFormResolver, isValidEmail } from "@/src/lib/form-validation";
 import { Button } from "@/src/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
@@ -25,31 +24,51 @@ const countryCodes = {
   "+33": "France (+33)",
 };
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  jobTitle: z.string().optional(),
-  phoneCountryCode: z.string().optional().or(z.literal("")),
-  phoneNumber: z.string().min(1, { message: "Phone number is required." }),
-  organization: z.string().optional(),
-  trainingType: z.string({ required_error: "Please select a training type." }),
-  courseLevel: z.string().optional(),
-  preferredFormat: z.string().optional(),
-  groupSize: z.string().optional(),
-  experience: z.string().optional(),
-  certificationGoals: z.array(z.string()).optional(),
-  budget: z.string().optional(),
-  timeline: z.string().optional(),
-  customRequirements: z.string().optional(),
-  consent: z.boolean().refine((val) => val === true, { message: "You must consent to be contacted." }),
-  submissionDate: z.string(),
+type TrainingFormValues = {
+  name: string;
+  email: string;
+  jobTitle?: string;
+  phoneCountryCode?: string;
+  phoneNumber: string;
+  organization?: string;
+  trainingType: string;
+  courseLevel?: string;
+  preferredFormat?: string;
+  groupSize?: string;
+  experience?: string;
+  certificationGoals?: string[];
+  budget?: string;
+  timeline?: string;
+  customRequirements?: string;
+  consent: boolean;
+  submissionDate: string;
+};
+
+const trainingResolver = createFormResolver<TrainingFormValues>((values) => {
+  const errors: Partial<Record<keyof TrainingFormValues, string>> = {};
+  if (!values.name || values.name.trim().length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  }
+  if (!isValidEmail(values.email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+  if (!values.phoneNumber || values.phoneNumber.trim().length < 1) {
+    errors.phoneNumber = "Phone number is required.";
+  }
+  if (!values.trainingType) {
+    errors.trainingType = "Please select a training type.";
+  }
+  if (values.consent !== true) {
+    errors.consent = "You must consent to be contacted.";
+  }
+  return errors;
 });
 
 export default function TrainingRegistration() {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<TrainingFormValues>({
+    resolver: trainingResolver,
     defaultValues: {
       name: "",
       email: "",
@@ -73,7 +92,7 @@ export default function TrainingRegistration() {
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: TrainingFormValues) {
       const submissionData = {
         ...values,
         submissionDate: new Date().toUTCString(),

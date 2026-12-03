@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { createFormResolver, isValidEmail } from "@/src/lib/form-validation";
 import { Button } from "@/src/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
@@ -22,23 +21,35 @@ const feedbackTypes = [
   "Usability Issue",
 ];
 
-const formSchema = z.object({
-  name: z.string().optional(),
-  email: z.string().email({ message: "Please enter a valid email address." }).optional().or(z.literal("")),
-  feedbackType: z.string({
-    required_error: "Please select a feedback type.",
-  }),
-  message: z.string().min(10, { message: "Feedback must be at least 10 characters long." }),
-  currentPage: z.string(),
-  submissionDate: z.string(),
+type FeedbackFormValues = {
+  name?: string;
+  email?: string;
+  feedbackType: string;
+  message: string;
+  currentPage: string;
+  submissionDate: string;
+};
+
+const feedbackResolver = createFormResolver<FeedbackFormValues>((values) => {
+  const errors: Partial<Record<keyof FeedbackFormValues, string>> = {};
+  if (values.email && !isValidEmail(values.email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+  if (!values.feedbackType) {
+    errors.feedbackType = "Please select a feedback type.";
+  }
+  if (!values.message || values.message.trim().length < 10) {
+    errors.message = "Feedback must be at least 10 characters long.";
+  }
+  return errors;
 });
 
 export default function FeedbackForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const pathname = usePathname();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<FeedbackFormValues>({
+    resolver: feedbackResolver,
     defaultValues: {
       name: "",
       email: "",
@@ -51,7 +62,7 @@ export default function FeedbackForm() {
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: FeedbackFormValues) {
     const submissionData = {
       ...values,
       submissionDate: new Date().toUTCString(),

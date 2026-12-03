@@ -10,8 +10,6 @@
     "stop": "echo 'Stopping Next.js app...'"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^1.1.15",
-    "@hookform/resolvers": "^3.10.0",
     "@microsoft/clarity": "latest",
     "@radix-ui/react-accordion": "1.2.2",
     "@radix-ui/react-alert-dialog": "1.1.4",
@@ -64,8 +62,7 @@
     "rss-parser": "^3.13.0",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.5.5",
-    "vaul": "^1.0.3",
-    "zod": "^3.23.8"
+    "vaul": "^1.0.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
@@ -84,7 +81,7 @@
   },
   "overrides": {
     "postcss": "^8.5.10",
-    "brace-expansion": "1.1.13",
+    "brace-expansion": "^1.1.21",
     "flatted": "3.4.2",
     "picomatch": "4.0.4",
     "jsondiffpatch": "^0.7.3",

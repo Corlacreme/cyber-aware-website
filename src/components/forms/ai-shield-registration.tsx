@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { createFormResolver, isValidEmail } from "@/src/lib/form-validation";
 import { Button } from "@/src/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/src/components/ui/card";
 import { Input } from "@/src/components/ui/input";
@@ -39,37 +38,51 @@ const primaryConcernsList = [
   "Web browsing safety",
 ];
 
-const formSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  phoneCountryCode: z.string().optional().or(z.literal("")),
-  phoneNumber: z.string().optional().or(z.literal("")),
-  organization: z.string().optional().or(z.literal("")),
-  organizationType: z.string({
-    required_error: "Please select an organization type.",
-  }),
-  userType: z.string().optional().or(z.literal("")),
-  currentSecurity: z.string().optional().or(z.literal("")),
-  primaryConcerns: z.array(z.string()).default([]),
-  techComfort: z.string().optional().or(z.literal("")),
-  teamSize: z.string().optional().or(z.literal("")),
-  budget: z.string().optional().or(z.literal("")),
-  timeline: z.string().optional().or(z.literal("")),
-  specificRequirements: z.string().optional().or(z.literal("")),
-  betaConsent: z.boolean().refine((val) => val === true, {
-    message: "You must agree to the beta program terms.",
-  }),
-  dataConsent: z.boolean().refine((val) => val === true, {
-    message: "You must consent to data processing.",
-  }),
-  submissionDate: z.string(),
+type AIShieldFormValues = {
+  name: string;
+  email: string;
+  phoneCountryCode?: string;
+  phoneNumber?: string;
+  organization?: string;
+  organizationType: string;
+  userType?: string;
+  currentSecurity?: string;
+  primaryConcerns: string[];
+  techComfort?: string;
+  teamSize?: string;
+  budget?: string;
+  timeline?: string;
+  specificRequirements?: string;
+  betaConsent: boolean;
+  dataConsent: boolean;
+  submissionDate: string;
+};
+
+const aiShieldResolver = createFormResolver<AIShieldFormValues>((values) => {
+  const errors: Partial<Record<keyof AIShieldFormValues, string>> = {};
+  if (!values.name || values.name.trim().length < 2) {
+    errors.name = "Name must be at least 2 characters.";
+  }
+  if (!isValidEmail(values.email)) {
+    errors.email = "Please enter a valid email address.";
+  }
+  if (!values.organizationType) {
+    errors.organizationType = "Please select an organization type.";
+  }
+  if (values.betaConsent !== true) {
+    errors.betaConsent = "You must agree to the beta program terms.";
+  }
+  if (values.dataConsent !== true) {
+    errors.dataConsent = "You must consent to data processing.";
+  }
+  return errors;
 });
 
 export default function AIShieldRegistration() {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<AIShieldFormValues>({
+    resolver: aiShieldResolver,
     defaultValues: {
       name: "",
       email: "",
@@ -93,7 +106,7 @@ export default function AIShieldRegistration() {
 
   const { isSubmitting } = form.formState;
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: AIShieldFormValues) {
     const submissionData = {
       ...values,
       submissionDate: new Date().toUTCString(),
